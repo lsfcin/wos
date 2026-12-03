@@ -1,22 +1,30 @@
-# Usage: core/tools/wos/roundup [--draft] [--session ID] — the session close: every repo this session holds goes back to develop.
+# Usage: core/tools/wos/roundup [--draft] [--session ID] [REPO...] — the session close: every repo this session holds (or only those named) goes back to develop.
 #
 # The deterministic half of the /roundup ritual (core/skills/roundup.md). For each repo the branch
 # lock (core/hooks/git/lock.py) says this session holds:
 #   dirty                         → exit 2 before touching anything: a commit message is judgment
-#   fast suite green, no --draft  → merge the feature into develop and push develop
+#   origin/develop merged in first, so the suite judges what develop will hold
+#   fast suite green, no --draft  → push that exact commit as develop
 #   red, or --draft               → push the feature only
 #   push confirmed                → switch to develop and drop the lock; a failed push keeps it
+# First, what core/periodicos.txt asks of the trees held runs and speaks only when it has news.
 # `main` never moves here: only an explicit release moves it. Nothing is committed by the close.
 import argparse
+import os
+import shlex
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
 
 sys.dont_write_bytecode = True   # a tool that judges a tree may not dirty it first
 ROOT = Path(__file__).resolve().parents[3]
+# This machine's close reports; a test points it at its own tmp_path (b20261120-roundup-test-state-leak).
+STATE = Path(os.environ.get('WOS_STATE_DIR') or ROOT / 'outputs/state')
 sys.path[:0] = [str(ROOT / 'core/hooks/git'), str(ROOT / 'core/hooks'), str(ROOT / 'core/tools/verify')]
 import contract  # noqa: E402
 import lock  # noqa: E402
+import outbox  # noqa: E402
 from lock import git, out  # noqa: E402
 
 
@@ -37,15 +45,14 @@ def verify(repo: Path) -> tuple:
     return code == 0, f'{declared[0]}: {counts or ("green" if code == 0 else "red")}', log
 
 
-def merge(repo: Path, branch: str) -> str:
-    """Bring develop up to origin, merge the feature in. '' on success, else why not."""
+def integrate(repo: Path, branch: str) -> str:
+    """Merge origin/develop into the feature, so the suite judges what develop will hold
+    (b20261110-verify-not-merge-result). '' on success, else why not."""
     git(repo, 'fetch', '-q', 'origin')
-    if git(repo, 'switch', '-q', 'develop').returncode != 0:
-        return 'could not switch to develop'
-    if out(repo, 'rev-parse', '--verify', '-q', 'origin/develop') and \
-            git(repo, 'merge', '-q', '--ff-only', 'origin/develop').returncode != 0:
-        return 'local develop diverged from origin'
-    if git(repo, 'merge', '-q', '--no-edit', branch).returncode != 0:
+    base = 'origin/develop' if out(repo, 'rev-parse', '--verify', '-q', 'origin/develop') else 'develop'
+    if out(repo, 'rev-list', '--count', f'{base}..develop') not in ('', '0'):
+        return 'local develop has commits origin lacks'
+    if git(repo, 'merge', '-q', '--no-edit', base).returncode != 0:
         git(repo, 'merge', '--abort')
         return f'{branch} conflicts with develop'
     return ''
@@ -53,24 +60,30 @@ def merge(repo: Path, branch: str) -> str:
 
 def close(repo: Path, session: str, draft: bool) -> tuple:
     """(line, code) for one held repo, already known clean."""
-    lock.verdict(repo, session, take=False)   # follow a switch no write has seen yet
+    lock.verdict(repo, session)   # follow a switch no write has seen yet
     name = lock.holder(repo)[1]
     if name in lock.SHARED or out(repo, 'branch', '--show-current') != name:
         # A claim records the branch it found; closing `develop` as a feature deletes it (2026-11-19).
         return f'{repo}: held on {name}, not a feature — switch to one before closing. Still held', 1
+    if refused := lock.unwritable(repo):
+        return f'{repo}: {refused}\n   Still held on {name}', 1
+    refused = integrate(repo, name)
+    if refused:
+        return f'{repo}: not merged — {refused}. Still held on {name}', 1
     green, label, log = verify(repo)
-    state = ROOT / 'outputs/state' / f'verify-{lock.lock_file(repo).stem[5:]}.md'
-    state.parent.mkdir(parents=True, exist_ok=True)
-    state.write_text(f'{datetime.now():%Y-%m-%d %H:%M} {"green" if green else "red"} — {label}\n'
-                     + ('' if green else '\n'.join(log.splitlines()[-20:]) + '\n'), encoding='utf-8', newline='\n')
+    STATE.mkdir(parents=True, exist_ok=True)
+    (STATE / f'verify-{lock.lock_file(repo).stem[5:]}.md').write_text(
+        f'{datetime.now():%Y-%m-%d %H:%M} {"green" if green else "red"} — {label}\n'
+        + ('' if green else '\n'.join(log.splitlines()[-20:]) + '\n'), encoding='utf-8', newline='\n')
+    tested = out(repo, 'rev-parse', 'HEAD')
     if green and not draft:
-        refused = merge(repo, name)
-        if refused:
-            git(repo, 'switch', '-q', name)
-            return f'{repo}: not merged — {refused}. Still held on {name}', 1
-        if not pushed(repo, 'develop'):
-            return f'{repo}: merged locally, push of develop failed. Still held', 1
-        git(repo, 'branch', '-q', '-d', name)
+        # Push the exact commit the suite judged; origin refuses it if develop moved meanwhile.
+        if git(repo, 'push', '-q', 'origin', f'{tested}:refs/heads/develop').returncode != 0 or \
+                out(repo, 'rev-parse', 'origin/develop') != tested:
+            return f'{repo}: push of develop failed — origin moved? Close again. Still held on {name}', 1
+        git(repo, 'switch', '-q', 'develop')
+        git(repo, 'merge', '-q', '--ff-only', tested)
+        git(repo, 'branch', '-q', '-D', name)
         git(repo, 'push', '-q', 'origin', '--delete', name)
         lock.release(repo, session)
         return f'{repo}: {name} merged into develop and pushed ({label})', 0
@@ -84,14 +97,39 @@ def close(repo: Path, session: str, draft: bool) -> tuple:
             f'ask Lucas before resuming {name}'), 0 if green else 1
 
 
+def periodic(held: list) -> None:
+    """Run what core/periodicos.txt asks of the trees these repos hold; print, never fail the close."""
+    table = ROOT / 'core/periodicos.txt'
+    rows = [l.split('\t') for l in table.read_text(encoding='utf-8').splitlines()[1:]
+            if l.strip() and not l.startswith('#')] if table.exists() else []
+    for tree, command, days in (r for r in rows if len(r) == 3 and r[0] != 'tree'):
+        where = (ROOT / tree).resolve()
+        # The repo that owns the tree, not any ancestor: holding the root never runs a nested repo's job.
+        if (lock.repo_of(where) or where) not in {Path(r).resolve() for r in held}:
+            continue
+        argv = shlex.split(command.replace('{days}', days.strip()))
+        argv = [sys.executable] + argv if argv[0].endswith('.py') else argv
+        done = subprocess.run(argv, cwd=where, capture_output=True, text=True, encoding='utf-8')
+        if (said := (done.stdout + done.stderr).strip()):
+            print(f'periodic: {tree}\n{said}')
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description='the session close')
     parser.add_argument('--draft', action='store_true', help='push the feature, never merge')
     parser.add_argument('--session', default=lock.env_session())
+    parser.add_argument('repos', nargs='*', help='close only these; the rest stay held')
     args = parser.parse_args()
     held = lock.held_by(args.session) if args.session else []
+    if args.repos:
+        named = [lock.repo_of(Path(r).expanduser()) for r in args.repos]
+        if (stray := [r for r, n in zip(args.repos, named) if n not in held]):
+            print(f'roundup: this session does not hold {", ".join(stray)}', file=sys.stderr)
+            return 64
+        held = named
     if not held:
         print('roundup: this session holds no repo')
+        arm_report(args.session)   # a session that closed earlier, or only read, still gets its report
         return 0
     dirty = {repo: out(repo, 'status', '--porcelain') for repo in held}
     if any(dirty.values()):
@@ -99,12 +137,28 @@ def main() -> int:
             if files:
                 print(f'dirty: {repo}\n{files}')
         return 2
+    periodic(held)
     code = 0
     for repo in held:
+        # Listed, never blocking: the holder folds them in, dismisses them, or leaves them for later.
+        for note in outbox.pending(repo):
+            print(f'outbox: {repo}: {outbox.line(note)}')
         line, failed = close(repo, args.session, args.draft)
         print(line)
         code = code or failed
+    arm_report(args.session)
     return code
+
+
+def arm_report(session: str) -> None:
+    """The close report reaches Lucas from the end-of-turn hook, never this output (close/report.py)."""
+    sys.path.insert(0, str(ROOT / 'core/tools/wos/close'))
+    import report
+    from handoff import identity
+    try:
+        report.arm(*identity(session))
+    except (ValueError, OSError):
+        pass   # best-effort: a close never fails because its report could not be armed
 
 
 if __name__ == '__main__':

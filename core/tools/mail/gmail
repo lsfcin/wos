@@ -1,5 +1,5 @@
 # Usage: Core/tools/mail/gmail <command> [options] — read-only Gmail integration for workspace OS
-# Commands: auth <alias> [--reauth], fetch [--since N] [--account A], triage, sync, attachments [--id ID]
+# Commands: auth <alias> [--reauth], fetch [--since N] [--account A], search <q> [--account A] [--n N], read <id> [--account A], triage, sync, attachments [--id ID]
 import sys, json, pathlib, argparse
 
 _HERE = pathlib.Path(__file__).resolve().parent
@@ -8,29 +8,10 @@ _HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE))
 sys.path.insert(0, str(_HERE.parent))
 sys.path.insert(0, str(_HERE.parent / 'auth'))
-import gmail_fetch, gmail_triage, gmail_attachments, gauth
+import gmail_fetch, gmail_triage, gmail_attachments, gauth, gcli
 import tool_law
 
-CONFIG_DIR = pathlib.Path.home() / ".config" / "workspace-gmail"
-CACHE_FILE = CONFIG_DIR / "fetch_cache.json"
-
-
-def _load_accounts() -> list:
-    f = CONFIG_DIR / "accounts.json"
-    return json.loads(f.read_text(encoding='utf-8')).get("accounts", []) if f.exists() else []
-
-
-def _resolve(alias: str) -> str:
-    """Resolve any alias to primary (first) alias. Falls back to input if unknown."""
-    for acct in _load_accounts():
-        if alias in acct.get("aliases", []):
-            return acct["aliases"][0]
-    return alias
-
-
-def _accounts() -> list:
-    """Return list of primary aliases (one per account)."""
-    return [a["aliases"][0] for a in _load_accounts() if a.get("aliases")]
+CACHE_FILE = gauth.config_dir("gmail") / "fetch_cache.json"
 
 
 def _cache_write(emails: list) -> None:
@@ -42,22 +23,11 @@ def _cache_read() -> list:
 
 
 def cmd_auth(alias: str, reauth: bool) -> None:
-    if not (CONFIG_DIR / "credentials.json").exists():
-        print(f"ERROR: Download credentials.json from Google Cloud Console → {CONFIG_DIR}/")
-        sys.exit(1)
-    primary = _resolve(alias)
-    token = CONFIG_DIR / f"{primary}.token.json"
-    if reauth and token.exists():
-        # drop the stale token so a revoked/expired one can't dead-end on refresh
-        token.unlink()
-        print(f"Removed stale token: {token}")
-    print(f"Opening browser for OAuth ({primary})...")
-    gmail_fetch.auth(primary)
-    print(f"Done. Token saved: {token}")
+    gcli.auth_command("gmail", alias, gmail_fetch.get_service, reauth)
 
 
 def cmd_fetch(account: str, since_days: int) -> list:
-    aliases = _accounts() if account == "all" else [_resolve(account)]
+    aliases = gcli.aliases(account)
     if not aliases:
         print("No accounts configured. Run: gmail auth <alias>")
         sys.exit(1)
@@ -96,7 +66,7 @@ def cmd_triage(emails: list | None = None) -> list:
 
 
 def cmd_sync(account: str, since_days: int) -> list:
-    return cmd_triage(cmd_fetch(_resolve(account), since_days))
+    return cmd_triage(cmd_fetch(gauth.resolve_alias(account), since_days))
 
 
 def cmd_attachments(email_id: str | None) -> None:
@@ -112,6 +82,29 @@ def cmd_attachments(email_id: str | None) -> None:
             if path:
                 print(f"  Saved:   {path}")
                 print(f"  Summary: {path.parent / (path.stem + '.summary.md')}")
+
+
+def cmd_search(account: str, q: str, n: int) -> None:
+    """Read and unread alike — `fetch` sees only unread, so a reply already opened is invisible to it."""
+    for alias in gcli.aliases(account):
+        try:
+            for e in gmail_fetch.search(alias, q, n):
+                print(f"[{alias}] {e['id']}  {e['date'][:25]}  {e['from'][:40]}\n    {e['subject'][:70]}\n    {e['snippet'][:120]}")
+        except Exception as ex:  # one account's failure never hides the others
+            print(f"[{alias}] ERROR — {ex}")
+
+
+def cmd_read(account: str, msg_id: str) -> None:
+    """Whole body of one message; the id is per account, so every account is tried until one has it."""
+    for alias in gcli.aliases(account):
+        try:
+            e = gmail_fetch.read(alias, msg_id)
+        except Exception:
+            continue
+        print(f"[{alias}] {e['date']}\nFrom: {e['from']}\nTo: {e['to']}\nSubject: {e['subject']}\n\n{e['body']}")
+        return
+    print(f"{msg_id}: not found in {account}")
+    sys.exit(1)
 
 
 def main():
@@ -133,12 +126,23 @@ def main():
     ps.add_argument("--since", type=int, default=7, metavar="N")
     ps.add_argument("--account", default="all")
 
+    pq = sub.add_parser("search", help="Gmail q= query over read and unread mail")
+    pq.add_argument("q")
+    pq.add_argument("--account", default="all")
+    pq.add_argument("--n", type=int, default=20)
+
+    pr = sub.add_parser("read", help="whole body of one message")
+    pr.add_argument("id")
+    pr.add_argument("--account", default="all")
+
     patt = sub.add_parser("attachments")
     patt.add_argument("--id", dest="email_id", default=None)
 
     args = p.parse_args()
     if   args.cmd == "auth":        cmd_auth(args.alias, args.reauth)
     elif args.cmd == "fetch":       cmd_fetch(args.account, args.since)
+    elif args.cmd == "search":      cmd_search(args.account, args.q, args.n)
+    elif args.cmd == "read":        cmd_read(args.account, args.id)
     elif args.cmd == "triage":      cmd_triage()
     elif args.cmd == "sync":        cmd_sync(args.account, args.since)
     elif args.cmd == "attachments": cmd_attachments(args.email_id)

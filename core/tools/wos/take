@@ -1,0 +1,51 @@
+# Usage: core/run tools/wos/take REPO NAME [--session ID] — take a free repo's branch lock on feature/NAME before the first write.
+import argparse
+import shlex
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path[:0] = [str(ROOT / 'core/hooks/git'), str(ROOT / 'core/hooks'),
+               str(ROOT / 'core/tools/wos/close')]
+import agora  # noqa: E402
+import lock  # noqa: E402
+import outbox  # noqa: E402
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description='take a free repo on feature/NAME')
+    parser.add_argument('repo')
+    parser.add_argument('name', help='[a-z0-9-]; the ROADMAP or ISSUES id when one fits')
+    parser.add_argument('--multi', action='store_true', help='a second repo, for a change that spans both')
+    parser.add_argument('--session', default=lock.env_session())
+    args = parser.parse_args()
+    path = Path(args.repo).expanduser()
+    if not path.exists():  # a bare repo name would walk up to the workspace and take it instead
+        print(f'take: {path} does not exist; pass the repo\'s path', file=sys.stderr)
+        return 64
+    repo = lock.repo_of(path)
+    if not repo or not args.session:
+        print('take: needs a git repo and a session id', file=sys.stderr)
+        return 64
+    refusal, note = lock.take(repo, args.session, args.name, args.multi)
+    print(refusal or note or f'take: {repo} is not under the branch lock; nothing to take',
+          file=sys.stderr if refusal else sys.stdout)
+    if not refusal and (waiting := len(outbox.pending(repo))):
+        print(f'[Outbox] {waiting} note{" waits" if waiting == 1 else "s wait"} for this repo\'s ISSUES.md or ROADMAP.md;'
+              f' fold them in during the work: core/run tools/wos/note {shlex.quote(str(repo))}')
+    if not refusal:
+        try:
+            item = agora.item(repo, args.name)
+        except (OSError, UnicodeError) as error:
+            print(f'[Roadmap] could not read the ROADMAPs: {error}', file=sys.stderr)
+        else:
+            if item is not None:
+                print(f'[Roadmap] this work serves [{args.name}]:\n{item}')
+            else:
+                print(f"[Roadmap] no item [{args.name}] in this repo's ROADMAPs: "
+                      'this work is off the roadmap — add the item or say why in the plan.')
+    return 1 if refusal else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

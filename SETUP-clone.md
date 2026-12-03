@@ -2,7 +2,7 @@
 > What must exist before anything else in this workspace runs: the permission level the installing
 > agent works under, the interpreter every tool is spawned with, and the gates that fire on commit.
 > Run these in order and stop at the first check that will not pass.
-> feature: permissions, declared-deps, github-auth, brain-dashboard, git-hooks, skill-mirrors
+> feature: permissions, declared-deps, github-auth, brain-dashboard, git-hooks, branch-lock, skill-mirrors
 > enforced-by: core/tools/test/workspace/test_setup_executable.py
 
 The five-part contract, and the handover rule for the one step marked `agent: no`: [`SETUP.md`](SETUP.md).
@@ -146,6 +146,21 @@ git config --global core.hooksPath "$PWD/core/hooks"
 **Verify** `test -f "$(git config --global core.hooksPath)/pre-commit" && echo "hook reachable"` —
 the path must resolve to a dispatcher, not just be a string.
 
+## Git wrapper
+> feature: `branch-lock` · agent: yes
+
+Puts `core/hooks/git/git` ahead of the real git, once per machine, as a symlink in `~/.local/bin`. Every git call an agent makes — from the shell, a script or a subprocess — then meets the branch lock; a person's passes after one PATH scan. Until it is in, every agent shell call is refused.
+
+**Precondition** `core/run tools/wos/gitwrap --check`
+
+**Install**
+```bash
+core/run tools/wos/gitwrap --install
+```
+If it prints an `export PATH=...` line, that folder is missing from the login shell's PATH: add the line to the shell profile, open a new terminal and restart the agent.
+
+**Verify** `core/run tools/wos/gitwrap --check` — both this PATH and a login shell's must reach the wrapper.
+
 ## Executable bits
 > feature: `git-hooks` · agent: yes
 
@@ -201,9 +216,20 @@ sync`. Any `MISSING` / `STALE` / `ORPHAN` line names the file and the source it 
 **Install** — review and trust the definitions in `.codex/hooks.json`. They resolve `core/run`
 from the workspace tree and call `core/hooks/codex/policy.py`, which reuses the common gates.
 Trust is stored by the runtime against each definition's hash; a changed definition needs review.
-No agent catalog, separate instructions or permission override is installed.
+No agent catalog or separate instructions are installed. The one permission override is the next step.
 
 **Verify** — `/hooks` lists six trusted events, including the existing prompt meter; routine
 success is silent. A fresh session blocks an edit in an
 unread subtree, then permits it after reading its context chain. The local behavioral tests are
 `core/tools/test/workspace/shims/test_codex_shim.py`; they make no model calls.
+
+## Codex permissions
+> feature: `branch-lock` · agent: no
+
+Codex's default `:workspace` sandbox keeps the root's `.git` read-only, so `take` refuses with `[readonly]` and nothing can be committed. The `wos` profile is `:workspace`, plus a writable root `.git` and network for the fetch and push. `core/run tools/wos/permissions --set` renders it into the git-ignored `.codex/config.toml`, the Agent permissions step above. `.codex` stays read-only, so the agent cannot widen its own profile. Codex loads it only while the workspace is a trusted project. Tested 2026-11-25 in the desktop app: the "Codex" mode runs with it, while the "ChatGPT" mode (`codex_work_desktop`) ignores the project profile and keeps `.git` read-only, a limit the platform imposes. That mode prepares patches and a handoff, and a "Codex" or Claude Code session takes the repo and applies them.
+
+**Precondition** — the project is trusted (`[projects."<root>"] trust_level = "trusted"` in `~/.codex/config.toml`).
+
+**Install** — `core/run tools/wos/permissions --set <level>` (any level; the Codex profile is the same for all).
+
+**Verify** — `codex sandbox -C <root> -P wos -- sh -c ': > .git/.w && rm .git/.w && git ls-remote -q origin develop && echo ok'` prints `ok`; with `-P :workspace` it fails on `.git`. A session's shell shows `CODEX_PERMISSION_PROFILE=wos`.

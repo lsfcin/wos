@@ -20,6 +20,8 @@
 core/skills/caveman/hooks/jsconfig.json	Type-checking settings for the caveman hooks — tells tsc these are CommonJS Node scripts, so the generated .d.ts stubs are correct.
 code/aiwbot/tests/fixtures/claude_pong.json	One recorded `claude -p --output-format json` answer — the fixture the boundary's parser tests read.
 core/tools/test/video/fixtures/ytdlp_dump.json	One recorded `yt-dlp -J` answer — what the video tool's metadata read parses, without the network.
+core/tools/audio/config.json	Default shortcuts, idle timeout, and safety recording limits for desktop STT dictation.
+core/tools/audio/vocab.json	Editable manual STT vocabulary replacements and punctuated desktop carrier sentences.
 coordenacao-lc/novo-ppc-bcc/ementas/sigaa-labels.json	Rótulos do MODELO EMENTA SIGAA como [prefixo, chave, modo] — a única definição que port.py e core/run tools/docs/docx leem.
 coordenacao-lc/novo-ppc-bcc/ementas/autorais.json	Ementas redigidas do zero, sem fonte prévia (os dois Projetos Integradores da LC): campos SIGAA por disciplina, que build.py preenche no modelo.
 1322/app/plantel.json	Cartas do 1322: pessoa, lado (13/22), ato público com fonte e data, minibio, fotos de frente e costas.
@@ -32,3 +34,5 @@ test/fixtures/peak_hour.json	Cases for the peak hour that the Dart test and the 
 classes/techedu/2026-2-teste-prototipos.json	O questionário de teste de protótipos da turma 2026.2, uma resposta por protótipo testado, aplicado por gforms new.
 site/jsconfig.json	Diz ao editor que o viewer.js do docs-ufrpe é JavaScript de navegador, sem checagem de tipos.
 classes/ai4good/2026-2-banca-demonstracao.json	O formulário da banca da demonstração de 02/12, uma resposta por visita: a demo de 1 a 5 e quatro blocos do pitch de 1 a 3, aplicado por gforms new.
+studies/jsconfig.json	Editor settings for the studies pages: tells tsc these are ES2020 browser modules, so the generated .d.ts stubs are correct.
+studies/golden/budget.json	Draw-call budget per verifier shot (name to draws), written by verify_studies.py --update; a shot that draws more fails.

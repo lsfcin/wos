@@ -1,9 +1,12 @@
 # T1 roundup tool (core/hooks/git/SPECS.md § Close): every repo this session holds goes back to develop.
 # Zero-token, no network — each case builds a throwaway repo with a bare origin, held through the
 # real lock, and runs the real script on it.
+import os
 import re
 import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -29,7 +32,7 @@ def held(tmp_path, suite=''):
     One session per case: parallel cases sharing an id would close each other's repos."""
     session = f'test-roundup-{tmp_path.name}'
     repo = governed_repo(tmp_path)
-    lock.verdict(repo / 'work.md', session)
+    lock.take(repo, session, 'work')
     if suite:
         (repo / 'verify.py').write_text(suite, encoding='utf-8', newline='\n')
     (repo / 'work.md').write_text('# Work\n', encoding='utf-8', newline='\n')
@@ -38,9 +41,11 @@ def held(tmp_path, suite=''):
     return repo, run(repo, 'branch', '--show-current'), session
 
 
-def close(session, *args):
+def close(session, *args, state=None):
+    """The real script, its reports kept in the case's own folder (b20261120-roundup-test-state-leak)."""
+    env = {**os.environ, 'WOS_STATE_DIR': str(state or Path(tempfile.mkdtemp()))}
     return subprocess.run([sys.executable, str(ROUNDUP), '--session', session, *args],
-                          capture_output=True, text=True, encoding='utf-8')
+                          capture_output=True, text=True, encoding='utf-8', env=env)
 
 
 def test_green_merges_into_develop_pushes_and_lets_go(tmp_path):
@@ -99,6 +104,48 @@ def test_a_claim_on_develop_closes_the_feature_switched_to_never_develop(tmp_pat
     assert run(repo, 'rev-parse', 'origin/develop') == run(repo, 'rev-parse', 'develop')
 
 
+def test_a_named_repo_closes_alone_and_the_rest_stay_held(tmp_path):
+    repo, branch, session = held(tmp_path)
+    other = governed_repo(tmp_path, 'other')
+    lock.take(other, session, 'more', True)
+    done = close(session, str(repo))
+    assert done.returncode == 0 and 'merged into develop' in done.stdout, done.stdout + done.stderr
+    assert lock.holder(repo) == ('', '') and lock.holder(other)[0] == session
+    assert close(session, str(tmp_path / 'nowhere')).returncode == 64
+
+
+def test_waiting_notes_are_listed_and_never_block(tmp_path, monkeypatch):
+    monkeypatch.setenv('WOS_SESSION_STATE', str(tmp_path / 'state'))
+    import outbox
+    repo, branch, session = held(tmp_path)
+    note = outbox.add(repo, 'ISSUES.md', 'a drive-by finding', 'someone-else')
+    done = close(session)
+    assert done.returncode == 0 and f'outbox: {repo}: {note}  ISSUES.md: a drive-by finding' in done.stdout
+
+
 def test_a_session_holding_nothing_closes_quietly():
     done = close('test-roundup-holds-nothing')
     assert done.returncode == 0 and 'holds no repo' in done.stdout
+
+
+def test_periodic_runs_only_for_the_trees_held_and_only_speaks_with_news(tmp_path, capsys):
+    import importlib.machinery
+    import importlib.util
+    loader = importlib.machinery.SourceFileLoader('roundup_script', str(ROUNDUP))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    module.ROOT = tmp_path
+    for tree, said in (('a', 'news'), ('b', ''), ('c', 'never'), ('d', 'nested')):
+        (tmp_path / tree).mkdir()
+        (tmp_path / tree / 'job.py').write_text(f'import sys\nprint("{said}", sys.argv[1:]) if "{said}" else None\n',
+                                                encoding='utf-8', newline='\n')
+    run(tmp_path / 'd', 'init', '-q')
+    (tmp_path / 'core').mkdir()
+    (tmp_path / 'core/periodicos.txt').write_text(
+        '# comment\ntree\tcommand\tdays\n' + ''.join(f'{t}\tjob.py --every {{days}}\t30\n' for t in 'abcd'),
+        encoding='utf-8', newline='\n')
+    # Holding the root (an ancestor) runs neither a plain folder's job nor a nested repo's.
+    module.periodic([tmp_path / 'a', tmp_path / 'b', tmp_path])
+    shown = capsys.readouterr().out
+    assert "periodic: a\nnews ['--every', '30']" in shown
+    assert 'periodic: b' not in shown and 'never' not in shown and 'nested' not in shown
