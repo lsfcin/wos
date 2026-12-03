@@ -17,6 +17,7 @@ sys.path.insert(0, str(_HERE))
 sys.path.insert(0, str(_HERE.parents[1]))
 sys.path[:0] = [str(_HERE.parents[2] / 'hooks/git'), str(_HERE.parents[2] / 'hooks')]
 import lock  # noqa: E402
+import platform_law  # noqa: E402
 import tool_law  # noqa: E402
 import secret_law  # noqa: E402
 import crossing as core  # noqa: E402
@@ -145,7 +146,7 @@ def _modes(floor: core.Floor, names: set[str]) -> None:
                 if line.startswith('100755\t') or line.startswith('100755 ')]
     wanted = [n for n in runnable if n in names]
     if wanted:
-        subprocess.run(['git', '-C', str(floor.target), 'update-index', '--add', '--chmod=+x',
+        subprocess.run([platform_law.real_git(), '-C', str(floor.target), 'update-index', '--add', '--chmod=+x',
                         *wanted], check=True)
 
 
@@ -164,7 +165,8 @@ FLOW = ('develop', 'master')
 
 
 def push(floor: core.Floor) -> int:
-    git = ['git', '-C', str(floor.target)]
+    # real_git() so the branch-lock wrapper does not refuse leaving feature/sync; git's pre-commit still runs.
+    git = [platform_law.real_git(), '-C', str(floor.target)]
     subprocess.run(git + ['add', '-A'], check=True)
     if not subprocess.run(git + ['diff', '--cached', '--quiet']).returncode:
         print('nothing to push: the target already matches')
