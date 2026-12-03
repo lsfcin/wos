@@ -4,6 +4,7 @@ import json, pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'hooks'))
 import tool_law  # noqa: E402
+import write_approval  # noqa: E402  — imported here so every Google CLI loses --approve from argv
 from platform_law import secure_dir, secure_file  # noqa: E402
 
 # Guarded at IMPORT, not in a main(): this is a library with no entrypoint of its own, and
@@ -18,21 +19,28 @@ from google.auth.transport.requests import Request
 from google.auth.exceptions import RefreshError
 from googleapiclient.errors import HttpError
 
-_GMAIL_CONFIG = pathlib.Path.home() / ".config" / "workspace-gmail"
+# What every Google grant shares, held by none of them: the account list and the one OAuth client.
+_GOOGLE = pathlib.Path.home() / ".config" / "workspace-google"
 
-# Services whose CLI already exposes `auth <alias> --reauth`. Anything absent here has no
-# recovery flag yet, so its instruction is the manual equivalent: drop the token, re-run.
-# When a CLI gains the flag, add it here and its message upgrades itself.
-_REAUTH_CMD = {
-    "drive": "core/run tools/files/gdrive auth {alias} --reauth",
-    "drive-write": "core/run tools/files/gdrive auth {alias} --write --reauth",
-    "gmail": "core/run tools/mail/gmail auth {alias} --reauth",
-    "calendar": "core/run tools/calendar/gcalendar auth {alias} --reauth",
-    "slides": "core/run tools/slides/gslides auth {alias} --reauth",
-    "slides-write": "core/run tools/slides/gslides auth {alias} --write --reauth",
-    "docs": "core/run tools/docs/gdocs auth {alias} --reauth",
-    "docs-write": "core/run tools/docs/gdocs auth {alias} --write --reauth",
-}
+_SCOPE = "https://www.googleapis.com/auth/"
+
+
+def grants() -> dict:
+    """core/tools/auth/grants.txt as {service: (read scopes, write scopes, cli or '')}."""
+    table = {}
+    for line in (pathlib.Path(__file__).with_name("grants.txt")).read_text(encoding="utf-8").splitlines():
+        cols = line.split("\t")
+        if line.startswith("#") or len(cols) != 4 or cols[0] == "service":
+            continue
+        read, write = ([_SCOPE + s for s in col.split(",")] if col != "-" else [] for col in cols[1:3])
+        table[cols[0]] = (read, write, "" if cols[3] == "-" else cols[3])
+    return table
+
+
+def _grant(service: str) -> tuple:
+    """(service, write?, its row) for a token directory name such as 'drive-write'."""
+    base = service.removesuffix("-write")
+    return base, base != service, grants().get(base)
 
 
 def config_dir(service: str) -> pathlib.Path:
@@ -43,20 +51,17 @@ def config_dir(service: str) -> pathlib.Path:
 
 
 def _credentials_file(service: str) -> pathlib.Path:
-    """Find credentials.json: service dir first, then gmail dir (same GCP project)."""
-    for d in (config_dir(service), _GMAIL_CONFIG):
-        f = d / "credentials.json"
-        if f.exists():
-            return f
-    raise FileNotFoundError(
-        f"credentials.json not found. Place it in {config_dir(service)}/ "
-        f"(download from GCP console → APIs & Services → Credentials)."
-    )
+    """The one OAuth client every grant consents through (GCP project workspace-os-506016)."""
+    f = _GOOGLE / "credentials.json"
+    if not f.exists():
+        raise FileNotFoundError(f"credentials.json not found. Place it in {_GOOGLE}/ "
+                                f"(GCP console → APIs & Services → Credentials).")
+    return f
 
 
 def get_accounts() -> list:
-    """Read accounts.json from gmail config (canonical source for all Google services)."""
-    f = _GMAIL_CONFIG / "accounts.json"
+    """accounts.json: the account list every Google service reads."""
+    f = _GOOGLE / "accounts.json"
     return json.loads(f.read_text(encoding='utf-8')).get("accounts", []) if f.exists() else []
 
 
@@ -86,24 +91,24 @@ class AuthExpired(RuntimeError):
 def account_email(alias: str) -> str:
     """The Google address an alias signs in as — the one thing the consent screen asks for."""
     primary = resolve_alias(alias)
-    email = "unknown (check ~/.config/workspace-gmail/accounts.json)"
+    email = "unknown (check ~/.config/workspace-google/accounts.json)"
     for acct in get_accounts():
         if primary in acct.get("aliases", []):
             email = acct.get("email", email)
     return email
 
 
-def recovery_text(alias: str, service: str, token_path: pathlib.Path) -> str:
+def recovery_text(alias: str, service: str, token_path: pathlib.Path, why: str = "") -> str:
     """The whole instruction: one command, and which account to sign in as."""
-    template = _REAUTH_CMD.get(service)
-    if template:
-        step = template.format(alias=alias)
+    _, write, row = _grant(service)
+    if row and row[2]:
+        step = f"core/run {row[2]} auth {alias}{' --write' if write else ''} --reauth"
     else:
         step = f"rm {token_path}   # then re-run the command that just failed"
     lines = [
         f"GOOGLE AUTH EXPIRED — service '{service}', account '{alias}'.",
-        "The stored token was revoked or expired. A refresh cannot recover it; only a new",
-        "consent can.",
+        why or "The stored token was revoked or expired. A refresh cannot recover it;",
+        "only a new consent can.",
         "",
         "AGENT: run this yourself, do not hand it to Lucas as a chore. It opens a browser",
         "on his machine, so run it in the background and tell him the address below.",
@@ -128,13 +133,27 @@ def run(main_fn) -> None:
         sys.exit(f"GOOGLE API REFUSED THE REQUEST ({exc.status_code}):\n    {exc.reason}")
 
 
-def auth(alias: str, service: str, scopes: list) -> Credentials:
-    """OAuth2 flow for alias+service. Tokens stored per-service per-alias."""
+def auth(alias: str, service: str, write: bool = False) -> Credentials:
+    """OAuth2 flow for alias+service, the scopes read from grants.txt. Tokens stored per-grant per-alias:
+    a read loads workspace-<service>/, a write workspace-<service>-write/, and nothing else crosses."""
+    row = grants().get(service)
+    if not row or (write and not row[1]):
+        raise ValueError(f"no {'write ' if write else ''}grant '{service}' in core/tools/auth/grants.txt")
+    if write:
+        write_approval.consume(service)
+    scopes = row[1] if write else row[0]
+    service = f"{service}-write" if write else service
     d = config_dir(service)
     token_path = d / f"{alias}.token.json"
     creds = None
 
     if token_path.exists():
+        granted = set(json.loads(token_path.read_text(encoding='utf-8')).get("scopes") or scopes)
+        if missing := set(scopes) - granted:
+            # grants.txt grew a scope this token never consented to: the API would answer 403
+            # mid-command, so the token names its own fix before any call is made.
+            raise AuthExpired(recovery_text(alias, service, token_path,
+                                            f"grants.txt now asks for {', '.join(sorted(m.removeprefix(_SCOPE) for m in missing))}; this token predates it;"))
         creds = Credentials.from_authorized_user_file(str(token_path), scopes)
 
     if not creds or not creds.valid:

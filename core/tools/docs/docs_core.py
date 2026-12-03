@@ -6,10 +6,7 @@ sys.path.insert(0, str(_HERE))
 sys.path.insert(0, str(_HERE.parent / 'auth'))
 from googleapiclient.discovery import build
 import gauth
-
-# Two tokens, same split as slides/gslides: reads are cheap, edit-anything is not.
-SCOPES = ["https://www.googleapis.com/auth/documents.readonly"]
-SCOPES_WRITE = ["https://www.googleapis.com/auth/documents"]
+import write_approval  # on the path gauth put there
 
 # Requests that change how long the body is, and therefore shift every index after them.
 # This set is the whole reason `check_order` exists — anything not in it can be batched in
@@ -26,21 +23,8 @@ class IndexOrderError(ValueError):
     """A batch whose length-changing requests run low-to-high. Carries the fix."""
 
 
-def _read_token(alias: str) -> tuple:
-    """Which grant a read should use: the strongest one this alias already has.
-
-    An edit consent strictly contains a read consent, so demanding a second browser trip
-    for the subset buys no safety — it just gives the account two tokens that can die
-    independently. Aliases that only ever got the read grant are unaffected.
-    """
-    if (gauth.config_dir("docs-write") / f"{alias}.token.json").exists():
-        return "docs-write", SCOPES_WRITE
-    return "docs", SCOPES
-
-
 def get_service(alias: str, write: bool = False):
-    service, scopes = ("docs-write", SCOPES_WRITE) if write else _read_token(alias)
-    return build("docs", "v1", credentials=gauth.auth(alias, service, scopes))
+    return build("docs", "v1", credentials=gauth.auth(alias, "docs", write))
 
 
 def get_document(alias: str, document_id: str, write: bool = False) -> dict:
@@ -50,6 +34,7 @@ def get_document(alias: str, document_id: str, write: bool = False) -> dict:
 
 def create(alias: str, title: str) -> dict:
     """Create an empty document and return it."""
+    write_approval.gate("docs new", alias, title, [f"+ cria documento vazio {title!r}"])
     return get_service(alias, write=True).documents().create(body={"title": title}).execute()
 
 
@@ -119,6 +104,11 @@ def apply(alias: str, document_id: str, requests: list,
     """
     if not force:
         check_order(requests)
+    # Without a revision from the caller (`replace`), today's is read, so a document edited after
+    # the plan is refused rather than written over.
+    revision = revision_id or get_document(alias, document_id).get("revisionId", "")
+    write_approval.gate("docs apply", document_id, requests, write_approval.request_lines(requests),
+                        revision=revision)
     return get_service(alias, write=True).documents().batchUpdate(
         documentId=document_id, body=batch_body(requests, revision_id)
     ).execute()

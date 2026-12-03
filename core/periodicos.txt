@@ -1,0 +1,10 @@
+# What a tree asks to have run every N days, read by core/tools/wos/roundup at the close of a session that held that tree's repo.
+#
+# One line per job: tree (relative to the workspace root) <TAB> command (run inside the tree, `{days}` replaced; a .py runs with this clone's interpreter) <TAB> days.
+# The command keeps its own last-run date, stays silent when nothing changed, and never advances that date on a failure.
+# Its output is printed; it never changes the close's exit code.
+# days 0: a zero-token check with no date of its own, run at every close.
+tree	command	days
+code/docs-ufrpe	.github/scripts/vigiar.py --se-passaram {days}	30
+core	./run tools/delegate/ask --check	0
+core	./run tools/audio/dictate learn --quiet	1

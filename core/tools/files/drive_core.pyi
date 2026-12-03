@@ -1,8 +1,6 @@
 import pathlib
 from _typeshed import Incomplete
 
-SCOPES_READ: Incomplete
-SCOPES_WRITE: Incomplete
 EXPORT_MIME: Incomplete
 EXPORT_MIME_OVERRIDES: Incomplete
 EXPORT_EXT: Incomplete
@@ -11,7 +9,7 @@ GDOC_MIME: str
 GSLIDES_MIME: str
 GSHEET_MIME: str
 
-def get_service(alias: str, write: bool = False): ...
+def get_service(alias: str, write: bool = False, grant: str = 'drive'): ...
 def list_files(alias: str, folder_id: str = 'root', page_size: int = 50) -> list: ...
 def search_files(alias: str, query: str, page_size: int = 20) -> list: ...
 def recent_files(alias: str, page_size: int = 30) -> list: ...

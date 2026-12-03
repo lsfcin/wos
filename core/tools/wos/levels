@@ -36,6 +36,7 @@ CLAUDE = {'low': 'haiku', 'medium': 'sonnet', 'high': 'opus'}
 HARNESSES = {'claude': (CLAUDE, Path('.claude') / 'agents')}
 # On-demand execution only: no Codex agent catalog or mirrored role files.
 CODEX = {'low': 'low', 'medium': 'medium', 'high': 'high'}
+# The outside workers' ids are core/workers.txt's `id` column, not a table here.
 
 FIELD = re.compile(r'^(\w+):[ \t]*(.*)$')
 

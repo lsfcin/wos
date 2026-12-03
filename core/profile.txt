@@ -58,6 +58,7 @@ toggle	issues-gate	on
 toggle	memory-gate	on
 toggle	spec-read-gate	on
 toggle	heredoc-gate	on
+toggle	web-retry	on
 toggle	verify-suite	on
 toggle	verify-contract	on
 toggle	project-contract	on
@@ -74,9 +75,12 @@ toggle	brain-dashboard	on
 toggle	brain-attention	on
 toggle	inbox-reminder	on
 toggle	compass-reminder	on
+toggle	roadmap-reminder	on
 toggle	publish-reminder	on
 toggle	disk-reminder	on
+toggle	memory-reminder	on
 toggle	pr-reminder	on
+toggle	close-report	on
 toggle	bot	on
 toggle	notify	off
 toggle	context-meter	on
@@ -92,7 +96,9 @@ toggle	size	on
 toggle	rtk-compaction	on
 toggle	web-search	on
 toggle	google-auth	on
+toggle	write-approval	on
 toggle	forms	on
+toggle	sheets	on
 toggle	vpn-cin	on
 toggle	mail	on
 toggle	notes-notion	on
@@ -100,9 +106,10 @@ toggle	link-shortener	on
 toggle	links	on
 toggle	video-text	on
 toggle	phone	on
-toggle	panel	on
+toggle	delegate	on
 toggle	pdf	on
 toggle	wazip	on
+toggle	dictation	on
 toggle	asset-inspect	on
 toggle	latex	on
 toggle	caveman	on

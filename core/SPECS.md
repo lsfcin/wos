@@ -124,3 +124,6 @@ Asking for doubt in writing is the cheap half and has already been tried: this w
 
 ### AD-18 — A measurement records the fact where it happens; it never reads a vendor's artifact (2026-09-22)
 **Archaeology serves one harness; instrumentation serves all.** Record a fact where it happens, and state there what the event cannot know. Replay a transcript only for what **only** a transcript answers — per-turn cost, model, cache.
+
+### AD-19 — No skill reaches a session unless the workspace holds it (2026-11-24)
+**A harness's own skills are switched off** (`disableBundledSkills` in `.claude/settings.json`; the claude.ai account's `anthropic-skills:*` by `syncClaudeAiSkills: false` in the user's `~/.claude/settings.json`, which the project file cannot set). A skill another harness lacks makes behaviour depend on the harness, not the files. One worth keeping is **copied in as ours, after an audit**, never left on. Tool manuals are no exception: the artifact tool's description carries its own short contract (Lucas and panel argon, 2026-11-24).

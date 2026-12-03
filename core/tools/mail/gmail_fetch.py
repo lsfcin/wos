@@ -1,39 +1,12 @@
 # gmail_fetch.py — Gmail API auth, fetch, and MIME parse for Core/tools/mail/gmail
-import json, pathlib, base64
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth.transport.requests import Request
+import base64
+import gauth
 from googleapiclient.discovery import build
-
-CONFIG_DIR = pathlib.Path.home() / ".config" / "workspace-gmail"
-SCOPES = ["https://www.googleapis.com/auth/gmail.readonly"]
-
-
-def auth(alias: str) -> Credentials:
-    """Run OAuth2 flow for alias, persist token, return credentials."""
-    token_path = CONFIG_DIR / f"{alias}.token.json"
-    creds = None
-
-    if token_path.exists():
-        creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
-
-    if not creds or not creds.valid:
-        if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
-            creds_file = CONFIG_DIR / "credentials.json"
-            if not creds_file.exists():
-                raise FileNotFoundError(f"credentials.json not found at {creds_file}")
-            flow = InstalledAppFlow.from_client_secrets_file(str(creds_file), SCOPES)
-            creds = flow.run_local_server(port=0)
-        token_path.write_text(creds.to_json(), encoding='utf-8', newline='\n')
-
-    return creds
 
 
 def get_service(alias: str):
-    """Return authenticated Gmail API service for alias."""
-    return build("gmail", "v1", credentials=auth(alias))
+    """Gmail API service for alias, on the `gmail` grant (core/tools/auth/grants.txt)."""
+    return build("gmail", "v1", credentials=gauth.auth(alias, "gmail"))
 
 
 def _decode_body(data: str) -> str:
@@ -81,33 +54,37 @@ def _header(headers: list, name: str) -> str:
     return ""
 
 
+def message(raw: dict, alias: str, preview: int | None = 500) -> dict:
+    """One Gmail API message (format=full) as a flat record; preview=None keeps the whole body."""
+    headers = raw.get("payload", {}).get("headers", [])
+    body, attachments = _extract_parts(raw.get("payload", {}))
+    record = {"id": raw["id"], "alias": alias, "snippet": raw.get("snippet", ""), "attachments": attachments}
+    record.update({h: _header(headers, h) for h in ("from", "to", "subject", "date")})
+    if preview:
+        record["body_preview"] = body[:preview]
+    else:
+        record["body"] = body
+    return record
+
+
+def search(alias: str, q: str, max_results: int = 50, preview: int | None = 500) -> list:
+    """Messages matching a Gmail `q=` query (read or unread), newest first."""
+    service = get_service(alias)
+    result = service.users().messages().list(userId="me", q=q, maxResults=max_results).execute()
+    return [message(service.users().messages().get(userId="me", id=m["id"], format="full").execute(),
+                    alias, preview)
+            for m in result.get("messages", [])]
+
+
+def read(alias: str, msg_id: str) -> dict:
+    """One message with its whole body."""
+    raw = get_service(alias).users().messages().get(userId="me", id=msg_id, format="full").execute()
+    return message(raw, alias, preview=None)
+
+
 def fetch(alias: str, since_days: int = 7, max_results: int = 50) -> list:
     """Fetch recent unread emails for alias. Returns structured list."""
-    service = get_service(alias)
-    result = service.users().messages().list(
-        userId="me", q=f"is:unread newer_than:{since_days}d", maxResults=max_results
-    ).execute()
-
-    emails = []
-    for msg in result.get("messages", []):
-        raw = service.users().messages().get(
-            userId="me", id=msg["id"], format="full"
-        ).execute()
-        headers = raw.get("payload", {}).get("headers", [])
-        body, attachments = _extract_parts(raw.get("payload", {}))
-        emails.append({
-            "id": msg["id"],
-            "alias": alias,
-            "from": _header(headers, "from"),
-            "to": _header(headers, "to"),
-            "subject": _header(headers, "subject"),
-            "date": _header(headers, "date"),
-            "snippet": raw.get("snippet", ""),
-            "body_preview": body[:500],
-            "attachments": attachments,
-        })
-
-    return emails
+    return search(alias, f"is:unread newer_than:{since_days}d", max_results)
 
 
 def fetch_all(aliases: list, since_days: int = 7) -> list:

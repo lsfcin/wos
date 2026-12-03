@@ -1,0 +1,79 @@
+# Usage: core/run tools/wos/handoff [--write FILE [--repo PATH] | --take [REPO]] [--json] — one handoff per repository, written and taken locally, without a model.
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'core' / 'tools'))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'close'))
+import agora
+import tool_law
+from handoff import choose, identity, key_of, name_of, path_for, repository, take, transcript, write
+
+
+def taken(target: str) -> int:
+    """Print every pending section for one repository and delete the file: the one way to open it."""
+    place = Path(target).expanduser()
+    repo = (repository(place.resolve()) or place) if place.exists() else None
+    key = key_of(ROOT, repo) if repo is not None else name_of(target)
+    text = take(path_for(ROOT, key))
+    if text is None:
+        print(f'handoff: nothing pending for {key}')
+        return 0
+    # The repository named here is a hint: a session once branched in the workspace root while the
+    # work lived in a nested repository (Lucas, 2026-11-17).
+    print(text + '\n\nBEFORE THE FIRST WRITE: decide which repository the next action really edits '
+          '(`git -C <folder> rev-parse --show-toplevel`), whatever this handoff names, and take it '
+          'named for the work: core/run tools/wos/take <repo> <name>.')
+    if key == 'workspace' and repo is None:
+        repo = ROOT
+    if repo is not None and (brief := agora.brief(repo)):
+        print(brief)
+    return 0
+
+
+def main() -> int:
+    tool_law.require('handoff')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--session', default='')
+    parser.add_argument('--agent', default='', help='native environment, not a workflow role')
+    parser.add_argument('--transcript', default='')
+    parser.add_argument('--cwd', type=Path, default=Path.cwd())
+    parser.add_argument('--repo', type=Path, help='with --write: the repository this block is for')
+    parser.add_argument('--json', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--write', type=Path, help="add this session's section to one repository's handoff, replacing one it wrote earlier")
+    mode.add_argument('--take', nargs='?', const='.', metavar='REPO',
+                      help='print and delete a repository handoff (key or path; default: this one)')
+    args = parser.parse_args()
+    try:
+        if args.take:
+            return taken(str(args.cwd / args.take) if args.take == '.' else args.take)
+        session, agent = identity(args.session, args.agent)
+        log = transcript(session, agent, args.cwd, args.transcript)
+        info = choose(ROOT, args.cwd.resolve(), session, agent, log)
+        if args.write:
+            repo = Path(info['repository'])
+            if args.repo:
+                repo = repository(args.repo.resolve()) or args.repo.resolve()
+                key = key_of(ROOT, repo)
+                info = {**info, 'key': key, 'path': str(path_for(ROOT, key))}
+            text = args.write.read_text(encoding='utf-8')
+            # The taker sees every repository this session touched, even when one block bundles them.
+            others = [r['key'] for r in info['repos'] if r['lines'] and r['key'] != info['key']]
+            if others:
+                text = text.rstrip('\n') + '\n\nEsta sessão também mexeu em: ' + ', '.join(others) + '\n'
+            if errors := agora.handoff_problems(text, repo):
+                raise ValueError('; '.join(errors))
+            write(Path(info['path']), agent, session, text)
+        info['resume'] = f"core/run tools/wos/handoff --take {info['key']}"
+        print(json.dumps(info) if args.json else f"{info['path']}\n{info['resume']}")
+    except (ValueError, OSError) as error:
+        print(f'handoff: {error}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

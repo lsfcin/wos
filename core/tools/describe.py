@@ -15,12 +15,14 @@ import importlib.machinery
 import importlib.util
 import os
 import re
-import shutil
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 from typing import NamedTuple
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import worker_guard  # noqa: E402
+import workers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 THRESHOLD = 0.5
@@ -30,7 +32,9 @@ MIN_WORDS = 3            # fewer OCR words than this cannot judge a description
 MIN_CONFIDENCE = 60      # tesseract's per-word confidence, 0–100; below it a word is a guess
 OCR_SCALES = (1, 2, 3)
 # Lucas, 2026-09-25: the default is agy (cheap for him, best quality); claude is the fallback.
-CHAINS = {'agy': ('agy', 'claude'), 'claude': ('claude',), 'local': ('local', 'agy', 'claude')}
+# `none` calls no model: the caller keeps the image and its OCR, and says nobody described it.
+CHAINS = {'agy': ('agy', 'claude'), 'claude': ('claude',), 'local': ('local', 'agy', 'claude'), 'none': ()}
+NOBODY = 'none'
 DESCRIBERS = tuple(CHAINS)
 # The local model is DATA: the one the bake-off kept (180/189 facts, never invented). Overridable.
 LOCAL_MODEL = os.environ.get('WOS_LOCAL_VLM', 'qwen3.5:9b')
@@ -105,12 +109,11 @@ def _staged(image: Path, into: Path) -> Path:
 def _cli(cmd: list[str], image: Path, prompt: str) -> str:
     with tempfile.TemporaryDirectory(prefix='describe-') as tmp:
         staged = _staged(image, Path(tmp))
-        r = subprocess.run(cmd + [f'Read the image file {staged.name} in the current directory. {prompt}'],
-                           cwd=tmp, capture_output=True, text=True, encoding='utf-8', timeout=TIMEOUT,
-                           stdin=subprocess.DEVNULL)
-    if r.returncode:
-        raise RuntimeError(r.stderr[-500:] or f'exit {r.returncode}')
-    return r.stdout
+        code, out, err = worker_guard.spawn(cmd + [f'Read the image file {staged.name} in the current directory. {prompt}'],
+                                            cwd=tmp, timeout=TIMEOUT)
+    if code:
+        raise RuntimeError(err[-500:] or f'exit {code}')
+    return out
 
 
 _AGY_LOGGED_IN: bool | None = None
@@ -122,12 +125,8 @@ def agy_logged_in() -> bool:
     lists nothing instead, and never prompts. Logged out, the chain goes on to claude, and says so once."""
     global _AGY_LOGGED_IN
     if _AGY_LOGGED_IN is None:
-        try:
-            r = subprocess.run(['agy', 'models'], capture_output=True, text=True, encoding='utf-8',
-                               timeout=60, stdin=subprocess.DEVNULL)
-            _AGY_LOGGED_IN = any('\t' in line for line in r.stdout.splitlines())
-        except (OSError, subprocess.TimeoutExpired):
-            _AGY_LOGGED_IN = False
+        code, out, _ = worker_guard.spawn([workers.find('agy') or 'agy', 'models'], timeout=60)
+        _AGY_LOGGED_IN = code == 0 and any('\t' in line for line in out.splitlines())
         if not _AGY_LOGGED_IN:
             print('describe: agy is not logged in, so claude describes this run. '
                   'To bring agy back, run `agy` once in a terminal.', file=sys.stderr)
@@ -135,13 +134,13 @@ def agy_logged_in() -> bool:
 
 
 def _agy(image: Path, prompt: str) -> tuple[str, str]:
-    return _cli(['agy', '--disable-slash-commands', '--dangerously-skip-permissions', '-p'],
-                image, prompt), 'agy'
+    """No --dangerously-skip-permissions: the file sits in agy's cwd, which it may read unasked."""
+    return _cli([workers.find('agy') or 'agy', '--disable-slash-commands', '-p'], image, prompt), 'agy'
 
 
 def _claude(image: Path, prompt: str) -> tuple[str, str]:
     alias = _claude_alias()
-    return _cli(['claude', '--model', alias, '--allowedTools', 'Read', '-p'], image, prompt), f'claude:{alias}'
+    return _cli([workers.find('claude') or 'claude', '--model', alias, '--allowedTools', 'Read', '-p'], image, prompt), f'claude:{alias}'
 
 
 def _local(image: Path, prompt: str) -> tuple[str, str]:
@@ -168,10 +167,12 @@ def describe(image, describer: str = 'agy', ocr_text: str = '', prompt: str = FI
     A failed or empty answer is skipped, never raised: one figure must not end a batch. When no
     answer passes, the one with the best overlap is kept and flagged.
     """
+    if describer == NOBODY:
+        return Description('', NOBODY, None, False)
     backends = backends or BACKENDS
     kept = None
     for name in CHAINS[describer]:
-        if name in ('agy', 'claude') and backends is BACKENDS and not shutil.which(name):
+        if name in ('agy', 'claude') and backends is BACKENDS and not workers.find(name):
             continue
         if name == 'agy' and backends is BACKENDS and not agy_logged_in():
             continue

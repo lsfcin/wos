@@ -1,0 +1,12 @@
+{
+  "shortcuts": [
+    "<Alt>v"
+  ],
+  "repeat_shortcuts": [
+    "<Alt><Shift>v"
+  ],
+  "idle_seconds": 300,
+  "max_record_seconds": 300,
+  "polish": false,
+  "no_ibus": false
+}
