@@ -27,9 +27,10 @@ ITEM_ID = re.compile(
 _URL = re.compile(r'<?https?://\S+')
 
 
-def retired_hits(files: list, retired: dict, exempt: set) -> list:
-    """Every surviving occurrence of a retired token, in content or in a filename."""
-    exempt = {path.resolve() for path in exempt}
+def retired_hits(files: list, retired: dict, exempt: set, kept: dict | None = None) -> list:
+    """Every surviving occurrence of a retired token, in content or in a filename. `kept` is
+    token -> the resolved files the law lets spell it (schema_law.load_retired_exceptions)."""
+    exempt, kept = {path.resolve() for path in exempt}, kept or {}
     # Hyphen and underscore are boundaries, not word characters: a retired token survives just
     # as much inside `old-name-here.md` or `entropy_oldname.py` as standing alone, and that
     # compound form is how an unfinished rename hides at the leaves. `\w` covered the
@@ -57,6 +58,8 @@ def retired_hits(files: list, retired: dict, exempt: set) -> list:
         except (OSError, UnicodeDecodeError):
             continue
         for token, pattern in patterns.items():
+            if path.resolve() in kept.get(token, ()):
+                continue
             where = 'filename' if pattern.search(path.name) else None
             if not where and pattern.search(text):
                 where = f'line {text[:pattern.search(text).start()].count(chr(10)) + 1}'

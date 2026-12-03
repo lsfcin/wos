@@ -23,9 +23,12 @@
 | [`SPECS.md`](SPECS.md) | Architecture decisions and conventions for the Core agent library. |
 | [`features.txt`](features.txt) | Every toggleable feature this workspace has, declared: what group it belongs to, how hard it enforces, whether it is general or Lucas-specific, and whether it can actually be switched off. Read by core/hooks/feature_law.py; the answers live in core/profile.txt. |
 | [`harnesses.txt`](harnesses.txt) | Supported agent harnesses and their relative skill mirror locations name	skills_dir	commands_dir |
-| [`levels.txt`](levels.txt) | What KIND OF WORK gets which level. The horizontal axis; core/tools/wos/levels is the vertical one — which concrete model fills a level, per harness — and that is the ONLY place a model id appears. A level is a capacity, never a vendor's product name (core/hooks/entropy/entropy_vendor.py). |
+| [`levels.txt`](levels.txt) | What KIND OF WORK gets which level. The horizontal axis; core/tools/wos/levels is the vertical one — which concrete model fills a level, per harness — and core/workers.txt holds the outside workers' ids. A level is a capacity, never a vendor's product name (core/hooks/entropy/entropy_vendor.py). |
+| [`models.txt`](models.txt) | What each model can do, whatever route reaches it: one row per model. Read by core/tools/workers.py, joined to core/workers.txt by `model`. |
+| [`periodicos.txt`](periodicos.txt) | What a tree asks to have run every N days, read by core/tools/wos/roundup at the close of a session that held that tree's repo. |
 | [`permissions.txt`](permissions.txt) | Neutral permission levels: what an agent may do without asking. Tab-separated columns: kind   level | rule level   guarded | standard | open key    summary | tradeoff | mode (for kind=level); allow | ask | deny (for kind=rule) value  prose (for kind=level); neutral action name (for kind=rule) |
 | [`profile.txt`](profile.txt) | Which features are switched on by default, and the settings that are not switches. The registry is core/features.txt; this file holds only the answers. Read by core/hooks/feature_law.py. |
 | [`public.txt`](public.txt) | Which trees may cross into the public repo at all, and where it is checked out. Read by core/tools/wos/publish/crossing.py; the per-feature half of the answer lives in core/features.txt. |
 | [`run`](run) | The one command that runs anything in core/: find this clone's interpreter, then exec with it. |
+| [`workers.txt`](workers.txt) | Every worker a session can hand work to, declared by hand: one model reached through one harness, with the id that harness resolves, its cost, and when its call was last proven. Read by core/tools/workers.py. |
 <!-- routing:end -->

@@ -27,7 +27,7 @@ Why the address is in the message and not in this file: Lucas has several Google
 printf '%s\n' '<secret>' | core/tools/<family>/<tool> auth <alias>
 ```
 
-`notes/notion` is the non-OAuth shape of the same split. Tokens are per `(service, alias)` at `~/.config/workspace-<service>/<alias>.token.json`; Drive writes (`mkdir`, `put`) use a separate `drive-write` token from the read one.
+`notes/notion` is the non-OAuth shape of the same split. Tokens are per `(service, alias)` at `~/.config/workspace-<service>/<alias>.token.json`, a write in its own `workspace-<service>-write/`; a row of [`auth/grants.txt`](auth/grants.txt) is one CLI's whole contract, and no CLI loads another row's token. The account list and the one OAuth client live in `~/.config/workspace-google/`; the client is published "In production" (2026-11-24) — a Testing one hands out tokens that die in 7 days — and its branding links are the short names `workspace-os` and `workspace-os/privacidade`. **Rejected (2026-11-24):** Google Keep — its API needs a Workspace super-admin's domain-wide delegation and is closed to a consumer account; a Maps user's saved places — no API but Takeout. Maps Platform search and routes take a project key in `segredos.env`, never a grant.
 
 ## Adding a tool
 
@@ -37,8 +37,9 @@ printf '%s\n' '<secret>' | core/tools/<family>/<tool> auth <alias>
 4. Add `# Usage: core/run tools/<family>/<name> <args> — <description>` as the **first line**.
 5. Give it **no shebang and no execute bit** — `core/run` starts it. See § The interpreter below.
 6. Declare any new third-party dependency in [`deps.txt`](deps.txt) — see § Declared dependencies.
-7. Every Google-backed family gets a skill wrapper in `core/skills/` (ruled 2026-08-31, Lucas: add where missing, never half) — `gmail`, `gcalendar`, `gdrive`, `gslides`, `gforms`, `gdocs` set.
-8. Save — the routing block regenerates automatically.
+7. Every Google-backed family gets a skill wrapper in `core/skills/` (ruled 2026-08-31, Lucas: add where missing, never half) — `gmail`, `gcalendar`, `gdrive`, `gslides`, `gforms`, `gdocs`, `gsheets` set.
+8. Temp that grows with its input never goes in the system temp directory, which is RAM on this machine: `platform_law.scratch()` around the run, or `scratch_root(tree=True)` for a copied tree. Everything else is a `TemporaryDirectory`.
+9. Save — the routing block regenerates automatically.
 
 ## The one capability with no CLI wrapper
 

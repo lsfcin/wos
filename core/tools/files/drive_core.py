@@ -6,8 +6,6 @@ import sys as _sys, pathlib as _pathlib
 _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2]))
 import gauth
 
-SCOPES_READ  = ["https://www.googleapis.com/auth/drive.readonly"]
-SCOPES_WRITE = ["https://www.googleapis.com/auth/drive"]
 
 EXPORT_MIME = {
     "application/vnd.google-apps.document":     "application/pdf",
@@ -38,12 +36,10 @@ GSLIDES_MIME = "application/vnd.google-apps.presentation"
 GSHEET_MIME = "application/vnd.google-apps.spreadsheet"
 
 
-def get_service(alias: str, write: bool = False):
-    """Build a Drive service for alias. Read uses the `drive` token (readonly);
-    write uses a separate `drive-write` token (full scope) so it never clobbers
-    the readonly one."""
-    service, scopes = ("drive-write", SCOPES_WRITE) if write else ("drive", SCOPES_READ)
-    return build("drive", "v3", credentials=gauth.auth(alias, service, scopes))
+def get_service(alias: str, write: bool = False, grant: str = "drive"):
+    """A Drive service for alias, on `grant`'s own token (grants.txt): read and write are two
+    tokens, and a CLI whose row carries a Drive scope (docs) passes its own grant, never borrows ours."""
+    return build("drive", "v3", credentials=gauth.auth(alias, grant, write))
 
 
 # ── Reads (per-alias; build their own readonly service) ────────────────────────

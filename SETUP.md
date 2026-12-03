@@ -6,7 +6,7 @@ What the workspace *is* and what each feature buys you: [`README.md`](README.md)
 
 **This is a procedure an agent executes, not writing a human reads and improvises from.** You cloned the repo and opened your own coding agent; *that agent* is the installer. There is no `curl | sh` and there is not going to be one — an installer would have to be ported to every harness, while a procedure works on whichever one you already opened. `/install` is a doorway into this file for agents that support skills; it adds nothing, and this file never depends on it.
 
-**[`SETUP-clone.md`](SETUP-clone.md) is first, always** — nothing else runs until it is done, and the permission level it sets decides how often every later step has to stop and ask. The other three are independent of each other; the table below is alphabetical, not an order.
+**[`SETUP-clone.md`](SETUP-clone.md) is first, always** — nothing else runs until it is done, and the permission level it sets decides how often every later step has to stop and ask. The others are independent of each other; the table below is alphabetical, not an order.
 
 **Every step has the same parts, and an agent runs them in this order:**
 
@@ -78,7 +78,7 @@ Each project under `code/` is its own git repo and owns its environment. A proje
 
 | Part | Description | Feature | Enforced by |
 |------|-------------|---------|-------------|
-| [`SETUP-clone.md`](SETUP-clone.md) | What must exist before anything else in this workspace runs: the permission level the installing agent works under, the interpreter every tool is spawned with, and the gates that fire on commit. Run these in order and stop at the first check that will not pass. | permissions, declared-deps, github-auth, brain-dashboard, git-hooks, skill-mirrors | core/tools/test/workspace/test_setup_executable.py |
+| [`SETUP-clone.md`](SETUP-clone.md) | What must exist before anything else in this workspace runs: the permission level the installing agent works under, the interpreter every tool is spawned with, and the gates that fire on commit. Run these in order and stop at the first check that will not pass. | permissions, declared-deps, github-auth, brain-dashboard, git-hooks, branch-lock, skill-mirrors | core/tools/test/workspace/test_setup_executable.py |
 | [`SETUP-compaction.md`](SETUP-compaction.md) | The two halves of what shrinks a session: rtk compresses tool output before it reaches the context, caveman compresses the agent's own writing. Each needs a binary and a registration, and in both cases the registration is the part that silently reverts. | rtk-compaction, caveman | core/tools/test/workspace/test_setup_executable.py |
 | [`SETUP-interfaces.md`](SETUP-interfaces.md) | The outside programs the edit-time and commit-time gates shell out to: the stub generators that produce what the read gate hands an agent instead of a source file, the TypeScript linter, and the LaTeX toolchain the paper checks need. Skip one and its gate stops firing rather than failing. | interface-stubs, lint-typescript, latex | core/tools/test/workspace/test_setup_executable.py |
 | [`SETUP-telegram.md`](SETUP-telegram.md) | The bot that puts this workspace in a chat: a thought captured into `brain/INBOX.md` from away from the PC, and a coding agent driven from the same thread. One process, one switch, one service. | bot | core/tools/test/workspace/test_setup_executable.py |

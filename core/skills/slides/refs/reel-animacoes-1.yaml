@@ -1,0 +1,11 @@
+# Reference for reel-animacoes-1
+key: reel-animacoes-1
+type: web
+year: 2026
+venue: "Instagram (via aiwbot, 2026-09-24)"
+url: "https://www.instagram.com/reel/Ddq_RtLEU7c/"
+level: C
+contributions:
+  - "Lucas: \"mais possibilidades de animação\". The reel advertises motion-web (github feitangyuan/motion-web): a skill teaching an agent motion-first web pages (Three.js, Canvas 2D, WebGL, CSS) with lifelike physics, plus seven examples."
+  - "For a deck: web physics does not port to PowerPoint; the craft rules it shares with motion-skills do (motion-skills-iart)."
+tags: [animation]

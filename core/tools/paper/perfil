@@ -1,0 +1,56 @@
+# Usage: core/tools/paper/perfil <name>... [--n N] | --topic <query> [--where TEXT] [--since YEAR] [--n N] — researcher profile (ORCID, institutions, topics, recent works) or who publishes on a topic, from OpenAlex; returns JSON
+import argparse, json, pathlib, sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import tool_law  # noqa: E402
+import openalex  # noqa: E402
+
+
+def by_name(name: str, n: int) -> dict:
+    hits = openalex.rank_by_name(name, openalex.get('authors', search=name, per_page=5).get('results', []))[:3]
+    out = []
+    for raw in hits:
+        works = openalex.get('works', filter=f"author.id:{openalex.short(raw['id'])}",
+                             sort='publication_year:desc', per_page=n,
+                             select='title,publication_year').get('results', [])
+        out.append(openalex.profile(raw, works))
+    return {'query': name, 'results': out}
+
+
+def by_topic(query: str, where: str, since: int, n: int) -> dict:
+    works = openalex.get('works', search=query, per_page=200, select='title,publication_year,authorships',
+                         filter=f'authorships.institutions.country_code:BR,from_publication_date:{since}-01-01'
+                         ).get('results', [])
+    return {'topic': query, 'where': where, 'results': openalex.authors_on(works, where)[:n]}
+
+
+def main():
+    tool_law.require('latex')  # before argparse: off means off
+    p = argparse.ArgumentParser(prog='perfil')
+    p.add_argument('names', nargs='*', help='one or more people; each gets its own block')
+    p.add_argument('--topic', help='who publishes on this, instead of who is this person')
+    p.add_argument('--where', default='', help='--topic only: institution name contains this, e.g. Pernambuco')
+    p.add_argument('--since', type=int, default=2018, help='--topic only: works from this year on')
+    p.add_argument('--n', type=int, default=5, help='recent works per person, or people per topic')
+    a = p.parse_args()
+    if a.topic:
+        out = by_topic(a.topic, a.where, a.since, a.n)
+    elif a.names:
+        out, failed = [], []
+        for name in a.names:  # batch-first: one name's failure never ends the run
+            try:
+                out.append(by_name(name, a.n))
+            except Exception as e:
+                failed.append(name)
+                out.append({'query': name, 'error': str(e)})
+        if failed:
+            print(f'failed: {", ".join(failed)}', file=sys.stderr)
+    else:
+        p.print_help()
+        return
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

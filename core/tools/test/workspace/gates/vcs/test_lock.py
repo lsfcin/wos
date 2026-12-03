@@ -25,19 +25,19 @@ def _drop_locks(tmp_path):
             path.unlink(missing_ok=True)
 
 
-def test_a_first_write_takes_a_clean_develop(tmp_path):
+def test_take_branches_a_clean_develop(tmp_path):
     repo = governed_repo(tmp_path)
-    refusal, note = lock.verdict(repo / 'core/x.py', A)
-    branch = run(repo, 'branch', '--show-current')
-    assert not refusal and branch.startswith('feature/core-') and A in note
-    assert lock.holder(repo) == (A, branch) and repo.resolve() in lock.held_by(A)
+    refusal, note = lock.take(repo, A, 'work')
+    assert not refusal and run(repo, 'branch', '--show-current') == 'feature/work' and A in note
+    assert lock.holder(repo) == (A, 'feature/work') and repo.resolve() in lock.held_by(A)
 
 
 def test_another_session_is_refused_until_claim(tmp_path):
     repo = governed_repo(tmp_path)
-    lock.verdict(repo / 'a.md', A)
+    lock.take(repo, A, 'work')
     refusal, _ = lock.verdict(repo / 'a.md', B)
-    assert 'held by session' in refusal and f'claim {repo}' in refusal
+    # A runnable claim tempted agents to steal a live lock (argon, 2026-11-23): handing over is Lucas's.
+    assert '[held]' in refusal and 'Lucas' in refusal and 'wos/claim' not in refusal
     lock.claim(repo, B)
     assert lock.verdict(repo / 'a.md', B) == ('', '') and lock.verdict(repo / 'a.md', A)[0]
 
@@ -45,7 +45,7 @@ def test_another_session_is_refused_until_claim(tmp_path):
 def test_two_racing_sessions_get_one_lock(tmp_path):
     repo = governed_repo(tmp_path)
     results = {}
-    threads = [threading.Thread(target=lambda s=s: results.update({s: lock.verdict(repo / 'a', s)[0]}))
+    threads = [threading.Thread(target=lambda s=s: results.update({s: lock.take(repo, s, s)[0]}))
                for s in (A, B)]
     for t in threads:
         t.start()
@@ -57,7 +57,7 @@ def test_two_racing_sessions_get_one_lock(tmp_path):
 
 def test_an_own_switch_is_followed_and_a_shared_branch_is_not(tmp_path):
     repo = governed_repo(tmp_path)
-    lock.verdict(repo / 'a', A)
+    lock.take(repo, A, 'work')
     run(repo, 'branch', '-m', 'feature/renamed')
     assert lock.verdict(repo / 'a', A) == ('', '') and lock.holder(repo)[1] == 'feature/renamed'
     run(repo, 'switch', '-q', 'develop')
@@ -67,10 +67,24 @@ def test_an_own_switch_is_followed_and_a_shared_branch_is_not(tmp_path):
 def test_an_unheld_feature_and_stray_dirt_are_refused(tmp_path):
     repo = governed_repo(tmp_path)
     (repo / 'README.md').write_text('someone else\n', encoding='utf-8', newline='\n')
-    assert 'nobody holds' in lock.verdict(repo / 'a', A)[0]
+    assert 'nobody holds' in lock.take(repo, A, 'work')[0]
     run(repo, 'checkout', '-q', '--', '.')
     run(repo, 'switch', '-q', '-c', 'feature/orphan')
     assert 'held by nobody' in lock.verdict(repo / 'a', A)[0]
+
+
+def test_an_ignored_path_is_written_by_edit_as_by_shell(tmp_path):
+    """An Edit on an ignored path of a free repo was refused while the same shell write passed. One
+    rule now: a write git never sees passes, judged at the real target, and never a lock file."""
+    repo = governed_repo(tmp_path)
+    (repo / '.git/info/exclude').write_text('out/\n', encoding='utf-8', newline='\n')
+    (repo / 'out').mkdir()
+    (repo / 'out/readme-link.md').symlink_to(repo / 'README.md')
+    assert lock.verdict(repo / 'out/not/yet/made.md', A) == ('', '')
+    assert '[free]' in lock.verdict(repo / 'out/readme-link.md', A)[0]   # the target is tracked
+    assert '[free]' in lock.verdict(repo / 'a.md', A)[0]
+    assert _shell('echo x > out/report.md', cwd=repo).returncode == 0
+    assert not lock.ignored(lock.lock_file(repo))
 
 
 def test_outside_scope_nothing_is_gated(tmp_path):
@@ -87,15 +101,48 @@ def _gate(payload):
                           capture_output=True, text=True, encoding='utf-8')
 
 
-def test_an_agent_commit_on_develop_is_refused_at_the_shell(tmp_path):
+def _shell(command, session=A, cwd=None):
+    return _gate({'tool_name': 'Bash', 'session_id': session, 'cwd': str(cwd or '.'),
+                  'tool_input': {'command': command}})
+
+
+def _judge(argv, cwd, session=A):
+    """The git wrapper's verdict on a call, without running it (core/hooks/git/wrapper.py)."""
+    import wrapper   # noqa: PLC0415
+    return wrapper.judge(argv, str(cwd), session)
+
+
+def test_a_free_checkout_is_changed_only_after_take(tmp_path):
+    """b20261120-shell-branch-unheld: a checkout moved from the shell would be born without an owner.
+    Refs and the remote are not the checkout, so a release passes on a free repo (2026-11-23)."""
     repo = governed_repo(tmp_path)
-    done = _gate({'tool_name': 'Bash', 'session_id': A, 'cwd': str(tmp_path),
-                  'tool_input': {'command': f'cd {repo} && git commit -qm x'}})
-    assert done.returncode == 2 and 'shared branch' in done.stderr
-    # A read whose name merely starts with a history verb is not one (merge-base, 2026-11-19).
-    read = _gate({'tool_name': 'Bash', 'session_id': A, 'cwd': str(tmp_path),
-                  'tool_input': {'command': f'git -C {repo} merge-base develop develop'}})
-    assert read.returncode == 0, read.stderr
+    for argv in (['commit', '-qm', 'x'], ['switch', '-c', 'feature/mine'], ['clean', '-fdq'], ['add', '.'],
+                 ['update-ref', 'HEAD', 'HEAD~'], ['branch', '-m', 'renamed'],
+                 ['fetch', '-u', 'origin', 'develop:develop'], ['push', '.', 'main:develop'], ['stash'],
+                 ['frobnicate'], ['-C', str(repo), 'add', '.']):
+        refusal = _judge(argv, repo)
+        assert '[free]' in refusal and 'wos/take' in refusal, argv
+        assert 'lock-gate.py' not in refusal and 'wrapper.py' not in refusal, argv   # never sends one to edit it
+    for argv in (['push', 'origin', 'develop:main'], ['fetch', 'origin', 'main:main'], ['tag', 'v1.0'],
+                 ['push', 'origin', 'v1.0'], ['branch', '-d', 'feature/merged'], ['config', '--get', 'user.name']):
+        assert _judge(argv, repo) == '', argv
+    assert not lock.holder(repo)[0]
+
+
+def test_the_holder_never_leaves_its_feature_by_itself(tmp_path):
+    """b20261120-red-close-strands-session: going back after a close is the same refusal as any free repo."""
+    repo = governed_repo(tmp_path)
+    lock.take(repo, A, 'work')
+    feature = run(repo, 'branch', '--show-current')
+    assert 'close\'s job' in _judge(['switch', 'develop'], repo)
+    assert _judge(['switch', '-c', 'feature/second'], repo) == ''
+    for restore in (['checkout', 'develop', '--', 'README.md'], ['checkout', 'develop', 'README.md']):
+        assert _judge(restore, repo) == '', restore   # a file from develop is not a move onto it
+    run(repo, 'switch', '-q', 'develop')   # a person, or the close, moved it back
+    assert 'switch' in lock.verdict(repo / 'a', A)[0]
+    assert _judge(['switch', feature], repo) == ''
+    lock.release(repo, A)
+    assert 'wos/take' in _judge(['switch', feature], repo)
 
 
 def test_a_person_commits_on_develop_and_an_agent_cannot(tmp_path):
@@ -112,3 +159,10 @@ def test_a_person_commits_on_develop_and_an_agent_cannot(tmp_path):
     agent = subprocess.run(['git', *hooks, 'commit', '-qm', 'agent'], cwd=repo,
                            env={**env, 'CLAUDE_CODE_SESSION_ID': A}, capture_output=True, text=True, encoding='utf-8')
     assert agent.returncode != 0 and 'BRANCH LOCK' in agent.stdout + agent.stderr
+
+
+def test_the_switch_really_switches_the_lock_off(tmp_path, monkeypatch):
+    repo = governed_repo(tmp_path)
+    assert _judge(['commit', '-qm', 'x'], repo)
+    monkeypatch.setenv('WOS_FEATURES_OFF', 'branch-lock')
+    assert _judge(['commit', '-qm', 'x'], repo) == ''

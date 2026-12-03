@@ -1,0 +1,31 @@
+{
+  "replacements": {
+    "cloud": "claude",
+    "cloude": "claude",
+    "claud": "claude",
+    "claudsonner": "claude sonnet",
+    "claude sonner": "claude sonnet",
+    "bote": "bot",
+    "rondape": "roundup",
+    "randape": "roundup",
+    "rendofe": "handoff",
+    "rendof": "handoff",
+    "aiw bot": "aiwbot",
+    "a i w bot": "aiwbot",
+    "pitxis": "ptyxis",
+    "ptixis": "ptyxis",
+    "agê": "agy",
+    "agi": "agy",
+    "auto t": "Alt+T",
+    "auto v": "Alt+V",
+    "ibot": "aiwbot",
+    "a iwbot": "aiwbot",
+    "multigravity iy": "Antigravity IDE",
+    "antigravity iy": "Antigravity IDE"
+  },
+  "carrier": [
+    "Depois faz o roundup, gera o handoff e manda no terminal do ptyxis.",
+    "Roda o codex, o agy ou o claude code aqui no Antigravity IDE com Alt+V.",
+    "Confere as regras do WOS e atualiza o ROADMAP e o ISSUES."
+  ]
+}

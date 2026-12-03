@@ -77,6 +77,7 @@ absent	models	weights, which no clone should carry and no git should hold
 absent	code	his software projects, each its own repo — including the one this file publishes
 absent	ROADMAP.md	his plan for his workspace; the public repo writes its own
 absent	core/ROADMAP.md	the same, for the agent library, and it links into brain/goals/
+absent	core/ROADMAP-workers.md	the same, for the workers roadmap — it is his plan and links into brain/goals/ and core/experiments/
 absent	core/skills/prof.md	HIS SKILLS ARE PRIVATE AND THE FLOOR IS THE ONLY THING THAT SAYS SO (Lucas, 2026-09-17). core/skills/ is eligible whole, and the registry's `scope: lucas` never refused anything — it only hid a file from the orphan list — so `foundry` and `iso-visual` sat in the public repo for weeks while being marked private. Every private skill needs a line here, and the pair below is the shape: a refusal matches a path or a path plus `/`, so the `.md` and the directory beside it are two prefixes and neither covers the other
 absent	core/skills/prof	the ten pedagogy subskills. Each cites academy/teaching/prof/dossie-evidencias.md, which `absent academy` refuses, so a clone would get the shell without the evidence it argues from
 absent	core/skills/foundry.md	the Foundry VTT reference, bound to his isoroll module

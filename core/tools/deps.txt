@@ -54,9 +54,9 @@ requests	pip	requests	import:requests	notes-notion	-	core/tools/notes/notion can
 anthropic	pip	anthropic	import:anthropic	mail	-	gmail attachment + triage paths lose their model calls
 pillow	pip	PIL	import:PIL	asset-inspect	-	core/tools/assets/inspect cannot open an image; video OCR, the shared describer and every PDF figure lose image handling
 playwright	pip	playwright	import:playwright	web-search	-	core/tools/web/shoot dies on import, so no HTML page or design artboard becomes a PNG; the module alone is not enough — without `python -m playwright install chromium` it fails at launch with "Executable doesn't exist"
-google-auth	pip	google	import:google.oauth2.credentials	google-auth	-	every Google-backed tool (mail, calendar, files, slides, forms, docs) fails before it reaches the network
+google-auth	pip	google	import:google.oauth2.credentials	google-auth	-	every Google-backed tool (mail, calendar, files, slides, forms, docs, sheets) fails before it reaches the network
 google-auth-oauthlib	pip	google_auth_oauthlib	import:google_auth_oauthlib	google-auth	-	the first-run OAuth consent flow cannot start, so no account can be added
-google-api-python-client	pip	googleapiclient	import:googleapiclient	google-auth	-	mail, calendar, files, slides, forms and docs have no API client to call
+google-api-python-client	pip	googleapiclient	import:googleapiclient	google-auth	-	mail, calendar, files, slides, forms, docs and sheets have no API client to call
 python-pptx	pip	pptx	import:pptx	slides	-	core/tools/slides/pptx cannot build a template, so no new master or layout can reach Google Slides (the Slides API cannot create either)
 python-docx	pip	docx	import:docx	docs	-	core/tools/docs/docx cannot fill or read a .docx form table, so an ementa (or any SIGAA-shaped form) must be retyped by hand into the template
 lxml	pip	lxml	import:lxml	slides	-	core/tools/slides/pptx cannot rewrite a theme or add a master; python-pptx pulls it in, but the generator edits the XML with it directly
@@ -64,9 +64,16 @@ yt-dlp	pip	-	venv-script:yt-dlp	video-text	-	core/tools/video/video returns noth
 gallery-dl	pip	-	venv-script:gallery-dl	video-text	-	image posts and Instagram carousels fall back to yt-dlp, which reports "No video formats found" — reads like an auth failure, is not one
 secretstorage	pip	-	import:secretstorage	video-text	-	yt-dlp cannot decrypt the Brave cookie DB and fails with "failed to decrypt cookie (AES-CBC) ... Possibly the key is wrong?" — reads like a wrong password, is a missing module. Cost a full session to diagnose.
 faster-whisper	pip	faster_whisper	import:faster_whisper	video-text	-	local transcription (level speech) is unavailable; the tool stops at captions
+python3-gi	apt	gi	cmd:/usr/bin/python3 -c "import gi; gi.require_version('IBus', '1.0')"	dictation	-	IBus desktop text injection falls back to clipboard copy instead of typing at the cursor
+pipewire-bin	apt	-	cmd:pw-record --version	dictation	-	the dictation shortcut records nothing: the toggle starts and stops, and every dictation ends as "Ditado vazio"
+wl-clipboard	apt	-	cmd:wl-copy --version	dictation	-	dictate repeat --clipboard and the fallback when IBus is down have nowhere to put the text; it survives only in outputs/state/stt/dictations.jsonl
+ibus	apt	-	cmd:ibus version	dictation	-	wos-ibus.service has no daemon to register with, so nothing is typed at the cursor and every dictation falls back to the clipboard
 pytesseract	pip	pytesseract	import:pytesseract	video-text	-	burned-in text OCR (level ocr) is unavailable, and every PDF figure is described without its own text to check against
 docling	binary	docling	venv-import:.venv-pdf:docling	pdf	-	core/run tools/pdf/docling stops with ".venv-pdf is missing" or an engine traceback, so no PDF gets a twin; scans and tables have no other reader here
 pymupdf4llm	binary	pymupdf4llm	venv-import:.venv-pdf:pymupdf4llm	pdf	-	core/run tools/pdf/pymupdf fails on every PDF, and the CPU path for born-digital PDFs is gone
+pymupdf	binary	pymupdf	venv-import:.venv-pdf:pymupdf	pdf	-	the pymupdf engine cannot say where a figure sits, so every figure loses its position signal; it comes with pymupdf4llm
+scikit-learn	pip	sklearn	import:sklearn	pdf	-	core/tools/pdf/bench/relevance_train.py cannot refit the figure-relevance weights; converting still works on the weights already in relevance.tsv
+numpy	pip	numpy	import:numpy	pdf	-	core/tools/pdf/bench/relevance_train.py cannot refit the figure-relevance weights; it comes with scikit-learn
 uv	binary	-	cmd:uv --version	pdf	-	.venv-pdf cannot be created, so the install line the pdf tools print cannot run
 tesseract-ocr-por	apt	-	cmd:tesseract --list-langs 2>&1 | grep -qx por	pdf	-	OCR reads Portuguese as English: accents vanish, so the figure cross-check flags good descriptions and a scan's audit coverage drops for no real loss
 pypandoc-binary	pip	-	cmd:pandoc --version	latex	-	core/tools/paper/parse cannot read .docx or .pptx — it falls through to the plain-text arm and returns mojibake rather than an error
