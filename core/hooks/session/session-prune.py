@@ -29,7 +29,8 @@ from platform_law import scratch_root, session_state, system_temp  # noqa: E402
 
 MAX_AGE_SECONDS = 2 * 24 * 60 * 60
 SCRATCH_AGE_SECONDS = 24 * 60 * 60
-STORES = ('claude_ctx_seen_*', 'claude_iface_seen_*', 'claude_facades_*', 'claude_cg_reminded_*',
+STORES = ('claude_ctx_seen_*', 'claude_ctx_inject_*', 'claude_agy_post_ctx_*', 'claude_agy_post_seen_*',
+          'claude_iface_seen_*', 'claude_facades_*', 'claude_cg_reminded_*',
           'claude_nostub_*', 'claude_branch_*', 'claude_ctx_meter_*', 'claude_agent_ctx_*',
           'claude_ctx_compacted_*', 'claude_web_retry_*', 'claude_rtk_compact_*', 'claude_md_lod_seen_*',
           'claude_lod_pending_*', 'dirt_before_*', 'turn_*', 'agy_session_start_*')

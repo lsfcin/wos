@@ -204,3 +204,33 @@ def test_context_head_budget_skips_non_context_before_firing_and_records_found(t
     rows = sb.read_text(encoding='utf-8').splitlines()
     assert any(r.endswith('\tcontext-head-budget\tfired') for r in rows)
     assert any(r.endswith('\tcontext-head-budget\tfound') for r in rows)
+
+
+def test_check_head_cap_blocks_over_limit_and_allows_under(tmp_path):
+    block = load_limits()['CONTEXT_HEAD_BLOCK']
+    assert entropy_context.check_head_cap(_head(tmp_path, block - 50, False), block) is None
+    hit = entropy_context.check_head_cap(_head(tmp_path, block + 50, False), block)
+    assert hit is not None and 'CONTEXT_HEAD_BLOCK' in hit
+
+
+def test_lod_outline_signals_flags_flat_long_markdown(tmp_path):
+    import entropy_size
+    flat = tmp_path / 'flat.md'
+    flat.write_text('# Only Title\n\n' + '\n'.join(f'Line {i} filler.' for i in range(160)) + '\n',
+                    encoding='utf-8', newline='\n')
+    hits = entropy_size.lod_outline_signals([flat])
+    assert len(hits) == 1 and 'flat long Markdown' in hits[0]
+
+
+def test_routing_summary_mode_summarizes_bulk_files(tmp_path):
+    import context_synchronizer as cs
+    (tmp_path / 'REFS.md').write_text('# Refs\n> Index of refs.\n', encoding='utf-8', newline='\n')
+    for i in range(4):
+        (tmp_path / f'r{i}.yaml').write_text(f'# Reference for r{i}\n', encoding='utf-8', newline='\n')
+    ctx = tmp_path / 'CONTEXT.md'
+    ctx.write_text('# refs\n> Summary.\n> routing: summary\n\n<!-- routing:start -->\n<!-- routing:end -->\n',
+                   encoding='utf-8', newline='\n')
+    cs.sync(tmp_path)
+    out = ctx.read_text(encoding='utf-8')
+    assert '`REFS.md`' in out and '4 `.yaml`' in out and '`r0.yaml`' not in out
+

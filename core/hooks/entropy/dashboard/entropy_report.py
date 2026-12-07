@@ -27,6 +27,8 @@ SECTIONS = (
      'a closed item is deleted — cite the SPECS.md/SCHEMA.md section that owns the rule'),
     ('duplicates', 'Items claimed by two lists', 'v1 criterion 2 — an item lives in one place'),
     ('size', 'Size signals', 'a signal for review, never a cap — do not summarize to fit'),
+    ('lod_md', 'Long Markdown not LOD-friendly (advisory)',
+     'add ## headings (<=80L spans) and a verdict first sentence per section — core/SCHEMA.md § Long Markdown'),
     ('crowding', 'Directories holding too many files',
      'splitting costs one hop — pay it only when it removes more table than it adds'),
     ('finished', 'Prose describing finished work',

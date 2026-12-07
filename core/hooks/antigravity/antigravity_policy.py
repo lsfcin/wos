@@ -1,5 +1,6 @@
 # Antigravity provider shim: translates Antigravity lifecycle events to canonical WOS gates.
 
+import hashlib
 import json
 import os
 import subprocess
@@ -9,22 +10,23 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import feature_law
+from hook_input import mark_seen, store
 from platform_law import WORKSPACE_ROOT, interpreter, session_state
 
 HOOKS = Path(__file__).resolve().parents[1]
 
 
-def run_gate(script: str, payload: dict[str, Any], tool: str, extra_args: list[str] | None = None) -> tuple[int, str]:
+def run_gate(script: str, payload: dict[str, Any], tool: str, extra_args: list[str] | None = None,
+             extra_env: dict[str, str] | None = None) -> tuple[int, str]:
     full_path = HOOKS / script
     cmd = [interpreter(), str(full_path)] if full_path.suffix == ".py" else ["bash", str(full_path)]
     if extra_args:
         cmd.extend(extra_args)
-    env = {**os.environ, "CLAUDE_TOOL_NAME": tool}
     data = json.dumps(payload)
-    env["CLAUDE_TOOL_INPUT"] = data
-    proc = subprocess.run(cmd, input=data, text=True, capture_output=True, cwd=str(WORKSPACE_ROOT), env=env, check=False, encoding='utf-8')
-    msg = (proc.stderr or proc.stdout).strip()
-    return proc.returncode, msg
+    env = {**os.environ, "CLAUDE_TOOL_NAME": tool, "CLAUDE_TOOL_INPUT": data, **(extra_env or {})}
+    proc = subprocess.run(cmd, input=data, text=True, capture_output=True, cwd=str(WORKSPACE_ROOT),
+                          env=env, check=False, encoding="utf-8")
+    return proc.returncode, (proc.stderr or proc.stdout).strip()
 
 
 def said(msg: str) -> str:
@@ -50,8 +52,7 @@ def _file_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | Non
     """Translate IDE (`view_file`, `write_to_file`, `replace_file_content`) and CLI
     (`read_file`, `write_file`, `edit_file`) file tool calls to canonical payloads."""
     if name in ("view_file", "read_file"):
-        path = args.get("AbsolutePath" if name == "view_file" else "Path", "")
-        payload: dict[str, Any] = {"file_path": path}
+        payload: dict[str, Any] = {"file_path": args.get("AbsolutePath" if name == "view_file" else "Path", "")}
         if args.get("StartLine") is not None:
             payload["offset"] = args["StartLine"]
             if args.get("EndLine") is not None:
@@ -62,19 +63,11 @@ def _file_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | Non
             payload["offset"] = args["ByteOffset"]
         return payload, "Read"
     if name in ("replace_file_content", "edit_file"):
-        if name == "replace_file_content":
-            return {"file_path": args.get("TargetFile", ""),
-                    "old_string": args.get("TargetContent", ""),
-                    "new_string": args.get("ReplacementContent", "")}, "Edit"
-        return {"file_path": args.get("Path", ""),
-                "old_string": args.get("Target", ""),
-                "new_string": args.get("Replacement", "")}, "Edit"
+        k = ("TargetFile", "TargetContent", "ReplacementContent") if name == "replace_file_content" else ("Path", "Target", "Replacement")
+        return {"file_path": args.get(k[0], ""), "old_string": args.get(k[1], ""), "new_string": args.get(k[2], "")}, "Edit"
     if name in ("write_to_file", "write_file"):
-        if name == "write_to_file":
-            return {"file_path": args.get("TargetFile", ""),
-                    "content": args.get("CodeContent", "")}, "Write"
-        return {"file_path": args.get("Path", ""),
-                "content": args.get("Content", "")}, "Write"
+        k = ("TargetFile", "CodeContent") if name == "write_to_file" else ("Path", "Content")
+        return {"file_path": args.get(k[0], ""), "content": args.get(k[1], "")}, "Write"
     return None, ""
 
 
@@ -82,40 +75,29 @@ def _file_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | Non
 # ways; the branches produce one canonical payload for dispatch.py (gates.txt).
 def _compact_command(cmd: str, sid: str) -> str:
     """Rewrite via bash-compact-rewrite.py unless AGY's ~90-char overwrite notice exceeds gain."""
-    if '\n' not in cmd and cmd.strip().startswith('git ') and ' status' in cmd and not any(
-            op in cmd for op in ('&&', '||', ';', '|')):
-        return ''
+    if "\n" not in cmd and cmd.strip().startswith("git ") and " status" in cmd and not any(
+            op in cmd for op in ("&&", "||", ";", "|")):
+        return ""
     c_rc, c_out = run_gate("compact/bash-compact-rewrite.py", {"command": cmd, "session_id": sid}, "Bash")
     try:
-        got = json.loads(c_out)["hookSpecificOutput"]["updatedInput"]["command"] if c_rc == 0 and c_out else ''
+        got = json.loads(c_out)["hookSpecificOutput"]["updatedInput"]["command"] if c_rc == 0 and c_out else ""
     except (ValueError, KeyError, TypeError):
-        return ''
-    return got if isinstance(got, str) and got != cmd else ''
+        return ""
+    return got if isinstance(got, str) and got != cmd else ""
 
 
 def pre_tool(call: dict[str, Any], sid: str) -> dict[str, Any]:
-    name = call.get("name", "")
-    args = call.get("args") or {}
+    name, args = call.get("name", ""), call.get("args") or {}
     payload, tool = _file_payload(name, args)
-
-    if payload is not None:
-        pass
-    elif name == "run_command":
-        payload, tool = {"command": args.get("CommandLine", "")}, "Bash"
-    elif name == "grep_search":
-        payload, tool = {"path": args.get("SearchPath", "")}, "Grep"
-    elif name == "find_by_name":
-        payload, tool = {"path": args.get("SearchDirectory", "")}, "Glob"
-    elif name == "invoke_subagent":
-        subs = args.get("Subagents", [])
-        txt = "\n".join(s.get("Prompt", "") for s in subs if isinstance(s, dict))
-        _, msg = run_gate("read/agent-context.py",
-                          {"prompt": txt, "session_id": sid, "prompt_id": sid}, "Agent")
-        return {"decision": "allow", "reason": msg} if msg else {"decision": "allow"}
-
     if payload is None:
-        return {"decision": "allow"}
-
+        if name == "run_command":
+            payload, tool = {"command": args.get("CommandLine", "")}, "Bash"
+        elif name == "grep_search":
+            payload, tool = {"path": args.get("SearchPath", "")}, "Grep"
+        elif name == "find_by_name":
+            payload, tool = {"path": args.get("SearchDirectory", "")}, "Glob"
+        else:
+            return {"decision": "allow"}
     rc, msg = run_gate("dispatch.py", {**payload, "session_id": sid}, tool)
     if rc == 2:
         return {"decision": "deny", "reason": msg or "Blocked by a workspace gate"}
@@ -123,24 +105,62 @@ def pre_tool(call: dict[str, Any], sid: str) -> dict[str, Any]:
     if msg:
         if prose := said(msg):
             res["reason"] = prose
-        if tool == "Read" and (rewritten_path := _read_rewrite(msg)):
-            if rewritten_path != str(payload.get("file_path") or ""):
-                res["overwrite"] = {"AbsolutePath" if name == "view_file" else "Path": rewritten_path}
-    if name == "run_command":
-        if rewritten := _compact_command(str(payload.get("command") or ""), sid):
-            res["overwrite"] = {"CommandLine": rewritten}
+        if tool == "Read" and (rw := _read_rewrite(msg)) and rw != str(payload.get("file_path") or ""):
+            res["overwrite"] = {"AbsolutePath" if name == "view_file" else "Path": rw}
+    if name == "run_command" and (rw := _compact_command(str(payload.get("command") or ""), sid)):
+        res["overwrite"] = {"CommandLine": rw}
     return res
+
+
+def _spool_post_ctx(sid: str, text: str) -> None:
+    folder = store(sid, "agy_post_ctx")
+    entry = folder / hashlib.sha1(text.encode("utf-8")).hexdigest()[:16]
+    pending = entry.with_suffix(f".{os.getpid()}")
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        pending.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(pending, entry)
+    except OSError:
+        pass
+
+
+def _drain_post_ctx(sid: str) -> list[str]:
+    drained: list[str] = []
+    for kind, is_seen in (("agy_post_ctx", False), ("agy_post_seen", True)):
+        try:
+            entries = sorted(e for e in store(sid, kind).iterdir() if not e.suffix.startswith("."))
+        except OSError:
+            continue
+        for entry in entries:
+            claimed = entry.with_suffix(f".drain.{os.getpid()}")
+            try:
+                os.replace(entry, claimed)
+                body = claimed.read_text(encoding="utf-8").strip()
+                claimed.unlink(missing_ok=True)
+            except OSError:
+                continue
+            if not body:
+                continue
+            if is_seen:
+                mark_seen(sid, body)
+                sys.path.insert(0, str(HOOKS / "read"))
+                from chain import clear_inject_grace
+                clear_inject_grace(sid, body)
+            else:
+                drained.append(body)
+    return drained
 
 
 # THE SAME RULE ON THE WAY BACK OUT (2026-09-06, b20260905). `post_tool` delegates to dispatch.py
 # + post-edit.sh rather than naming tracker scripts directly.
 def post_tool(call: dict[str, Any], sid: str) -> dict[str, Any]:
-    name = call.get("name", "")
-    args = call.get("args") or {}
+    name, args = call.get("name", ""), call.get("args") or {}
     payload, tool = _file_payload(name, args)
     if tool == "Read" and payload is not None:
-        run_gate("dispatch.py", {**payload, "session_id": sid,
-                                 "hook_event_name": "PostToolUse"}, "Read")
+        rc, msg = run_gate("dispatch.py", {**payload, "session_id": sid, "hook_event_name": "PostToolUse"},
+                           "Read", extra_env={"WOS_DEFER_INJECT_SEEN": "1"})
+        if rc == 0 and msg and (prose := said(msg)):
+            _spool_post_ctx(sid, prose)
     elif tool in ("Write", "Edit") and payload is not None:
         p = {**payload, "session_id": sid}
         run_gate("post-edit.sh", p, tool)
@@ -168,18 +188,16 @@ def _first_turn_of_session(sid: str, inv_num: int) -> bool:
 def pre_invocation(data: dict[str, Any]) -> dict[str, Any]:
     msgs: list[str] = []
     sid = str(data.get("conversationId", ""))
-    inv_num = data.get("invocationNum", 0)
-    if _first_turn_of_session(sid, inv_num):
+    if _first_turn_of_session(sid, data.get("invocationNum", 0)):
         run_gate("session/session-prune.py", {}, "SessionStart")
         for script in ("session/mirror-heal.py", "session/reminders.py"):
-            _, msg = run_gate(script, {}, "SessionStart")
-            if msg:
+            if msg := run_gate(script, {}, "SessionStart")[1]:
                 msgs.append(msg)
-    _, meter = run_gate("session/context-meter.py",
-                        {"session_id": sid, "conversationId": sid, "cwd": str(WORKSPACE_ROOT)},
-                        "PreInvocation")
-    if meter:
+    if meter := run_gate("session/context-meter.py",
+                         {"session_id": sid, "conversationId": sid, "cwd": str(WORKSPACE_ROOT)},
+                         "PreInvocation")[1]:
         msgs.append(meter)
+    msgs.extend(_drain_post_ctx(sid))
     combined = "\n\n".join(m for m in msgs if m.strip())
     return {"injectSteps": [{"ephemeralMessage": combined}]} if combined else {}
 
@@ -190,17 +208,12 @@ def main() -> int:
         data = json.load(sys.stdin)
     except Exception:
         data = {}
-
     if not feature_law.is_enabled("antigravity-hooks"):
-        empty: dict[str, Any] = {"decision": "allow"} if event == "PreToolUse" else {}
-        print(json.dumps(empty))
+        print(json.dumps({"decision": "allow"} if event == "PreToolUse" else {}))
         return 0
-
-    sid = str(data.get("conversationId") or os.getppid())
-    res: dict[str, Any] = {}
+    sid, res = str(data.get("conversationId") or os.getppid()), {}
     try:
         if event == "PreToolUse":
-            # Its shell carries no session id: git (core/hooks/git/git) finds this host among its ancestors.
             sys.path.insert(0, str(HOOKS / "git"))
             import wrapper
             wrapper.register(sid, os.getppid())
@@ -212,7 +225,6 @@ def main() -> int:
     except Exception as exc:
         sys.stderr.write(f"Antigravity shim error ({event}): {exc}\n")
         res = {"decision": "allow"} if event == "PreToolUse" else {}
-
     print(json.dumps(res, ensure_ascii=False))
     return 0
 

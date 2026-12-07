@@ -68,8 +68,6 @@ def test_no_harness_filters_a_lifecycle_hook_by_tool_name(event) -> None:
 	harness is a law two harnesses can disagree about.
 	"""
 	for harness, matcher, command in registrations(event):
-		if command.endswith('agent-context.py'):
-			continue  # exempt for the reason the b20260901 spec states: a moment, not a capability
 		assert matcher == '.*', (
 			f'{harness}: {command.rsplit("/", 1)[-1]} is registered on `{matcher}`. A matcher '
 			f'naming tools goes stale the next time a harness adds one — decide in the gate.')

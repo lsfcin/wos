@@ -8,12 +8,13 @@ import feature_law
 from blocks import line_pos as _line_pos
 from blocks import replace_block as _replace
 from file_law import is_code_file
+from header import header_fields
 from part_table import build_part_rows, index_for, parts_of
 from workspace_scanner import (
     SPLIT_THRESHOLD,
     carried, code_files, has_code_content, subdir_scan,
     parse_preserved_files, parse_preserved_subs,
-    build_sub_rows, build_file_rows, build_routing_block,
+    build_sub_rows, build_file_rows, summarize_bulk_files, build_routing_block,
 )
 
 RS  = '<!-- routing:start -->'
@@ -129,8 +130,11 @@ def sync(target: Path):
             workspace_mode = True
         else:
             return
+    if not workspace_mode and not carried([directory]):
+        return  # never sync CONTEXT.md inside a gitignored directory
 
     text = ctx.read_text(encoding='utf-8')
+    routing_mode = header_fields(text.splitlines()[2:]).get('routing', '').strip().lower()
 
     # Extract preserved descriptions first (workspace_mode uses them for link_list).
     si = _line_pos(text, RS)
@@ -150,13 +154,18 @@ def sync(target: Path):
                              if (s / 'CONTEXT.md').exists() or s.name in preserved_subs])
     else:
         direct_files = [(f, f.name) for f in carried(code_files(directory))]
-        fold_list, link_list = subdir_scan(directory, RS, RE)
+        fold_list, link_list = subdir_scan(directory, RS, RE, create_placeholders=(routing_mode != 'summary'))
         all_files = direct_files + fold_list
 
     # Build new block.
-    sub_content  = build_sub_rows(link_list, preserved_subs)  if link_list  else ''
-    file_content = build_file_rows(all_files, preserved_files, directory) if all_files else ''
-    new_block    = build_routing_block(sub_content, file_content, RS, RE)
+    sub_content = build_sub_rows(link_list, preserved_subs) if link_list else ''
+    if not all_files:
+        file_content = ''
+    elif routing_mode == 'summary':
+        file_content = summarize_bulk_files(all_files, preserved_files, directory)
+    else:
+        file_content = build_file_rows(all_files, preserved_files, directory)
+    new_block = build_routing_block(sub_content, file_content, RS, RE)
 
     ctx.write_text(replace_block(text, new_block), encoding='utf-8', newline='\n')
     print(f'✓ routing-sync: {ctx}')

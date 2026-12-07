@@ -119,7 +119,14 @@ export const WorkspacePolicy = async ({ client }) => {
       for (const p of payloads) {
         const d = run(`${HOOKS}/dispatch.py`, { ...p, hook_event_name: "PostToolUse" },
                       m.canonical, { stdin: false })
-        if (d.stdout && d.stdout.trim()) msgs.push(d.stdout.trim())
+        if (d.stdout && d.stdout.trim()) {
+          let dt = d.stdout.trim()
+          try {
+            const hso = JSON.parse(dt)?.hookSpecificOutput
+            if (hso && typeof hso.additionalContext === "string") dt = hso.additionalContext.trim()
+          } catch {}
+          if (dt) msgs.push(dt)
+        }
         if (m.group === "read") continue
         const r = run(`${HOOKS}/post-edit.sh`, p, m.canonical, { stdin: false })
         if (r.stdout && r.stdout.trim()) msgs.push(r.stdout.trim())
