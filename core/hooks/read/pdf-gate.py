@@ -65,15 +65,14 @@ def engine_installed() -> bool:
 
 def refuse(pdf: Path, state: str, twin: Path, needed: list[Path]) -> None:
 	if state == 'fresh':
-		print(f'⛔ PDF TWIN FIRST — {pdf}\n   Read these first, in ONE parallel batch, then retry:', file=sys.stderr)
+		print(f'⛔ PDF TWIN FIRST — {pdf}: read in 1 batch, then retry:', file=sys.stderr)
 		for path in needed:
 			print(f'   {path}', file=sys.stderr)
-		print(f'   {twin}   <- the twin: all the text, every figure described\n'
-		      '   (Reading the twin unlocks the PDF for this session, for a look at the layout.)', file=sys.stderr)
+		print(f'   {twin} (twin)', file=sys.stderr)
 		return
-	print(f'⛔ NO FRESH TWIN — {pdf} ({state})\n   Make it, then read {twin}:\n'
-	      f'   core/run tools/pdf/docling {pdf}    # GPU, scans and tables; agy describes each figure\n'
-	      f'   core/run tools/pdf/pymupdf {pdf}    # CPU, seconds; fewer tables', file=sys.stderr)
+	print(f'⛔ NO FRESH TWIN — {pdf} ({state}). Make, then read {twin}:\n'
+	      f'   core/run tools/pdf/docling {pdf}  # GPU/scans  |  core/run tools/pdf/pymupdf {pdf}  # CPU',
+	      file=sys.stderr)
 
 
 def main() -> int:

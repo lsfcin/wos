@@ -1,7 +1,5 @@
 # Setup — context compaction
-> The two halves of what shrinks a session: rtk compresses tool output before it reaches the
-> context, caveman compresses the agent's own writing. Each needs a binary and a registration, and in
-> both cases the registration is the part that silently reverts.
+> Both halves that shrink a session: rtk compresses tool output, caveman compresses agent prose. Each needs a binary and a registration (the part that silently reverts).
 > feature: rtk-compaction, caveman
 > enforced-by: core/tools/test/workspace/test_setup_executable.py
 
@@ -101,14 +99,12 @@ PATCH
 ## RTK — other agents
 > feature: `rtk-compaction` · agent: yes
 
-Skip whichever you do not use. Pi and Feynman need the local `package.json`: their loader resolves
-the generated `rtk.ts`'s import as a real `require()`, relative to the extension's own directory.
+Codex (`core/hooks/codex/policy.py`), Antigravity (`core/hooks/antigravity/antigravity_policy.py`), opencode (`.opencode/plugins/workspace-policy.js`) and Copilot (`core/hooks/copilot/copilot-pre-tool.py`) already route commands through `core/hooks/compact/bash-compact-rewrite.py` (which adds multi-line splitting and the `git commit` safety guard). Do not keep a second opencode `rtk.ts` plugin active here, or it will rewrite unguarded `git commit` calls. Pi and Feynman (outside this workspace) need the local `package.json`: their loader resolves the generated `rtk.ts`'s import as a real `require()`, relative to the extension's own directory.
 
-**Precondition** `ls ~/.config/opencode/plugins/rtk.ts ~/.pi/agent/extensions/rtk.ts 2>/dev/null`
+**Precondition** `ls ~/.pi/agent/extensions/rtk.ts 2>/dev/null`
 
 **Install**
 ```bash
-rtk init --global --opencode        # writes ~/.config/opencode/plugins/rtk.ts
 rtk init --agent pi --global
 mkdir -p ~/.pi/agent/extensions && cd ~/.pi/agent/extensions
 echo '{"name":"pi-extensions-peer-deps","private":true}' > package.json

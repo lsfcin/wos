@@ -10,7 +10,7 @@ The priming vocabulary is NOT tested here: it is domain data, and its test lives
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | Description |
-|------|-----------|-------------|
-| [`test_chat_stitch.py`](test_chat_stitch.py) | [`test_chat_stitch.pyi`](test_chat_stitch.pyi) | T1 chat stitching: an audio line must never lose what was said, a bot menu must never survive, and a secret must never reach a versioned file. Zero-token, no network, no model. |
+| File | Description |
+|------|-------------|
+| `test_chat_stitch.py` | T1 chat stitching: an audio line must never lose what was said, a bot menu must never survive, and a secret must never reach a versioned file. Zero-token, no network, no model. |
 <!-- routing:end -->

@@ -12,8 +12,13 @@
 import json
 import subprocess
 
+import pytest
+
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
+
+pytestmark = pytest.mark.usefixtures('full_context_chain')
 
 GATE = WORKSPACE_ROOT / 'core/hooks/read/bash-context-gate.py'
 # A subtree whose CONTEXT.md a fresh session has certainly not read, named inside a message.

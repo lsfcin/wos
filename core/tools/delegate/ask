@@ -1,4 +1,4 @@
-# Usage: core/run tools/delegate/ask [--out FILE] [--only NAME] [--role ROLE | --debate] CONTRACT|PROMPT_FILE|- | --list | --check — hand a task to another vendor's model, falling to the next model when one gives no answer
+# Usage: core/run tools/delegate/ask [--out FILE] [--only NAME] [--role ROLE | --debate] CONTRACT|PROMPT_FILE|- | --list | --check | --rate ROW VERDICT [REASON] | --score — hand a task to another vendor's model, falling to the next model when one gives no answer
 #
 # WHY THIS EXISTS: AGENTS.md puts an outside panel's verdict next to every option Lucas decides,
 # and each session rebuilt the call by hand (2026-11-04: three manual tries before the first
@@ -30,6 +30,7 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 import delegation  # noqa: E402
 import produce  # noqa: E402
+import score  # noqa: E402
 import tool_law  # noqa: E402
 import workers  # noqa: E402
 
@@ -146,7 +147,22 @@ def main() -> int:
     p.add_argument('--debate', action='store_true', help='advocate, opponent, mediator: three vendors')
     p.add_argument('--list', action='store_true', help='every worker: catalog, live check, call stats')
     p.add_argument('--check', action='store_true', help='exit 1 when a declared worker is gone')
+    feedback = p.add_mutually_exclusive_group()
+    feedback.add_argument('--rate', nargs='+', metavar='ARG', help='ROW (+1|-1|0) [REASON], with a line number or last')
+    feedback.add_argument('--score', action='store_true', help='show recent verdicts by worker and work')
     a = p.parse_args()
+    if a.rate:
+        if len(a.rate) not in (2, 3):
+            p.error('--rate needs ROW VERDICT [REASON]')
+        try:
+            score.rate(produce.RUNS, *a.rate)
+        except (OSError, ValueError) as bad:
+            p.error(str(bad))
+        return 0
+    if a.score:
+        if board := score.scoreboard(produce.RUNS):
+            print(board)
+        return 0
     if a.list:
         return listing()
     if a.check:

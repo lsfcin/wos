@@ -72,16 +72,15 @@ def shell(command: str, cwd: str, session: str) -> tuple:
     import feature_law   # noqa: PLC0415
     import lock   # noqa: PLC0415
     if session and not wrapped() and feature_law.is_enabled('branch-lock') and 'wos/gitwrap' not in command:
-        return ('⛔ BRANCH LOCK [unwrapped] — git on this PATH is not the branch-lock wrapper, so no git call'
-                ' here would be judged.\n   core/run tools/wos/gitwrap --install'), 'install it, then retry.'
+        return ('⛔ BRANCH LOCK [unwrapped] — git not wrapped; run: core/run tools/wos/gitwrap --install',
+                'retry after install')
     bare = command_only(command)
     for src, dst in moves(bare, cwd) if session else []:
-        return (f'⛔ BRANCH LOCK [move] — {src} is a governed repo, and its lock is keyed by its path.',
-                f'a raw mv strands that lock. Run instead:\n     core/run tools/wos/move '
-                f'{shlex.quote(str(src))} {shlex.quote(str(dst))}')
+        return (f'⛔ BRANCH LOCK [move] — {src} is locked by path; run: '
+                f'core/run tools/wos/move {shlex.quote(str(src))} {shlex.quote(str(dst))}', 'raw mv')
     for path in writes(command, cwd):
         if refusal := lock.verdict(path, session)[0]:
-            return refusal, f'this command writes {path}, and a shell write meets the lock an Edit does.'
+            return refusal, f'writes {path}'
     return '', ''
 
 

@@ -1,6 +1,4 @@
-# how big the authored .md corpus is, and how much of it this session added or removed, and where.
-# Zero-token, no network. Called by core/tools/wos/roundup at every close (ROADMAP.md § Cost:
-# "every session reports whether the workspace got smaller"), and runnable alone any time.
+# Authored `.md` corpus size and session diff (`roundup` hook); zero-token, no network.
 #
 # Vendored and generated files are excluded through core/hooks/file_law.py — the one reader of
 # vendored.txt / generated.txt. A second copy of that list here is the drift the checks exist to

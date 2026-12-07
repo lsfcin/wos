@@ -1,4 +1,5 @@
 # claudeparse.py — claude's output → AgentEvents, both shapes: one result object, and stream-json.
+#
 # Split out of claude.py for F4: that file was 194/200 and a stream parser does not fit under the
 # gate. claude.py keeps the backend class and its store reads; parsing lives here.
 from __future__ import annotations

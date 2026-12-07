@@ -89,7 +89,7 @@ def test_every_line_is_rewritten_not_just_the_first(rtk_path) -> None:
 	"python3 - <<'PY'\nprint(1)\nPY",          # heredoc: lines 2+ are data, not commands
 	'cd /tmp\nfor f in a b; do echo $f; done',  # block keyword
 	'cd /tmp\ngrep -r foo . |\n  head -5',      # a line that continues onto the next
-	"git commit -m 'first line\nls is prose here'",  # a quoted string spanning lines
+	"git log --grep='first line\nls is prose here'",  # a quoted string spanning lines
 ])
 def test_shell_it_cannot_read_is_left_exactly_as_written(command, rtk_path) -> None:
 	"""The bail is the safe direction: hand the payload to rtk untouched and pass its verdict through."""

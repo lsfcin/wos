@@ -172,5 +172,6 @@ def sync(target: Path):
 
 
 if __name__ == '__main__':
-    target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path('.')
-    sync(target)
+    targets = [Path(a) for a in sys.argv[1:]] or [Path('.')]
+    for target in targets:
+        sync(target)

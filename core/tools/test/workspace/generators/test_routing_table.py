@@ -30,16 +30,25 @@ def _table(tmp_path, **sources) -> str:
     return build_file_rows(files, {}, tmp_path)
 
 
-def test_an_all_empty_interface_column_is_dropped(tmp_path) -> None:
-    table = _table(tmp_path, **{'a.py': '# alpha\n', 'b.py': '# beta\n'})
-    assert '| Interface |' not in table
-    assert '| File |' in table and 'Description |' in table
-
-
-def test_a_column_with_one_real_value_survives(tmp_path) -> None:
+def test_interface_column_is_never_emitted(tmp_path) -> None:
     (tmp_path / 'a.pyi').write_text('def go() -> None: ...\n', encoding='utf-8', newline='\n')
     table = _table(tmp_path, **{'a.py': '# alpha\ndef go():\n    pass\n', 'b.py': '# beta\n'})
-    assert '| Interface |' in table
+    assert '| Interface |' not in table
+    assert '| File | API | Description |' in table
+
+
+def test_an_all_empty_api_column_is_dropped(tmp_path) -> None:
+    table = _table(tmp_path, **{'a.py': '# alpha\n', 'b.py': '# beta\n'})
+    assert '| API |' not in table
+    assert '| File | Description |' in table
+
+
+def test_file_cells_avoid_redundant_self_links_and_name_prefixes(tmp_path) -> None:
+    table = _table(tmp_path, **{'alpha.py': '# alpha.py — does the thing\n'})
+    assert '| `alpha.py` |' in table
+    assert '[`alpha.py`](alpha.py)' not in table
+    assert '| does the thing |' in table
+    assert 'alpha.py —' not in table
 
 
 def test_file_and_description_are_never_dropped(tmp_path) -> None:
@@ -220,6 +229,8 @@ def test_a_root_inside_a_mirror_directory_is_not_itself_a_mirror(tmp_path, monke
 def test_preserved_descriptions_survive_a_narrower_table() -> None:
     """Descriptions are re-read from tables of any arity — first cell file, last cell desc."""
     four = '| [`a.py`](a.py) | — | `go` | does the thing |'
-    two = '| [`a.py`](a.py) | does the thing |'
+    three = '| `a.py` | `go` | does the thing |'
+    two = '| `a.py` | does the thing |'
     assert parse_preserved_files(four) == {'a.py': 'does the thing'}
+    assert parse_preserved_files(three) == {'a.py': 'does the thing'}
     assert parse_preserved_files(two) == {'a.py': 'does the thing'}

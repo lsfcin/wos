@@ -103,3 +103,42 @@ def test_learn_antigravity_phrases_skips_chunks_and_early_exits(tmp_path, monkey
     again = learn.run(state_dir=state_dir, manual_vocab_path=manual, transcript_roots=[agy_root])
     assert again["processed"] == 0
     assert again["replacements"] == res["replacements"]
+
+
+def test_learn_4c_span_alignment_and_two_stage_audit(tmp_path):
+    import learn
+    state_dir = tmp_path / "state"
+    manual = tmp_path / "vocab.json"
+    manual.write_text(json.dumps({
+        "replacements": {},
+        "carrier": ["Confere o anti-aliasing no código."],
+        "hotwords_carrier": "anti-aliasing, roundup.",
+    }), encoding="utf-8", newline="\n")
+    t0 = 1_700_000_000.0
+
+    _write_jsonl(state_dir / "dictations.jsonl", [
+        {"ts": t0, "raw": "ajusta o antieliazine na cena agora", "corrected": "ajusta o antieliazine na cena agora"},
+        {"ts": t0 + 50, "raw": "mede o antieliazine na tela hoje", "corrected": "mede o antieliazine na tela hoje"},
+        {"ts": t0 + 100, "raw": "olha o freedom andando no mapa", "corrected": "olha o freedom andando no mapa"},
+        {"ts": t0 + 150, "raw": "esse freedom ficou muito lento", "corrected": "esse freedom ficou muito lento"},
+    ])
+
+    claude_dir = tmp_path / "claude"
+    _write_jsonl(claude_dir / "sess.jsonl", [
+        {"type": "user", "timestamp": t0 + 10, "message": {
+            "content": "Bloco inicial longo antes do ditado. ajusta o anti-aliasing na cena agora. E outra parte depois."}},
+        {"type": "user", "timestamp": t0 + 60, "message": {
+            "content": "Outro contexto grande antes. mede o anti-aliasing na tela hoje. Fim da mensagem."}},
+        {"type": "user", "timestamp": t0 + 110, "message": {"content": "olha o Frieren andando no mapa"}},
+        {"type": "user", "timestamp": t0 + 160, "message": {"content": "esse Frieren ficou muito lento"}},
+    ])
+
+    res = learn.run(state_dir=state_dir, manual_vocab_path=manual, transcript_roots=[claude_dir])
+    assert res["replacements"] == {"antieliazine": "anti-aliasing"}
+    assert "freedom" not in res["replacements"]
+    assert any(c["wrong"] == "freedom" and c["right"] == "Frieren" and c["count"] == 2 for c in res["candidates"])
+
+    audit_txt = learn.format_audit(state_dir=state_dir)
+    assert "antieliazine" in audit_txt and "Frieren" in audit_txt
+    added = learn.add_manual_replacement("freedom", "Frieren", manual_vocab_path=manual)
+    assert added["ok"] and json.loads(manual.read_text(encoding="utf-8"))["replacements"]["freedom"] == "Frieren"

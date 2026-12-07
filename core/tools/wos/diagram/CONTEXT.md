@@ -34,11 +34,11 @@ core/run tools/wos/diagram/architecture --out /tmp/x.html
 |--------------|-------------|
 | [`views/`](views/CONTEXT.md) | One drawing per file. A view renders data it is handed and computes nothing about the workspace. |
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`architecture`](architecture) | — | — | draw the workspace as it is (enforcement matrix, routing tree, folder mass) into one self-contained ARCHITECTURE.html; --check exits 1 when the committed file is stale |
-| [`diagram_data.py`](diagram_data.py) | [`diagram_data.pyi`](diagram_data.pyi) | `area_of`, `trigger_of`, `lifecycle`, `features`, `matrix` | The canonical data behind ARCHITECTURE.html: what the workspace declares, what contains what, and how much of it there is. |
-| [`diagram_footer.py`](diagram_footer.py) | [`diagram_footer.pyi`](diagram_footer.pyi) | `render` | The page's honesty block: what this picture covered, what it inferred, and where to change it. |
-| [`diagram_health.py`](diagram_health.py) | [`diagram_health.pyi`](diagram_health.pyi) | `harness_owned`, `orphans`, `by_layer`, `findings`, `detail` | What the workspace's declarations say about its HEALTH, as opposed to its contents. |
-| [`diagram_page.py`](diagram_page.py) | [`diagram_page.pyi`](diagram_page.pyi) | `render` | The page the three drawings live in: one self-contained HTML file, no script, no asset it does not carry. It opens from a file:// path on a machine with no network and under any provider, which is what "an asset inside the workspace" has to mean to be worth committing. |
+| File | API | Description |
+|------|-----|-------------|
+| `architecture` | — | draw the workspace as it is (enforcement matrix, routing tree, folder mass) into one self-contained ARCHITECTURE.html; --check exits 1 when the committed file is stale |
+| `diagram_data.py` | `area_of`, `trigger_of`, `lifecycle`, `features`, `matrix` | The canonical data behind ARCHITECTURE.html: what the workspace declares, what contains what, and how much of it there is. |
+| `diagram_footer.py` | `render` | The page's honesty block: what this picture covered, what it inferred, and where to change it. |
+| `diagram_health.py` | `harness_owned`, `orphans`, `by_layer`, `findings`, `detail` | What the workspace's declarations say about its HEALTH, as opposed to its contents. |
+| `diagram_page.py` | `render` | Single self-contained HTML output for the workspace drawings — no external scripts or assets. |
 <!-- routing:end -->

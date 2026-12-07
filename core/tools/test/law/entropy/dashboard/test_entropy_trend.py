@@ -1,7 +1,6 @@
-# T0 the entropy trend (core/hooks/entropy/dashboard/entropy_trend.py): a bare count let every
-# session write "flat" while the real number climbed, so the header carries a baseline instead.
-# Zero-token, runs in verify-fast. The window is the thing to get right: a baseline from outside
-# it is invented.
+# T0 entropy trend (entropy_trend.py): header baseline over a rolling window instead of bare counts.
+#
+# Zero-token, runs in verify-fast. The window is the thing to get right: a baseline from outside it is invented.
 from datetime import date
 from pathlib import Path
 

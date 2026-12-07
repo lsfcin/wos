@@ -1,6 +1,4 @@
-# Usage: core/tools/wos/levels [--set] [--check] — print the work→level map from core/levels.txt
-# with the level each agent definition declares; --set re-renders every harness's agent files from
-# those declarations; --check exits 1 when a rendered file no longer matches the declaration.
+# Usage: core/run tools/wos/levels [--set] [--check] — map `core/levels.txt` work levels onto harness agent files (`--set` renders, `--check` verifies).
 #
 # The twin of core/tools/wos/permissions, and deliberately the same machine: one neutral policy in a
 # data file a reader can review, one adapter table per harness, and a --check that fails when the

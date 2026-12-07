@@ -151,6 +151,14 @@ def test_a_deadline_is_three_p90s_of_the_ok_calls_bounded_and_the_ceiling_under_
     assert workers.deadline('never') == 900
 
 
+def test_a_deadline_counts_only_the_calls_in_the_same_role(tmp_path, monkeypatch):
+    ok = lambda role, s: ['2026-11-20T10:00', 'codex', 'm', role, 'ok', str(s), '']  # noqa: E731
+    _log(tmp_path, monkeypatch, [ok('critic', 30)] * 10 + [ok('coder', 280)] * 5)
+    assert workers.deadline('codex', 'critic') == 120   # short verdicts keep a short deadline
+    assert workers.deadline('codex', 'coder') == 840    # a draft is never cut by a verdict's p90
+    assert workers.deadline('codex', 'gatherer') == 900
+
+
 def test_the_deadline_reaches_every_adapter(monkeypatch):
     seen = []
     monkeypatch.setattr(workers, 'run', lambda cmd, cwd=None, timeout=0: seen.append(timeout) or (0, 'x' * 500))
@@ -163,7 +171,7 @@ def test_a_hung_worker_ends_at_its_deadline(tmp_path, monkeypatch):
     _log(tmp_path, monkeypatch, [])
     monkeypatch.setattr(workers, 'catalog', lambda: [{'worker': 'hung', 'harness': 'fake', 'id': 'm'}])
     monkeypatch.setattr(workers, 'find', lambda h: '/bin/sh')
-    monkeypatch.setattr(workers, 'deadline', lambda w: 1)
+    monkeypatch.setattr(workers, 'deadline', lambda w, role='-': 1)
     monkeypatch.setitem(workers.ADAPTERS, 'fake',
                         lambda exe, model, prompt, cwd, timeout, write=False: workers.run([exe, '-c', 'sleep 30'], timeout=timeout))
     r = workers.call('hung', 'q')

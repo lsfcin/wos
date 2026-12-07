@@ -31,8 +31,8 @@ MAX_AGE_SECONDS = 2 * 24 * 60 * 60
 SCRATCH_AGE_SECONDS = 24 * 60 * 60
 STORES = ('claude_ctx_seen_*', 'claude_iface_seen_*', 'claude_facades_*', 'claude_cg_reminded_*',
           'claude_nostub_*', 'claude_branch_*', 'claude_ctx_meter_*', 'claude_agent_ctx_*',
-          'claude_ctx_compacted_*', 'claude_web_retry_*', 'claude_rtk_compact_*', 'dirt_before_*',
-          'turn_*')
+          'claude_ctx_compacted_*', 'claude_web_retry_*', 'claude_rtk_compact_*', 'claude_md_lod_seen_*',
+          'claude_lod_pending_*', 'dirt_before_*', 'turn_*', 'agy_session_start_*')
 
 
 def stale(now: float, path: Path, age: float = MAX_AGE_SECONDS) -> bool:
@@ -87,8 +87,13 @@ def sweep(now: float, temp: Path = None) -> None:
 	uid = os.getuid() if hasattr(os, 'getuid') else -1
 	roots = {scratch_root(), scratch_root(tree=True)}
 	candidates = [child for root in roots for child in root.iterdir()]
+	lod = scratch_root() / 'wos-lod'
+	if lod.is_dir():
+		candidates += list(lod.iterdir())
 	candidates += leftovers(Path(temp or system_temp()), uid)
 	for path in candidates:
+		if path.name == 'wos-lod':
+			continue
 		if stale(now, path, SCRATCH_AGE_SECONDS):
 			_drop(path)
 

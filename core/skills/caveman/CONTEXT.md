@@ -17,11 +17,11 @@ Global registration, the `$HOME` symlinks and their sync command, and the local 
 
 | File | Description |
 |------|-------------|
-| [`SKILL.md`](SKILL.md) | Ultra-compressed communication mode — router. Cuts token usage ~75% by speaking like a smart caveman while keeping full technical accuracy, across six intensity levels and six sub-commands. Use when the user says "caveman mode", "talk like caveman", "less tokens", "be brief", or invokes /caveman. Also auto-triggers when token efficiency is requested. |
-| [`SPECS.md`](SPECS.md) | Global registration, the `$HOME` wiring, and the local adaptations that are the re-sync cost. |
-| [`cavecrew.md`](cavecrew.md) | Subfile of the `caveman` skill. Reached via `/caveman crew` (legacy `/cavecrew`). Decision guide only — it spawns nothing itself. |
-| [`commit.md`](commit.md) | Subfile of the `caveman` skill. Reached via `/caveman commit` (legacy `/caveman commit`). Independent mode: it defines its own output style; the base caveman rules do not stack on top. |
-| [`compress.md`](compress.md) | Subfile of the `caveman` skill. Reached via `/caveman compress <file>` (legacy `/caveman-compress`). Independent mode. Scripts live in `scripts/` next to this file. |
-| [`modes.md`](modes.md) | Caveman — intensity levels, worked |
-| [`review.md`](review.md) | Subfile of the `caveman` skill. Reached via `/caveman review` (legacy `/caveman-review`). Independent mode: it defines its own output style; the base caveman rules do not stack on top. |
+| `SKILL.md` | Ultra-compressed communication mode — router (~75% token cut, full technical accuracy, six levels). Use on "caveman mode", "talk like caveman", "less tokens", "be brief", or /caveman. |
+| `SPECS.md` | Global registration, the `$HOME` wiring, and the local adaptations that are the re-sync cost. |
+| `cavecrew.md` | Subfile of the `caveman` skill. Reached via `/caveman crew` (legacy `/cavecrew`). Decision guide only — it spawns nothing itself. |
+| `commit.md` | Subfile of the `caveman` skill. Reached via `/caveman commit` (legacy `/caveman commit`). Independent mode: it defines its own output style; the base caveman rules do not stack on top. |
+| `compress.md` | Subfile of the `caveman` skill. Reached via `/caveman compress <file>` (legacy `/caveman-compress`). Independent mode. Scripts live in `scripts/` next to this file. |
+| `modes.md` | Caveman — intensity levels, worked |
+| `review.md` | Subfile of the `caveman` skill. Reached via `/caveman review` (legacy `/caveman-review`). Independent mode: it defines its own output style; the base caveman rules do not stack on top. |
 <!-- routing:end -->

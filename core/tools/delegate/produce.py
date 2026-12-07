@@ -49,9 +49,16 @@ def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call,
         copy, failed_edit, won = box.make(repo), False, False
         try:
             for n in range(1, of + 1):
+                before = box.snapshot(repo) if hasattr(box, 'snapshot') else {}
                 cc = {**c, 'write_paths': writes, 'attempt': (n, of), 'sections': {**c['sections'], **({'Last Failure': last} if last else {})}}
-                r = caller(row['worker'], pre + delegation.prompt(cc, inline, by_path), c['role'],
+                r = caller(row['worker'], pre + delegation.prompt(cc, inline, by_path, timeout=workers.deadline(row['worker'], c['role'])), c['role'],
                            cwd=str(copy), write=True, judge=lambda t: delegation.read(t)['check'])
+                if escaped := (box.escaped(repo, before) if hasattr(box, 'escaped') else []):
+                    last = (f'sandbox escape: {", ".join(escaped)} changed in the real tree outside the copy'
+                            ' (if the orchestrator wrote them, it broke the rule: never write the repo while a worker runs)')[-1200:]
+                    tried.append(f'{row["worker"]} try {n}: {last.splitlines()[0][:100]}')
+                    failed_edit = failed_edit or bool(box.changed(copy))  # the copy is kept: an escape never costs the work
+                    break
                 if r.status != 'ok':
                     tried.append(f'{row["worker"]}: {r.status}')
                     break

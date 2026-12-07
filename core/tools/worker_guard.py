@@ -1,4 +1,4 @@
-# worker_guard.py — the process between a worker and its caller: when the caller dies, or the deadline passes, the worker and everything it spawned die with it.
+# worker_guard.py — kill worker process tree when caller dies or deadline passes.
 #
 # WHY IT EXISTS (b20261124-worker-outlives-caller). 39 `opencode run` were found alive, parent
 # systemd, some for 14 h, swap full. Each caller had died before its timeout — a session ended, a

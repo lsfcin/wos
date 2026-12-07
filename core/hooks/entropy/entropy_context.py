@@ -14,9 +14,12 @@ from entropy_corpus import is_generated_mirror
 # The routing generator is one directory over, and it is deliberately the source of truth for
 # what "describable" means — see check_description below.
 _HOOKS = Path(__file__).resolve().parents[1]
+if str(_HOOKS) not in sys.path:
+    sys.path.insert(0, str(_HOOKS))
 sys.path.insert(0, str(_HOOKS / 'routing'))
 
 import feature_law  # noqa: E402
+import scoreboard  # noqa: E402
 from file_law import EXAMPLE_COMMENT, is_generated_artifact, is_vendored  # noqa: E402
 from hoist import DESC_LIMIT  # noqa: E402
 from workspace_meta import PLACEHOLDER, file_description  # noqa: E402
@@ -29,7 +32,7 @@ ROUTING_START = '<!-- routing:start -->'
 ROUTING_END = '<!-- routing:end -->'
 # The first cell of a truncated row, so the finding names the file whose description to shorten
 # rather than the row it was rendered into.
-TRUNCATED_ROW = re.compile(r'^\|\s*\[`([^`]+)`\]')
+TRUNCATED_ROW = re.compile(r'^\|\s*\[?`([^`]+)`\]?')
 TREE_GLYPH = re.compile(r'[├└│]──')
 PATH_BULLET = re.compile(r'^\s*[-*]\s+[`\[]+([\w./-]+\.\w+|[\w./-]+/)', re.M)
 # The same list, drawn as a table. Anchored at the FIRST cell, because a path named in a
@@ -99,14 +102,15 @@ def check_misplaced_answer(path: Path, head_warn: int) -> str | None:
     navigation — so this fires only where an over-size head is also *shaped* like a
     contract. The sibling's existence decides whether the fix is a move or a create.
     """
-    if not feature_law.is_enabled('context-head-budget'):
-        return None
     if path.name != 'CONTEXT.md' or is_generated_mirror(path):
+        return None
+    if not feature_law.is_enabled('context-head-budget'):
         return None
     head = context_head(path)
     tokens, modals = len(head) // 4, len(CONSTRAINT.findall(head))
     if tokens <= head_warn or not modals:
         return None
+    scoreboard.record('context-head-budget', 'found')
     sibling = path.parent / 'SPECS.md'
     verb = 'move them to the' if sibling.exists() else 'create a'
     # Says WHAT HAPPENED, like every other threshold in this workspace (Lucas, 2026-09-21: every

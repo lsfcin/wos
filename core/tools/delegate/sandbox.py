@@ -16,6 +16,7 @@ import sys
 import tempfile
 
 CHECK_TIMEOUT = 600
+APPLIED = 'delegate-applied'  # git-dir file: '<sha256>\t<path>' per file a run brought back
 TAIL = 1200  # chars of a failed check's output a retry gets; the rest is noise to a fresh session
 _GIT = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
         '-c', 'user.name=delegate', '-c', 'user.email=delegate@localhost']
@@ -67,6 +68,54 @@ def make(root: pathlib.Path) -> pathlib.Path:
     return copy
 
 
+def _sig(data: bytes | None) -> str:
+    return hashlib.sha256(data).hexdigest() if data is not None else 'missing'
+
+
+def _disk(root: pathlib.Path, p: str) -> str:
+    f = root / p
+    return _sig(f.read_bytes()) if f.is_file() else 'missing'
+
+
+def _applied(root: pathlib.Path) -> pathlib.Path:
+    """Where every bring() into `root` is written down: inside its git dir, so the tree never sees it."""
+    return root / _git(root, 'rev-parse', '--git-path', APPLIED).strip()
+
+
+def snapshot(root: pathlib.Path) -> dict[str, str]:
+    """{rel_path: content hash} of dirty or untracked files in `root`, plus HEAD under '' — the start that escaped() reads."""
+    head = subprocess.run([*_GIT, '-C', str(root), 'rev-parse', '-q', '--verify', 'HEAD'], capture_output=True, text=True, encoding='utf-8')
+    seen = {'': head.stdout.strip()}
+    for line in _git(root, 'status', '--porcelain', '-uall', '--no-renames').splitlines():
+        if len(line) >= 4:
+            p = line[3:].strip('"')
+            seen[p] = _disk(root, p)
+    return seen
+
+
+def escaped(root: pathlib.Path, before: dict[str, str]) -> list[str]:
+    """Paths whose CONTENT changed in the real tree since `before`, minus what any delegate run brought back.
+    By content, not by git status: a commit while the worker runs moves nothing; and two contracts on one repo
+    run side by side, since the first one's bring() is in the applied list, not an escape of the second (2026-12-03)."""
+    head = before.get('', '')
+    applied = set(_applied(root).read_text(encoding='utf-8').splitlines()) if _applied(root).is_file() else set()
+    out = []
+    for p in sorted((before.keys() | snapshot(root).keys()) - {''}):
+        was = before[p] if p in before else _start(root, head, p)
+        now = _disk(root, p)
+        if was != now and f'{now}\t{p}' not in applied:
+            out.append(p)
+    return out
+
+
+def _start(root: pathlib.Path, head: str, p: str) -> str:
+    """The content hash of a path that was clean at the start: its blob in that HEAD, or missing."""
+    if not head:
+        return 'missing'
+    r = subprocess.run([*_GIT, '-C', str(root), 'show', f'{head}:{p}'], capture_output=True)
+    return _sig(r.stdout) if r.returncode == 0 else 'missing'
+
+
 def changed(copy: pathlib.Path) -> list[str]:
     """Every path the worker modified, created or deleted, relative to the copy."""
     out = []
@@ -99,6 +148,8 @@ def bring(copy: pathlib.Path, root: pathlib.Path, paths: list) -> list[tuple]:
         else:
             dst.unlink(missing_ok=True)
             done.append((p, 'deleted'))
+    with _applied(root).open('a', encoding='utf-8', newline='\n') as fh:
+        fh.writelines(f'{_disk(root, p)}\t{p}\n' for p, _ in done)
     return done
 
 

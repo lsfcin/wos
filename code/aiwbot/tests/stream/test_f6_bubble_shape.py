@@ -1,6 +1,6 @@
-# test_f6_bubble_shape.py — the furniture on a bubble, decided by Lucas on 2026-07-28: the voice
-# transcript quoted INSIDE every bubble instead of in one of its own, a position marker at the end
-# of each, and `·` never opening a line. What a bubble is made of, not how it is split.
+# test_f6_bubble_shape.py — bubble furniture: voice transcript inside each bubble, position marker, no leading `·`.
+#
+# Decided by Lucas on 2026-07-28: what a bubble is made of, not how it is split.
 import asyncio
 from frontend.stream import answer, painter
 from frontend import phrases, reply

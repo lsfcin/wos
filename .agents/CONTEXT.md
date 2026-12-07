@@ -10,5 +10,5 @@
 
 | File | Description |
 |------|-------------|
-| [`hooks.json`](hooks.json) | Antigravity lifecycle hook registrations — the canonical WOS gates each event routes to. |
+| `hooks.json` | Antigravity lifecycle hook registrations — the canonical WOS gates each event routes to. |
 <!-- routing:end -->

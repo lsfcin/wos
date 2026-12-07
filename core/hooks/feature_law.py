@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-# What is switched ON: which features are live. The registry is core/features.txt, the answers are
-# core/profile.txt, and neither is restated here.
+# Live feature switches (`core/features.txt` + `core/profile.txt`), never restated elsewhere.
 #
 # Why it exists (2026-08-16): the ablation bench ran once and produced no signal because no single
 # feature could be turned off. Every gate that consults this module becomes measurable; every gate

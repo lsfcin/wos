@@ -1,7 +1,6 @@
-# T0 commit hygiene: a PARTIAL commit (`git commit -- <paths>`) must never gain a file the committer
-# did not name. The generators that stage an aggregate (ISSUES.md, GOALS.md, .gitignore) used to
-# `git add` it regardless, so a commit of one file carried someone else's regenerated list.
+# T0 commit hygiene: a PARTIAL commit (`git commit -- <paths>`) never gains unrequested aggregates.
 #
+# Generators that stage an aggregate (ISSUES.md, GOALS.md, .gitignore) used to `git add` it regardless.
 # Real git, real hook: a throwaway repo whose pre-commit hook writes ISSUES.md and calls `stage`.
 # The global core.hooksPath is the workspace pipeline and must never fire in the fixture, so every
 # commit here passes its own -c core.hooksPath.

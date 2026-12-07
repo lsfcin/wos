@@ -91,7 +91,7 @@ def _terms(commit):
 
 
 def lint(commit):
-    """ESLint over staged TypeScript under code/. LAST -- it needs the .d.ts the generators wrote.
+    """ESLint over staged TypeScript under code/. LAST among code checks.
 
     `lint-typescript` names TWO paths in core/features.txt: this one blocks the commit,
     postedit/lint.sh prettier-writes and warns while editing. Different jobs, one switch.

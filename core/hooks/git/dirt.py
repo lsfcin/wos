@@ -141,10 +141,10 @@ def main() -> int:
             snapshot(session, command_only(str(data.get('command', ''))), cwd)
             return 0
         if left := attribute(session):
-            lines = ''.join(f'\n   {repo}: carry it with core/run tools/wos/take {shlex.quote(str(repo))} <name>,'
-                            f' or undo it with {undo(repo, names)}' for repo, names in left.items())
+            lines = ' | '.join(f'{repo}: core/run tools/wos/take {shlex.quote(str(repo))} <name> or {undo(repo, names)}'
+                               for repo, names in left.items())
             print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext':
-                f'[Git] this command left dirt in a repo nobody holds. The dirt is yours:{lines}'}}))
+                f'[Git] dirty free repo (yours): {lines}'}}))
     except Exception:   # noqa: BLE001 — fail open, see the head
         return 0
     return 0

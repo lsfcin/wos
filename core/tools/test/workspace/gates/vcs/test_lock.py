@@ -1,4 +1,5 @@
-# T1 the branch lock (core/hooks/git/SPECS.md): one agent session per repo, people never gated.
+# T1 branch lock (core/hooks/git/SPECS.md): one agent session per repo, people never gated.
+#
 # Zero-token, no network — every case builds a throwaway repo whose GitHub origin is rewritten to a
 # local bare repo, so `governed` sees the profile's owner and every push lands on disk.
 import json

@@ -19,8 +19,8 @@ Not a productivity tool — a thinking-partner space, where the agent is a first
 
 | File | Description |
 |------|-------------|
-| [`GOALS.md`](GOALS.md) | Dashboard, attention monitor, Pareto lens, and the router to every goal file. |
-| [`INBOX.md`](INBOX.md) | zero friction. thoughts. no taxonomy. no formating. handle duplications. triage with `/inbox`: each entry routed to a goal, task, ref, project doc, draft — or deleted. signal the route preemptively (optional — agent infers if omitted): `goal` · `task: today`/`week`/`month`/`backlog` · `ref` · `proj: <name>` · `draft` · `delete` |
-| [`goals/_template.md`](goals/_template.md) | [ area | subarea | horizon ] goal title |
-| [`goals/example.md`](goals/example.md) | [ craft | workspace | now ] learn this brain by using it |
+| `GOALS.md` | Dashboard, attention monitor, Pareto lens, and the router to every goal file. |
+| `INBOX.md` | zero friction. thoughts. no taxonomy. no formating. handle duplications. triage with `/inbox`: route to a goal, task, ref, project doc, draft — or delete. |
+| `goals/_template.md` | [ area | subarea | horizon ] goal title |
+| `goals/example.md` | [ craft | workspace | now ] learn this brain by using it |
 <!-- routing:end -->

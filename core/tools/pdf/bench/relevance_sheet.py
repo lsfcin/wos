@@ -1,4 +1,5 @@
-# Usage: core/run tools/pdf/bench/relevance_sheet.py <out-dir> <profile-dir> — one HTML page of every figure in <out-dir>/signals.tsv: the crop, its label, what its twin said, and the verdict the profile's weights give it, the disagreements first
+# Render an HTML contact sheet of `<out-dir>/signals.tsv` crops, twin text, and profile verdicts.
+# Usage: core/run tools/pdf/bench/relevance_sheet.py <out-dir> <profile-dir>
 #
 # How a person audits the relevance bench in minutes: thumbnails, not files. The page lands at
 # <out-dir>/folha.html beside the crops it shows; nothing is published.

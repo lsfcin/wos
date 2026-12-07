@@ -189,3 +189,18 @@ def test_a_generated_mirror_is_not_flagged(tmp_path):
     mirror.mkdir()
     assert entropy_context.check_misplaced_answer(
         _head(mirror, HEAD_WARN + 50, True), HEAD_WARN) is None
+
+
+def test_context_head_budget_skips_non_context_before_firing_and_records_found(tmp_path, monkeypatch):
+    sb = tmp_path / 'sb.tsv'
+    monkeypatch.setenv('WOS_SCOREBOARD', str(sb))
+    assert entropy_context.check_misplaced_answer(
+        _head(tmp_path, HEAD_WARN + 50, True, name='foo.py'), HEAD_WARN) is None
+    assert not sb.exists() or 'context-head-budget' not in sb.read_text(encoding='utf-8')
+
+    hit = entropy_context.check_misplaced_answer(
+        _head(tmp_path, HEAD_WARN + 50, True), HEAD_WARN)
+    assert hit is not None
+    rows = sb.read_text(encoding='utf-8').splitlines()
+    assert any(r.endswith('\tcontext-head-budget\tfired') for r in rows)
+    assert any(r.endswith('\tcontext-head-budget\tfound') for r in rows)

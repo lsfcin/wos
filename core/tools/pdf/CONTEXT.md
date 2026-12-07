@@ -27,17 +27,17 @@ The `.md` is versioned; the PNG originals are gitignored; JPEG previews are vers
 |--------------|-------------|
 | [`bench/`](bench/CONTEXT.md) | The two bake-offs behind the PDF twin, re-runnable: which engine converts, and which describer reads figures. Results live in core/experiments/. |
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`docling`](docling) | — | — | a PDF becomes its twin folder (full .md, figures described, metadata) through Docling: GPU, scans in Portuguese, tables |
-| [`pdf_cache.py`](pdf_cache.py) | [`pdf_cache.pyi`](pdf_cache.pyi) | `key`, `Cache`, `get`, `put` | pdf_cache.py — a figure described once is never described again: the same look with the same OCR, in this PDF or any other, reads its answer back. |
-| [`pdf_cli.py`](pdf_cli.py) | [`pdf_cli.pyi`](pdf_cli.pyi) | `parse`, `label`, `flagged_pages`, `review`, `stamp` | pdf_cli.py — the command line both engine leaves share: many PDFs per call, one line each, a summary naming the failures, and the review pass. |
-| [`pdf_engine.py`](pdf_engine.py) | [`pdf_engine.pyi`](pdf_engine.pyi) | `main` | pdf_engine.py — the conversion worker: one PDF in, markdown per page plus every figure out. Runs under .venv-pdf, never .venv. |
-| [`pdf_figures.py`](pdf_figures.py) | [`pdf_figures.pyi`](pdf_figures.pyi) | `Figure`, `look`, `name_all`, `embedded_count`, `save` | pdf_figures.py — a twin's figures: the same image found twice is one figure, a logo on every page is decoration, each gets a name, a file and a markdown block. |
-| [`pdf_meta.py`](pdf_meta.py) | [`pdf_meta.pyi`](pdf_meta.pyi) | `sha256`, `twin_of`, `source_of`, `is_twin`, `twin_state` | pdf_meta.py — the one place a PDF is opened raw, and what a twin says about it: hash, pdfinfo, text layer, pages rendered, the free audit, the frontmatter, and whether the twin is still true. |
-| [`pdf_relevance.py`](pdf_relevance.py) | [`pdf_relevance.pyi`](pdf_relevance.pyi) | `area`, `document`, `Profile`, `profile`, `known` | pdf_relevance.py — whether a figure is worth a vision call: the text around it first, then where it sits, how big it is and what its pixels look like. |
-| [`pdf_twin.py`](pdf_twin.py) | [`pdf_twin.pyi`](pdf_twin.pyi) | `EngineMissing`, `run_engine`, `origin_live`, `build` | pdf_twin.py — one PDF becomes its twin: a sibling folder whose .md holds all the text, every figure described, and the metadata that says whether the twin is still true. |
-| [`poppler`](poppler) | — | — | a PDF's raw pages for another tool: the text layer split by form feed, or each page as a PNG. An agent reads the twin instead. |
-| [`pymupdf`](pymupdf) | — | — | a PDF becomes its twin folder through PyMuPDF4LLM: CPU, seconds to a minute per PDF, finds fewer tables than docling |
-| [`requirements-pdf.txt`](requirements-pdf.txt) | — | — | The conversion engines for core/tools/pdf, installed into .venv-pdf and never into .venv: docling pulls torch and ~120 packages, and the workspace venv stays light for every hook that starts on it. Versions are the ones the 2026-09-25 bake-off measured (core/experiments/pdf-engine.md). Install: core/tools/pdf/CONTEXT.md § Install. |
+| File | API | Description |
+|------|-----|-------------|
+| `docling` | — | a PDF becomes its twin folder (full .md, figures described, metadata) through Docling: GPU, scans in Portuguese, tables |
+| `pdf_cache.py` | `key`, `Cache`, `get`, `put` | a figure described once is never described again: the same look with the same OCR, in this PDF or any other, reads its answer back. |
+| `pdf_cli.py` | `parse`, `label`, `flagged_pages`, `review`, `stamp` | the command line both engine leaves share: many PDFs per call, one line each, a summary naming the failures, and the review pass. |
+| `pdf_engine.py` | `main` | the conversion worker: one PDF in, markdown per page plus every figure out. Runs under .venv-pdf, never .venv. |
+| `pdf_figures.py` | `Figure`, `look`, `name_all`, `embedded_count`, `save` | a twin's figures: the same image found twice is one figure, a logo on every page is decoration, each gets a name, a file and a markdown block. |
+| `pdf_meta.py` | `sha256`, `twin_of`, `source_of`, `is_twin`, `twin_state` | the one place a PDF is opened raw, and what a twin says about it: hash, pdfinfo, text layer, pages rendered, the free audit, the frontmatter, and whether the twin is still true. |
+| `pdf_relevance.py` | `area`, `document`, `Profile`, `profile`, `known` | whether a figure is worth a vision call: the text around it first, then where it sits, how big it is and what its pixels look like. |
+| `pdf_twin.py` | `EngineMissing`, `run_engine`, `origin_live`, `build` | one PDF becomes its twin: a sibling folder whose .md holds all the text, every figure described, and the metadata that says whether the twin is still true. |
+| `poppler` | — | a PDF's raw pages for another tool: the text layer split by form feed, or each page as a PNG. An agent reads the twin instead. |
+| `pymupdf` | — | a PDF becomes its twin folder through PyMuPDF4LLM: CPU, seconds to a minute per PDF, finds fewer tables than docling |
+| `requirements-pdf.txt` | — | PDF conversion engines for `.venv-pdf` (kept separate so `.venv` stays light for hooks). |
 <!-- routing:end -->

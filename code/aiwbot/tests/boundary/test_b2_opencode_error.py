@@ -1,7 +1,8 @@
-# test_b2_opencode_error.py — regression spec for [b2]: opencode failures collapsing to the
-# useless "no text event". The fixture is a REAL payload captured off the CLI (b2 asked for
-# exactly that, twice unsuccessfully): `opencode run --format json -m <bogus model>`, which
-# streams a type=error line AND exits 0 — the pair that made the old code fall silent.
+# test_b2_opencode_error.py — regression spec for [b2]: opencode failures collapsing to "no text event".
+#
+# The fixture is a REAL payload captured off the CLI (b2 asked for exactly that, twice
+# unsuccessfully): `opencode run --format json -m <bogus model>`, which streams a type=error line
+# AND exits 0 — the pair that made the old code fall silent.
 import pathlib
 import pytest
 from backend.providers.opencode import parse_events

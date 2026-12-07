@@ -1,5 +1,4 @@
-# Every lifecycle gate, the moment and the capability that select it. Read by core/hooks/dispatch.py
-# (which runs them) and by core/hooks/trigger/trigger_law.py (which reports when they fire).
+# Lifecycle gate table (moment + capability) read by `dispatch.py` and `trigger_law.py`.
 #
 # WHY THIS FILE EXISTS. Each gate used to be its own `command` in each harness's config, so a
 # tool call spawned all nine and every one of them asked the same capability question over the
@@ -64,6 +63,7 @@ pre	shell	30	read/pdf-gate.py	blocks	pdf-twin-reads
 pre	read	5	read/handoff-gate.py	blocks	handoff-gate
 pre	read	10	read/context-gate.py	blocks	context-chain
 pre	read	20	read/pre-read.py	blocks	interface-first-reads
+pre	read	25	read/md-read-lod.py	blocks	md-surgical-reads
 pre	read	30	read/pdf-gate.py	blocks	pdf-twin-reads
 pre	write	5	read/handoff-gate.py	blocks	handoff-gate
 pre	write	10	read/context-gate.py	blocks	context-chain

@@ -1,4 +1,5 @@
-# Usage: core/run tools/pdf/bench/describers.py <set-dir> [--describers agy,claude,local] — describe every image in a set with each describer ALONE (no chain), then score facts hit against <set-dir>/keys.json and the OCR cross-check; one TSV row per image×describer and a total
+# Describe every image in `<set-dir>` with each describer alone and score against `keys.json` + OCR.
+# Usage: core/run tools/pdf/bench/describers.py <set-dir> [--describers agy,claude,local]
 #
 # The bake-off behind core/experiments/vlm-describe.md, re-runnable against the production backends
 # in core/tools/describe.py. keys.json maps an image name to {"facts": [[regex alternatives], ...]};

@@ -79,25 +79,40 @@ def word_count(text: str) -> int:
 # ─── Parser ───────────────────────────────────────────────────────────────────
 
 
-def parse_tex(path: Path) -> dict:
-    text = path.read_text(encoding='utf-8', errors='ignore')
+def parse_tex(path: Path, text: str | None = None) -> dict:
+    text = text if text is not None else path.read_text(encoding='utf-8', errors='ignore')
+    loc = len(text.splitlines())
     result: dict = {
-        'loc': len(text.splitlines()), 'words': word_count(text),
+        'loc': loc, 'words': word_count(text),
+        'title': None, 'abstract': None, 'macros': [],
         'struct_points': [], 'openings': {}, 'content_items': [],
         'citations': set(), 'todos': [], 'inputs': [],
         'defined_labels': [], 'used_refs': [],
     }
+    if tm := re.search(r'\\title\*?\s*\{', text):
+        ob = text.find('{', tm.start())
+        if ob != -1:
+            result['title'] = re.sub(r'\s+', ' ', extract_braced(text, ob)).strip().lstrip('{').strip()[:120]
+    if ab := re.search(r'\\begin\{abstract\}(.*?)\\end\{abstract\}', text, re.DOTALL):
+        result['abstract'] = first_prose_snippet(ab.group(1), 0, len(ab.group(1)), 18)
 
-    sec_re = re.compile(r'\\((?:sub){0,2}section)\*?\{([^}]+)\}')
+    lvl_map = {'chapter': 1, 'section': 1, 'subsection': 2, 'subsubsection': 3, 'paragraph': 4}
+    sec_re = re.compile(
+        r'\\(chapter|(?:sub){0,2}section|paragraph)\*?\{([^}]+)\}'
+        r'|\\begin\{frame\}(?:\[[^\]]*\])?\{([^}]+)\}'
+    )
     sec_positions: list[tuple[int, int, str]] = []
     for m in sec_re.finditer(text):
-        level = {'section': 1, 'subsection': 2, 'subsubsection': 3}[m.group(1)]
-        title = m.group(2).strip()
+        level = lvl_map[m.group(1)] if m.group(1) else 2
+        title = (m.group(2) or m.group(3)).strip()
         lnum = line_of(text, m.start())
-        result['struct_points'].append({'line': lnum, 'level': level, 'title': title})
+        result['struct_points'].append({'line': lnum, 'end_line': loc, 'level': level, 'title': title})
         sec_positions.append((m.start(), level, title))
 
     for i, (pos, level, title) in enumerate(sec_positions):
+        if i + 1 < len(sec_positions):
+            result['struct_points'][i]['end_line'] = max(
+                result['struct_points'][i]['line'], result['struct_points'][i + 1]['line'] - 1)
         next_pos = sec_positions[i + 1][0] if i + 1 < len(sec_positions) else len(text)
         brace_end = text.find('}', pos)
         after = brace_end + 1 if brace_end != -1 else pos + 30
@@ -111,6 +126,10 @@ def parse_tex(path: Path) -> dict:
         if m:
             result['todos'].append({'line': i, 'text': m.group(1).strip()})
 
+    for m in re.finditer(r'\\(?:re)?newcommand\*?\{(\\[A-Za-z@]+)\}', text):
+        if (mc := m.group(1)) not in result['macros']:
+            result['macros'].append(mc)
+
     for m in re.finditer(r'\\cite\w*\{([^}]+)\}', text):
         for key in m.group(1).split(','):
             if k := key.strip():
@@ -119,7 +138,7 @@ def parse_tex(path: Path) -> dict:
     for m in re.finditer(r'\\(?:ref|eqref|pageref|autoref|cref)\{([^}]+)\}', text):
         result['used_refs'].append({'ref': m.group(1).strip(), 'line': line_of(text, m.start())})
 
-    for m in re.finditer(r'\\input\{([^}]+)\}', text):
+    for m in re.finditer(r'\\(?:input|include)\{([^}]+)\}', text):
         result['inputs'].append({'path': m.group(1).strip(), 'line': line_of(text, m.start())})
 
     env_re = re.compile(r'\\begin\{(\w+\*?)\}(.*?)\\end\{\1\}', re.DOTALL)

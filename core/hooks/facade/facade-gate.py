@@ -61,9 +61,7 @@ def main() -> int:
 		rel_p = file_path.relative_to(WORKSPACE_ROOT)
 	except ValueError:
 		rel_f, rel_p = facade, file_path
-	print(f"⛔ READ FACADE FIRST — {rel_p}", file=sys.stderr)
-	print(f"   Read {rel_f} before editing this module.", file=sys.stderr)
-	print(f"   Source reads then auto-redirect to .d.ts/.pyi via pre-read.py.", file=sys.stderr)
+	print(f"⛔ READ FACADE FIRST — Read {rel_f} before editing {rel_p}.", file=sys.stderr)
 	return 2
 
 

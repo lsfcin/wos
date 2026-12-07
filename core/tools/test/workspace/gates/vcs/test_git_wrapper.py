@@ -1,4 +1,5 @@
-# T1 the git wrapper (core/hooks/git/SPECS.md § The git wrapper): an agent's git call that touches a repo it does not hold is refused, by whatever process makes it; a person's never is.
+# T1 git wrapper (core/hooks/git/SPECS.md): agent git calls on unheld repos are refused; humans pass.
+#
 # Zero-token, no network: a throwaway governed repo, the real wrapper first on a PATH of the case's own.
 import os
 import re

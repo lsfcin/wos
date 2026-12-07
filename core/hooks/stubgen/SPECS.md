@@ -1,23 +1,23 @@
 # stubgen — Specs
-> Which interface each language gets, what generates it, and the one supported way to lift the size
-> cap while you work.
+> Which read interface each language gets on demand, paper checks, and how to lift the size cap while you work.
 
-Companion to [`CONTEXT.md`](CONTEXT.md), which routes into this directory. Moved out of [`../SPECS.md`](../SPECS.md) on 2026-09-05: the enforcement layer's spec had grown to 376 lines against a 200 cap, and a rule about what a generator writes belongs beside the generator rather than in the root's law.
+Companion to [`CONTEXT.md`](CONTEXT.md). Reading interfaces moved out of disk-generated stubs into on-demand pure-Python extractors under [`../read/`](../read/CONTEXT.md); this directory keeps LaTeX `labels.md`/bib checks and paper templates.
 
-## Interface files
+## On-demand Level-of-Detail (LOD) interfaces
 
-Every save of a supported source file produces its interface unconditionally — universal, no per-project config. `stubs.py` holds the single copy of every generator invocation; `post-edit.sh` calls it on save and the pre-commit `interfaces` stage calls it again on what is staged.
+All reading interfaces are **ephemeral caches in `scratch_root()/wos-lod/`** keyed by `path:mtime_ns:size` and rewritten transparently on the first unbounded `Read` (`core/hooks/read/pre-read.py` + `md-read-lod.py`). No `.pyi`, `.d.ts`, `.dart.api`, or `.texif` is generated on save or commit.
 
-| Language | Output | Tool | Notes |
-|----------|--------|------|-------|
-| Python | `.pyi` | `stubgen` | on every edit and every commit |
-| JavaScript | `.d.ts` | `tsc --allowJs --emitDeclarationOnly` | `jsconfig.json` created automatically if missing (IDE use only) |
-| TypeScript | `.d.ts` | `tsc --emitDeclarationOnly` | `tsconfig.json` created automatically if no ancestor config is found |
-| Dart | `.dart.api` | `dart-api-extract.py` | public class/mixin/method signatures; needs Python 3 only, no Dart SDK |
-| LaTeX | `.texif` | `tex-interface-gen.py` | structure, equations, floats, citations, TODOs, opening sentences. Also regenerates `labels.md`; a `.bib` edit warns about missing `reviews/<key>.yaml` |
+| Language / Type | Extractor | What it surfaces |
+|---|---|---|
+| Python (`.py`) | `code_lod.py` (`ast.parse`) | Header `#`, compact imports, constants, decorators, signatures, `# L-ranges`, docstring or `#` comment above def |
+| JS / TS (`.js`, `.ts`, `.tsx`, `.jsx`) | `lod_extractors.py` | Header `//`, imports, compact `interface`/`type`/`enum`, object keys, functions/classes/methods, `// L-ranges`, JSDoc/`//` above def |
+| Dart (`.dart`) | `lod_extractors.py` | Header `//`, imports, classes (incl. `_State`), collapsed constructors, `final`/`const`, `@override` methods, `// L-ranges`, `///` docs |
+| LaTeX (`.tex`) | `lod_extractors.py` + `tex_interface_parser.py` | Header `%`, `\title`/abstract, sections/frames with `L-ranges` + snippets, equations, floats, macros, inputs, cites, TODOs |
+| CSV / TSV (`.csv`, `.tsv`) | `lod_tabular.py` (streaming) | Row/col counts, `#` or optional `.csvif`/`.tsvif` `description:`, inferred types, 3 head + 2 tail rows (>50 KB blocks unbounded `full`) |
+| Markdown (`.md`, `≥150L` or `≥6 KB`) | `md_lod.py` | YAML frontmatter metadata, headings/items/pages with `L-ranges` + leads (>50 KB blocks unbounded `full`) |
 
-The stub is what the interface-first read gate hands back in place of the source ([`../SPECS.md`](../SPECS.md) § One dispatcher), so a language with no row here has that gate switched **off** for its files — `read/pre-read.py` says so out loud rather than passing silently.
+Non-code binary images still use `core/tools/assets/inspect` for `.imgif` twins; optional `.csvif`/`.tsvif` descriptions are read if present.
 
 ## Lifting the size cap while you work
 
-**Edit `BLOCK_LINES` in [`../limits.env`](../limits.env), do the operation, revert.** Both `checks/size-gate.py` and `checks/line_counts.py` read it immediately, so there is no second switch and no per-file exemption to forget to remove. That is the only supported bypass: a marker on the file would outlive the operation, which is how an exemption becomes a permanent one.
+**Edit `BLOCK_LINES` in [`../limits.env`](../limits.env), do the operation, revert.** Both `checks/size-gate.py` and `checks/line_counts.py` read it immediately, so there is no second switch and no per-file exemption to forget to remove.

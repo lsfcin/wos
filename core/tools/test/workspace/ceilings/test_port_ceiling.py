@@ -87,7 +87,6 @@ LAUNCHER = 'core/run'
 # REMOVED one, because a name that has been paid off leaves the list instead of sitting in it.
 SHELL_ALLOWED = {
     'core/hooks/post-edit.sh',                  # name dictated by .claude/settings.json
-    'core/hooks/postedit/interfaces.sh',        # sourced fragment
     'core/hooks/postedit/lint.sh',              # sourced fragment
     'core/hooks/postedit/reminders.sh',         # sourced fragment
     'core/hooks/postedit/sync.sh',              # sourced fragment

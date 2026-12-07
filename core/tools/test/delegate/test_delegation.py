@@ -1,4 +1,4 @@
-# T1 delegate contract: a contract file reads as one frontmatter and its sections, a read-only v0 refuses what it cannot keep, context is inlined under its budget and pointed at above it, and a worker's return is read, flagged and cut without losing its fixed fields.
+# T1 delegate contract: frontmatter parsing, read-only v0 guards, bounded context, and return cutting.
 import pathlib
 import sys
 
@@ -105,3 +105,12 @@ def test_a_status_in_bold_or_capitals_and_none_in_its_variants_read_as_meant():
     r = delegation.read('**Status:** OK\n## Answer\nx\n## Assumptions\n- none.\n## Unverified\n* (none)\n## Left untouched\nN/A\n')
     assert (r['status'], r['check'], r['review']) == ('ok', '-', False)
     assert delegation.read('status: ok\n## Answer\n\n## Assumptions\nnone\n## Unverified\nnone\n## Left untouched\nnone\n')['check'] == 'bad-format'
+
+
+def test_write_forbids_blocking_on_missing_sandbox_services_and_prompt_includes_deadline():
+    assert 'Do NOT return status: blocked' in delegation.WRITE
+    assert 'loopback' in delegation.WRITE and 'browser' in delegation.WRITE and '## Unverified' in delegation.WRITE
+    c = delegation.parse(GOOD)
+    assert 'deadline:' not in delegation.prompt(c, '', [])
+    with_deadline = delegation.prompt(c, '', [], timeout=300)
+    assert 'work: review  (attempt 1 of 2)\ndeadline: 300s\n' in with_deadline

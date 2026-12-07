@@ -21,11 +21,11 @@ core/run tools/sheets/gsheets apply  --account personal <spreadsheet_id> request
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`SPECS.md`](SPECS.md) | — | — | sheets — specs |
-| [`gsheets`](gsheets) | — | — | Google Sheets CLI: auth, list, read, set, append, new, format, apply |
-| [`sheets_a1.py`](sheets_a1.py) | [`sheets_a1.pyi`](sheets_a1.pyi) | `col_index`, `col_letters`, `split_a1`, `quote`, `grid_range` | sheets_a1.py — a sheet's cells addressed as people write them: A1 ranges ↔ GridRange, TSV ↔ values, hex ↔ colour |
-| [`sheets_core.py`](sheets_core.py) | [`sheets_core.pyi`](sheets_core.pyi) | `get_service`, `edit_url`, `list_spreadsheets`, `tabs`, `get_values` | sheets_core.py — Google Sheets read+write boundary (account-agnostic) for core/tools/sheets/gsheets |
-| [`sheets_spec.py`](sheets_spec.py) | [`sheets_spec.pyi`](sheets_spec.pyi) | `condition`, `requests` | sheets_spec.py — a sheet's look written as JSON: a format spec (style, borders, sizes, conditional rules, validation) → Sheets API batchUpdate requests |
+| File | API | Description |
+|------|-----|-------------|
+| `SPECS.md` | — | sheets — specs |
+| `gsheets` | — | Google Sheets CLI: auth, list, read, set, append, new, format, apply |
+| `sheets_a1.py` | `col_index`, `col_letters`, `split_a1`, `quote`, `grid_range` | a sheet's cells addressed as people write them: A1 ranges ↔ GridRange, TSV ↔ values, hex ↔ colour |
+| `sheets_core.py` | `get_service`, `edit_url`, `list_spreadsheets`, `tabs`, `get_values` | Google Sheets read+write boundary (account-agnostic) for core/tools/sheets/gsheets |
+| `sheets_spec.py` | `condition`, `requests` | a sheet's look written as JSON: a format spec (style, borders, sizes, conditional rules, validation) → Sheets API batchUpdate requests |
 <!-- routing:end -->

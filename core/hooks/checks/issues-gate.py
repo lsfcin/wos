@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# PreToolUse: Edit|Write on ISSUES.md — the FIXED gate. A bug may not leave this file without
-# executable proof: flipping one to FIXED, or deleting its section, requires a matching regression
-# spec (a file named *b<N>[_-]* under a test/ directory of this repo).
+# PreToolUse: Edit|Write on ISSUES.md — the FIXED gate requiring a matching `*b<N>[_-]*` regression spec.
+#
+# A bug may not leave this file without executable proof: flipping one to FIXED, or deleting its
+# section, requires a matching regression spec under a test/ directory of this repo.
 #
 # Deleting an open bug used to bypass the flip check, so the gate reads the removal too.
 # See ROADMAP-verify.md I2.
@@ -115,10 +116,8 @@ def main() -> int:
 	if not missing:
 		return 0
 
-	print('ISSUES GATE - leaving the list needs executable proof.', file=sys.stderr)
-	for b in missing:
-		print(f'   {b}: no regression spec found (expected a test/ file naming the id, e.g. test_{b.replace("-", "_")}_*.py).', file=sys.stderr)
-	print('   Write the regression spec first, verify it passes, then flip or delete the section.', file=sys.stderr)
+	ids = ', '.join(f'{b} (test_{b.replace("-", "_")}_*.py)' for b in missing)
+	print(f'⛔ ISSUES GATE — missing test/ regression spec for: {ids}', file=sys.stderr)
 	return 2
 
 

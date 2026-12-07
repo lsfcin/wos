@@ -6,8 +6,8 @@
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`patch.py`](patch.py) | [`patch.pyi`](patch.pyi) | `locate`, `updated`, `changes` | Translate Codex apply_patch into complete file contents without writing anything. |
-| [`policy.py`](policy.py) | [`policy.pyi`](policy.pyi) | `shell_commands`, `read_command`, `shell_reads`, `succeeded`, `invoke` | Codex lifecycle adapter: translate tool payloads and reuse the canonical WOS dispatcher. |
+| File | API | Description |
+|------|-----|-------------|
+| `patch.py` | `locate`, `updated`, `changes` | Translate Codex apply_patch into complete file contents without writing anything. |
+| `policy.py` | `shell_commands`, `read_command`, `shell_reads`, `succeeded`, `invoke` | Codex lifecycle adapter: translate tool payloads and reuse the canonical WOS dispatcher. |
 <!-- routing:end -->

@@ -1,4 +1,5 @@
 # test_f5_answer_shape.py — F5: a long answer arrives as several repliable bubbles.
+#
 # Lucas, INBOX 2026-07-26: "partir a resposta em várias mensagens pra parecer mais como uma
 # conversação, desde que me permitisse, respondendo qualquer uma delas, continuar na mesma sessão."
 import asyncio

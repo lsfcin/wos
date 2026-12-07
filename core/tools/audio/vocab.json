@@ -1,31 +1,143 @@
 {
   "replacements": {
-    "cloud": "claude",
-    "cloude": "claude",
-    "claud": "claude",
-    "claudsonner": "claude sonnet",
-    "claude sonner": "claude sonnet",
-    "bote": "bot",
-    "rondape": "roundup",
-    "randape": "roundup",
+    "cloudcode": "Claude Code",
+    "cloud code": "Claude Code",
+    "claudecode": "Claude Code",
+    "nuvem code": "Claude Code",
+    "cloude": "Claude",
+    "claud": "Claude",
+    "claudsonner": "Claude Sonnet",
+    "claude sonner": "Claude Sonnet",
+    "antropic": "Anthropic",
+    "freejs": "Three.js",
+    "free js": "Three.js",
+    "3js": "Three.js",
+    "3 js": "Three.js",
+    "três js": "Three.js",
+    "tres js": "Three.js",
+    "tree js": "Three.js",
+    "anti-elhas em": "anti-aliasing",
+    "anti-elhas": "anti-aliasing",
+    "anti-ailhas": "anti-aliasing",
+    "antielese": "anti-aliasing",
+    "anti-alesing": "anti-aliasing",
+    "anti-aliasin": "anti-aliasing",
+    "anti-eliazine": "anti-aliasing",
+    "antieliazine": "anti-aliasing",
+    "hand off": "handoff",
+    "randolph": "handoff",
     "rendofe": "handoff",
     "rendof": "handoff",
+    "round up": "roundup",
+    "round-up": "roundup",
+    "rondape": "roundup",
+    "randape": "roundup",
+    "ao tv": "Alt+V",
+    "auto v": "Alt+V",
+    "auto t": "Alt+T",
+    "chat.jpt": "ChatGPT",
+    "chat jpt": "ChatGPT",
+    "zfight": "z-fighting",
+    "z-fight": "z-fighting",
+    "bote": "bot",
     "aiw bot": "aiwbot",
     "a i w bot": "aiwbot",
+    "ibot": "aiwbot",
+    "a iwbot": "aiwbot",
     "pitxis": "ptyxis",
     "ptixis": "ptyxis",
     "agê": "agy",
     "agi": "agy",
-    "auto t": "Alt+T",
-    "auto v": "Alt+V",
-    "ibot": "aiwbot",
-    "a iwbot": "aiwbot",
     "multigravity iy": "Antigravity IDE",
     "antigravity iy": "Antigravity IDE"
   },
+  "context_rules": [
+    {
+      "targets": ["seção", "sessão"],
+      "margin": 2.0,
+      "senses": {
+        "seção": {
+          "patterns": [
+            "\\bse[çs]s?[ãa]o\\s+(?:\\d+|[ivx]+\\b)",
+            "\\bsubse[çs]s?[ãa]o\\b"
+          ],
+          "cues": {
+            "capítulo": 3, "artigo": 2, "paper": 2, "parágrafo": 3,
+            "preâmbulo": 3, "hierarquia": 3, "sucinta": 3, "curta": 2,
+            "introdução": 2, "metodologia": 2, "referencial": 2,
+            "fundamentação": 2, "documento": 2, "seções": 2,
+            "juntar": 2, "reduzir": 1.5
+          }
+        },
+        "sessão": {
+          "patterns": [
+            "\\b(?:próxima|passada|anterior|seguinte)\\s+se[çs]s?[ãa]o\\b",
+            "\\bse[çs]s?[ãa]o\\s+(?:passada|anterior|seguinte|principal|do\\s+claud\\w*|do\\s+cloud\\w*|do\\s+chat\\w*|do\\s+codex)\\b"
+          ],
+          "cues": {
+            "nessa": 2.5, "nesta": 2.5, "dessa": 2, "essa": 1.5,
+            "terminar": 2, "fechar": 2, "encerrar": 2, "handoff": 3,
+            "roundup": 3, "claude": 2.5, "cloud": 2.5, "codex": 2.5,
+            "chatgpt": 2.5, "agente": 2, "subagentes": 2, "repositório": 2,
+            "estourou": 2, "limite": 1.5, "próxima": 3, "fazer": 1
+          }
+        }
+      }
+    },
+    {
+      "targets": ["cloud"],
+      "margin": 2.0,
+      "senses": {
+        "cloud": {
+          "patterns": [
+            "\\b(?:google|aws|azure|oracle|ollama|ibm)\\s+cloud\\b",
+            "\\bcloud\\s+(?:computing|storage|functions|run|flare|native)\\b"
+          ],
+          "cues": {
+            "google": 3, "aws": 3, "azure": 3, "cloudflare": 3,
+            "servidor": 2, "storage": 2.5, "bucket": 2.5, "infra": 2,
+            "hospedagem": 2, "deploy": 1.5, "ollama": 2, "computing": 3
+          }
+        },
+        "Claude": {
+          "patterns": [
+            "\\bcloud\\s+(?:code|sonnet|opus|haiku|design|slides)\\b",
+            "\\bantr[óo]pic\\w*\\s+cloud\\b"
+          ],
+          "cues": {
+            "code": 3, "anthropic": 4, "antropic": 4, "sonnet": 4,
+            "opus": 4, "haiku": 4, "créditos": 2.5, "cota": 2.5,
+            "cotas": 2.5, "limite": 2, "conta": 2, "agente": 2,
+            "subagentes": 2, "sessão": 2, "prompt": 2, "terminal": 1.5
+          }
+        }
+      }
+    },
+    {
+      "targets": ["nuvem"],
+      "margin": 2.0,
+      "senses": {
+        "nuvem": {
+          "patterns": [],
+          "cues": {
+            "céu": 2, "sombra": 2, "sombras": 2, "chão": 2,
+            "passa": 1.5, "passar": 1.5, "silhueta": 2, "luz": 1.5,
+            "borda": 1.5, "chuva": 2, "3d": 2
+          }
+        },
+        "Claude": {
+          "patterns": [
+            "\\bnuvem\\s+(?:code|sonnet|opus|haiku)\\b",
+            "\\bantr[óo]pic\\w*\\s+nuvem\\b"
+          ],
+          "cues": {}
+        }
+      }
+    }
+  ],
   "carrier": [
     "Depois faz o roundup, gera o handoff e manda no terminal do ptyxis.",
-    "Roda o codex, o agy ou o claude code aqui no Antigravity IDE com Alt+V.",
-    "Confere as regras do WOS e atualiza o ROADMAP e o ISSUES."
+    "Roda o codex, o agy, o ChatGPT ou o Claude Code da Anthropic aqui no Antigravity IDE com Alt+V.",
+    "Confere as regras do WOS, o Three.js, o anti-aliasing e atualiza o ROADMAP e o ISSUES."
   ]
 }

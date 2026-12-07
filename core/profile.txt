@@ -1,6 +1,4 @@
-# Which features are switched on by default, and the settings that are not switches.
-# The registry is core/features.txt; this file holds only the answers. Read by
-# core/hooks/feature_law.py.
+# Default feature switches and non-switch settings for `core/features.txt` (`core/hooks/feature_law.py`).
 #
 # THE ANSWERS HERE ARE SHARED; THIS MACHINE'S ARE NOT (2026-09-04). Two clones on two operating
 # systems pull this file, so `features --on` used to land on the other one — and `latex`, the
@@ -37,10 +35,11 @@ setting	permissions	open
 setting	links-base	https://lucassf.pages.dev
 setting	pr-watch	lsfcin/docs-ufrpe
 setting	github-owner	lsfcin
+setting	context-chain-scope	nearest
 toggle	context-chain	on
 toggle	interface-first-reads	on
+toggle	md-surgical-reads	on
 toggle	pdf-twin-reads	on
-toggle	interface-stubs	on
 toggle	routing-tables	on
 toggle	agent-context-brief	on
 toggle	subtree-read-tracking	on

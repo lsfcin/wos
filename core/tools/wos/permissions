@@ -1,4 +1,4 @@
-# Usage: core/tools/wos/permissions [--set <level>] [--check] — print the permission levels declared in core/permissions.txt with the one this machine answered in core/profile.txt; --set switches level and re-renders every harness config; --check exits 1 when a rendered config no longer matches the answer
+# Usage: core/run tools/wos/permissions [--set <level>] [--check] — inspect, apply (`--set`), or verify (`--check`) `core/permissions.txt` across harnesses.
 from __future__ import annotations
 
 import argparse

@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-# paper-template.py: Initialize or adapt a paper directory to workspace standards.
-#   new <name>    — create academy/papers/<name>/ from template
-#   adapt <path>  — add missing template files to an existing paper
-# Both modes are safe: existing files are never overwritten (skipped with ~).
+# paper-template.py: Initialize or adapt an `academy/papers/<name>/` directory (`new` | `adapt`).
+#
+# Modes: `new <name>` creates from template; `adapt <path>` adds missing files. Existing files are never overwritten.
 from __future__ import annotations
 import re
 import sys

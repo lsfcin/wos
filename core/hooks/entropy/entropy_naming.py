@@ -109,10 +109,15 @@ def untracked_routing_targets(files: list, root: Path) -> list:
         if ROUTING_START not in text or ROUTING_END not in text:
             continue
         block = text.split(ROUTING_START, 1)[1].split(ROUTING_END, 1)[0]
-        for link in sorted(set(LINK_RE.findall(block))):
-            if link.startswith(('http://', 'https://', 'mailto:')) or '<' in link:
-                continue
-            target = (path.parent / link.split('#', 1)[0]).resolve()
+        candidates = {link.split('#', 1)[0] for link in LINK_RE.findall(block)
+                      if not link.startswith(('http://', 'https://', 'mailto:')) and '<' not in link}
+        for line in block.splitlines():
+            if m := re.match(r'^\|\s*`([^/`][^`]*)`\s*\|', line):
+                name = m.group(1)
+                if name not in ('File', 'Subdirectory') and not name.endswith('/'):
+                    candidates.add(name)
+        for rel_target in sorted(candidates):
+            target = (path.parent / rel_target).resolve()
             if is_generated_mirror(target) or target.resolve() in tracked:
                 continue
             if not target.is_file() or owning_repo(target, root) != root.resolve():

@@ -4,13 +4,17 @@
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`test_b20261120_classify_reads_answer_as_quota.py`](test_b20261120_classify_reads_answer_as_quota.py) | [`test_b20261120_classify_reads_answer_as_quota.pyi`](test_b20261120_classify_reads_answer_as_quota.pyi) | — | T1 regression b20261120-classify-reads-answer-as-quota: a clean, long answer that talks about quota or login is an answer, not a spent quota. |
-| [`test_b20261124_worker_outlives_caller.py`](test_b20261124_worker_outlives_caller.py) | [`test_b20261124_worker_outlives_caller.pyi`](test_b20261124_worker_outlives_caller.pyi) | `fake` | T1 regression b20261124-worker-outlives-caller: a worker and everything it spawned die with its caller or at its deadline, and no worker starts when the machine has no memory to give it. |
-| [`test_b20261202_artifact_reaches_nested_repo.py`](test_b20261202_artifact_reaches_nested_repo.py) | [`test_b20261202_artifact_reaches_nested_repo.pyi`](test_b20261202_artifact_reaches_nested_repo.pyi) | `root` | T1 regression b20261202-artifact-nested-repo: an artifact whose write_paths sit in a nested repo is made, checked and brought back in that repo, and one contract never spans two repos. |
-| [`test_catalog.py`](test_catalog.py) | [`test_catalog.pyi`](test_catalog.pyi) | `unknown_models` | T0 the worker catalog: core/models.txt, core/workers.txt, core/agents/SPECS.md, core/tools/wos/levels and core/flows/craft/routing.md say one thing about which model is reached how, and a quota miss leaves the chain only for a while. |
-| [`test_delegate.py`](test_delegate.py) | [`test_delegate.pyi`](test_delegate.pyi) | — | T1 delegate/ask: a spent quota or a broken call falls to the next model, the first verdict wins, none at all stops with every reason, and a debate never gives two roles to one vendor. Models faked. |
-| [`test_delegation.py`](test_delegation.py) | [`test_delegation.pyi`](test_delegation.pyi) | — | T1 delegate contract: a contract file reads as one frontmatter and its sections, a read-only v0 refuses what it cannot keep, context is inlined under its budget and pointed at above it, and a worker's return is read, flagged and cut without losing its fixed fields. |
-| [`test_produce.py`](test_produce.py) | [`test_produce.pyi`](test_produce.pyi) | `root` | T1 delegate produce: Artifact contracts restrict writes and publish checked changes after retries or escalation. |
+| File | API | Description |
+|------|-----|-------------|
+| `test_b20261120_classify_reads_answer_as_quota.py` | — | T1 regression b20261120-classify-reads-answer-as-quota: a clean, long answer that talks about quota or login is an answer, not a spent quota. |
+| `test_b20261124_worker_outlives_caller.py` | `fake` | T1 regression b20261124-worker-outlives-caller: a worker and everything it spawned die with its caller or at its deadline, and no worker starts when the machine has no memory to give it. |
+| `test_b20261202_artifact_reaches_nested_repo.py` | `root` | T1 regression b20261202-artifact-nested-repo: an artifact whose write_paths sit in a nested repo is made, checked and brought back in that repo, and one contract never spans two repos. |
+| `test_b20261203_opencode_sandbox_escape.py` | — | T1 regression b20261203-opencode-sandbox-escape: opencode receives --dir and OPENCODE_PERMISSION denying external writes, and produce() rejects any write into the real repo outside the copy. |
+| `test_b20261203_parallel_runs_not_escape.py` | `repo` | T1 regression b20261203-parallel-runs-not-escape: a commit, or another delegate run's bring(), while a worker runs is not that worker's sandbox escape; a real write outside the copy still is, and the copy is kept. |
+| `test_catalog.py` | `unknown_models` | T0 the worker catalog: core/models.txt, core/workers.txt, core/agents/SPECS.md, core/tools/wos/levels and core/flows/craft/routing.md say one thing about which model is reached how, and a quota miss leaves the chain only for a while. |
+| `test_delegate.py` | — | T1 delegate/ask: a spent quota or a broken call falls to the next model, the first verdict wins, none at all stops with every reason, and a debate never gives two roles to one vendor. Models faked. |
+| `test_delegation.py` | — | T1 delegate contract: frontmatter parsing, read-only v0 guards, bounded context, and return cutting. |
+| `test_produce.py` | `root` | T1 delegate produce: Artifact contracts restrict writes and publish checked changes after retries or escalation. |
+| `test_rank.py` | — | T1 delegate rank: model names match Artificial Analysis items, indexes sort best first with nulls last, and the key comes from the environment or segredos.env. |
+| `test_score.py` | `log` | T1 delegate score: score failed routes and orchestrator verdicts from a temporary delegation log. |
 <!-- routing:end -->

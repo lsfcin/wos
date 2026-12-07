@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# PreToolUse: Edit|Write — a spec-locked module (its CONTEXT.md carries `> spec:` and the referenced
-# SPEC.md header is `status: locked`) requires that SPEC.md be Read this session before editing the
-# module's files. See code/ROADMAP-spec-drive.md.
+# PreToolUse: Edit|Write — block edits to a spec-locked module until its SPEC.md is Read this session.
+#
+# Reads `> spec:` in CONTEXT.md and `status: locked` in the referenced SPEC.md (code/ROADMAP-spec-drive.md).
 #
 # Gradual coverage: creating a new file in a code/ module with no spec prints a non-blocking reminder.
 # Session-dedup via the context-tracker marker.
@@ -18,7 +18,7 @@ CODE_ROOT = WORKSPACE_ROOT / 'code'
 EXEMPT_NAMES = {'CONTEXT.md', 'AGENTS.md', 'CLAUDE.md', 'README.md'}
 SKIP_PARTS = {'.git', 'node_modules', 'dist', '.codegraph', '__pycache__', '.vscode'}
 SPEC_LINE_RE = re.compile(r'^>\s*spec:\s*(\S.*?)\s*$', re.MULTILINE)
-STATUS_RE = re.compile(r'^status:\s*(\w+)', re.MULTILINE)
+STATUS_RE = re.compile(r'(?:^|\s)status:\s*(\w+)', re.MULTILINE)
 
 
 def find_spec_module(target: Path):
@@ -39,7 +39,8 @@ def find_spec_module(target: Path):
 					spec_path = (current / spec_val).resolve()
 					status = 'draft'
 					if spec_path.is_file():
-						status_match = STATUS_RE.search(spec_path.read_text(errors='ignore', encoding='utf-8'))
+						header = spec_path.read_text(errors='ignore', encoding='utf-8').split('\n## ', 1)[0]
+						status_match = STATUS_RE.search(header)
 						if status_match:
 							status = status_match.group(1).lower()
 					result = (current, spec_path, status)
@@ -49,17 +50,13 @@ def find_spec_module(target: Path):
 
 
 def block(module_dir: Path, spec_path: Path) -> int:
-	print('SPEC GATE - module is spec-locked; read its SPEC.md before editing its code.', file=sys.stderr)
-	print(f'   Module:      {module_dir}', file=sys.stderr)
-	print(f'   Read first:  {spec_path}', file=sys.stderr)
-	print('   The SPEC is the contract — its inputs/outputs/invariants govern this change.', file=sys.stderr)
+	print(f'⛔ SPEC GATE — Read {spec_path} before editing {module_dir}.', file=sys.stderr)
 	return 2
 
 
 def remind() -> None:
-	print('SPEC REMINDER - this code/ module has no SPECS.md.', file=sys.stderr)
-	print('   Author one (code/_templates/SPECS-module.md) and add `> spec: SPECS.md` to its', file=sys.stderr)
-	print('   CONTEXT.md to spec-lock it. Non-blocking — coverage grows as modules are touched.', file=sys.stderr)
+	print('ℹ️ SPEC REMINDER — no SPECS.md (copy code/_templates/SPECS-module.md + add `> spec: SPECS.md` in CONTEXT.md).',
+	      file=sys.stderr)
 
 
 def main() -> int:
@@ -89,8 +86,7 @@ def main() -> int:
 				if status == 'optout':
 					result = 0
 				elif spec_path is None or not spec_path.is_file():
-					print('SPEC GATE - CONTEXT.md declares `> spec:` but the spec file is missing.', file=sys.stderr)
-					print(f'   Expected: {spec_path}', file=sys.stderr)
+					print(f'⛔ SPEC GATE — missing spec (`> spec:`): {spec_path}', file=sys.stderr)
 					result = 2
 				elif status != 'locked' or target == spec_path:
 					result = 0

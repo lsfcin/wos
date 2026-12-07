@@ -14,6 +14,6 @@ The `spec-` prefix went with the directory: a tool named for the folder it alrea
 
 | File | Description |
 |------|-------------|
-| [`contract-check`](contract-check) | verify every spec-locked module has a complete SPEC.md contract (Inputs/Outputs/Invariants filled); optionally type-check declared edges. Exit 1 on any gap. See code/ROADMAP-spec-drive.md. |
-| [`scan`](scan) | list of module SPEC.md status (locked|draft|optout|none) Spec-driven-development coverage ceiling. A module = a dir with a CONTEXT.md under code/. See code/ROADMAP-spec-drive.md. |
+| `contract-check` | verify every spec-locked module has a complete SPEC.md contract (Inputs/Outputs/Invariants filled); optionally type-check declared edges. Exit 1 on any gap. See code/ROADMAP-spec-drive.md. |
+| `scan` | list of module SPEC.md status (locked|draft|optout|none) Spec-driven-development coverage ceiling. A module = a dir with a CONTEXT.md under code/. See code/ROADMAP-spec-drive.md. |
 <!-- routing:end -->
