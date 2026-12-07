@@ -59,6 +59,7 @@ def test_hoisted_row_points_into_the_child(tmp_path: Path) -> None:
     , newline='\n')
     (sub / "REFS.md").write_text("# refs\n", encoding="utf-8", newline='\n')
     row = build_sub_rows([sub], {})
+    assert "| `refs/` |" in row and "refs/CONTEXT.md" not in row
     assert "(refs/REFS.md)" in row
     assert "](REFS.md)" not in row
 

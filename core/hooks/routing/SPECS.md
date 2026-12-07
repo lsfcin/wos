@@ -7,7 +7,7 @@ Companion to [`CONTEXT.md`](CONTEXT.md), which routes into this directory. Moved
 ## The `CONTEXT.md` routing block
 
 `context_synchronizer.py` runs on every edit (via `post-edit.sh`, which also re-syncs the parent directory) and every commit, keeping each directory's `## Routing` block true unmaintained: it **adds** a new file, taking its description from the first source that answers — the first-line comment (code, below any shebang), a module docstring's first line (`.py`), `description:` frontmatter then the line-2 `> ` blurb (`.md`), or the ` — ` usage comment (extensionless scripts);
-**removes** entries for deleted files; renders `File | [API] | Description` (plain `` `file` `` without redundant self-links, and stripping redundant `<filename> — ` description prefixes); **folds** a leaf directory under `FOLD_FILES` into the parent block and **links** one at or above it; **warns** when a directory exceeds `WARN_FILES` direct files. Those are two numbers because they are two questions —
+**removes** entries for deleted files; renders `Subdirectory | Description` and `File | [API] | Description` (plain `` `sub/` `` and `` `file` `` without redundant links, and stripping redundant `<filename> — ` description prefixes); **folds** a leaf directory under `FOLD_FILES` into the parent block and **routes** one at or above it; **warns** when a directory exceeds `WARN_FILES` direct files. Those are two numbers because they are two questions —
 *substantial enough to route to* is not *too crowded to read* (2026-09-06, [`limits.env`](../limits.env)).
 
 **Never edit inside the `<!-- routing:start/end -->` sentinels** — the next sync overwrites it.

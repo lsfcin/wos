@@ -8,13 +8,13 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`agents/`](agents/CONTEXT.md) | Agent definitions; load as system prompt to spawn a specialist worker. |
-| [`flows/`](flows/CONTEXT.md) | Workflow protocols; each names the agents and steps to execute. |
-| [`hooks/`](hooks/CONTEXT.md) | The enforcement layer: git hooks, agent lifecycle hooks, and the Level 0 checks they run. |
-| [`norms/`](norms/CONTEXT.md) | Rules obeyed rather than enforced. One file each; `AGENTS.md`'s rule block is generated from them. |
-| [`refs/`](refs/CONTEXT.md) | Captured references for the agent library — level-1 links in [REFS.md](refs/REFS.md). |
-| [`skills/`](skills/CONTEXT.md) | Provider-agnostic workflows you can request by name in chat. |
-| [`tools/`](tools/CONTEXT.md) | CLI tools callable via bash, one directory per family; routing block auto-synced on save. |
+| `agents/` | Agent definitions; load as system prompt to spawn a specialist worker. |
+| `flows/` | Workflow protocols; each names the agents and steps to execute. |
+| `hooks/` | The enforcement layer: git hooks, agent lifecycle hooks, and the Level 0 checks they run. |
+| `norms/` | Rules obeyed rather than enforced. One file each; `AGENTS.md`'s rule block is generated from them. |
+| `refs/` | Captured references for the agent library — level-1 links in `core/refs/REFS.md`. |
+| `skills/` | Provider-agnostic workflows you can request by name in chat. |
+| `tools/` | CLI tools callable via bash, one directory per family; routing block auto-synced on save. |
 
 | File | Description |
 |------|-------------|

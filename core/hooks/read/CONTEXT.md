@@ -1,9 +1,7 @@
 # read
 > Who must read what before touching a folder — and how CONTEXT.md / LOD interfaces are delivered transparently.
 
-**Gates and transparent injection (D3):** `context-gate.py`, `bash-context-gate.py`, and `context-tracker.py` deliver `CONTEXT.md` transparently on first Read (or inline on cold Write/Bash), ranked by `read_matrix.py` when a routing table is large (`context_inject.py`). Subagents are exempt from both the chain gate and auto-injection ([`../../SPECS.md`](../../SPECS.md) § AD-13): the orchestrator supplies key routing paths and policies in their prompt, while `spec-read-gate.py` still guards spec-locked modules.
-
-[`chain.py`](chain.py) holds the one definition of a path's `CONTEXT.md` chain, workspace paths named in text, and LOD interface prerequisites; [`context_inject.py`](context_inject.py) holds D3 claim/grace state and access-ranked routing formatting.
+D3 (`context-gate.py`, `bash-context-gate.py`, `context-tracker.py`, `context_inject.py`) injects `CONTEXT.md` once per subtree, access-ranked via `read_matrix.py`. Subagents are exempt (`../../SPECS.md` § AD-13; orchestrator passes routing/policies), except `spec-read-gate.py`. Canonical path/chain logic: `chain.py`.
 
 <!-- routing:start -->
 ## Routing

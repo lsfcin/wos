@@ -102,7 +102,6 @@ toggle	vpn-cin	on
 toggle	mail	on
 toggle	notes-notion	on
 toggle	link-shortener	on
-toggle	links	on
 toggle	video-text	on
 toggle	phone	on
 toggle	delegate	on
@@ -131,15 +130,8 @@ toggle	slides	on
 toggle	calendar	on
 toggle	drive	on
 toggle	filesystem	on
-toggle	storage	on
 toggle	secrets	on
-toggle	improve	on
 toggle	interview	on
-toggle	acronyms	on
 toggle	language	on
-toggle	edit	on
-toggle	cap	on
-toggle	symmetry	on
-toggle	deletion	on
 toggle	dogfood	on
 toggle	reduce	on

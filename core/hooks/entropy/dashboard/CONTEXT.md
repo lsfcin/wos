@@ -1,14 +1,7 @@
 # dashboard
 > The entropy report: running every check over one repo, and what the findings look like.
 
-Split from [`../`](../CONTEXT.md) 2026-08-18, when an eighth check pushed that directory past the crowding signal. The boundary was already the parent's own one-line description — *the dashboard **and**
-the checks it runs* — so the split cost no new idea, only the hop.
-
-A check lives next door, not here: one that moved in would become invisible to the commit gate, which imports the checks directly. Which of the two callers blocks and which reports is [`../`](../CONTEXT.md)'s own head.
-
-One repo per run (ruled 2026-09-04, Lucas): no argument means this repo, `--repo <path>` names another. Which projects exist is [`PROJECTS.md`](../../../../PROJECTS.md).
-
-`core/tools/wos/roundup` runs it at every session close, into the `entropy:` block of that repo's `ISSUES.md`. The ceiling that keeps the counts falling is [`test_corpus_ceiling.py`](../../../tools/test/workspace/ceilings/test_corpus_ceiling.py).
+Checks stay in `../` (the commit gate imports them directly). One repo per run (default: workspace; `--repo <path>` for another; projects list: `PROJECTS.md`). `/roundup` updates the `entropy:` block of `ISSUES.md`; ceilings live in `core/tools/test/workspace/ceilings/test_corpus_ceiling.py`.
 
 <!-- routing:start -->
 ## Routing

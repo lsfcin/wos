@@ -39,6 +39,6 @@ if lines >= limits['BLOCK_LINES']:
     block(f"⛔ SIZE GATE — {file_path}: {lines} lines (limit: {limits['BLOCK_LINES']}). Extract/import; do not copy.")
 
 if chars >= limits['BLOCK_CHARS']:
-    block(f"⛔ SIZE GATE — {file_path}: {chars} characters (limit: {limits['BLOCK_CHARS']}). Cut repeats (core/norms/cap.md).")
+    block(f"⛔ SIZE GATE — {file_path}: {chars} characters (limit: {limits['BLOCK_CHARS']}). Cut content (reflowing is not cutting); TYPE-<name>.md siblings need Lucas's OK.")
 
 sys.exit(0)

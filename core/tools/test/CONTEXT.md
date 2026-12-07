@@ -6,17 +6,17 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`audio/`](audio/CONTEXT.md) | T1 unit tests for the audio tool: transcription, self-learning and desktop dictation. Whisper, IBus and systemd are faked. |
-| [`chat/`](chat/CONTEXT.md) | T1 coverage for the chat tool: what an audio line must keep, what noise must go, and what must never reach a versioned file. |
-| [`delegate/`](delegate/CONTEXT.md) | T1 unit tests for the delegate tool. Every model is faked: no network, no quota. |
-| [`files/`](files/CONTEXT.md) | T1 coverage for files and drive sync tooling. |
-| [`google/`](google/CONTEXT.md) | T1 coverage for the Google-backed tools and the auth they share: what a person addresses must be what the API receives, and a dead token must hand back a runnable fix. No network. |
-| [`law/`](law/CONTEXT.md) | Level 0: what a file is, what a name may be, and how big a session may get. |
-| [`pdf/`](pdf/CONTEXT.md) | T1 unit tests for the PDF twin. The PDFs are built in bytes and the engine is faked: no GPU, no network, no model. |
-| [`phone/`](phone/CONTEXT.md) | T1 unit tests for the phone tool. adb is faked and the screencaps are built in bytes: no phone, no SDK. |
-| [`video/`](video/CONTEXT.md) | T1 unit tests for the video tool. Fixtures live here; network-marked cases are excluded from verify-fast. |
-| [`workspace/`](workspace/CONTEXT.md) | Level 0 workspace-wide invariants: pointers resolve, .gitignore self-heals, imports do not shadow. |
-| [`wos/`](wos/CONTEXT.md) | What the workspace declares about itself, and what the session-close ritual really does. |
+| `audio/` | T1 unit tests for the audio tool: transcription, self-learning and desktop dictation. Whisper, IBus and systemd are faked. |
+| `chat/` | T1 coverage for the chat tool: what an audio line must keep, what noise must go, and what must never reach a versioned file. |
+| `delegate/` | T1 unit tests for the delegate tool. Every model is faked: no network, no quota. |
+| `files/` | T1 coverage for files and drive sync tooling. |
+| `google/` | T1 coverage for the Google-backed tools and the auth they share: what a person addresses must be what the API receives, and a dead token must hand back a runnable fix. No network. |
+| `law/` | Level 0: what a file is, what a name may be, and how big a session may get. |
+| `pdf/` | T1 unit tests for the PDF twin. The PDFs are built in bytes and the engine is faked: no GPU, no network, no model. |
+| `phone/` | T1 unit tests for the phone tool. adb is faked and the screencaps are built in bytes: no phone, no SDK. |
+| `video/` | T1 unit tests for the video tool. Fixtures live here; network-marked cases are excluded from verify-fast. |
+| `workspace/` | Level 0 workspace-wide invariants: pointers resolve, .gitignore self-heals, imports do not shadow. |
+| `wos/` | What the workspace declares about itself, and what the session-close ritual really does. |
 
 | File | API | Description |
 |------|-----|-------------|

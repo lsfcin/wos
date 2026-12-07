@@ -1,31 +1,29 @@
 # hooks
 > The enforcement layer: git hooks, agent lifecycle hooks, and the Level 0 checks they run.
 
-Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims. **Law lives in root `*_law.py` modules + data files, never restated in checkers** ([`SPECS.md`](SPECS.md)).
-
-`gates/`, `generators/`, `postedit/` are `source`d shell fragments; `entropy/` reports to [`ISSUES.md`](../../ISSUES.md); other subdirs hold standalone scripts (`dispatch.py` = Pre/PostToolUse). Triggers: [`trigger/`](trigger/CONTEXT.md) · Why `code/` gates exist: [`code/ROADMAP-verify.md`](../../code/ROADMAP-verify.md) · Toolchain: [`SETUP.md`](../../SETUP.md).
+Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims (`dispatch.py` = Pre/PostToolUse). **Law lives in root `*_law.py` + data files, never restated in checkers** (`SPECS.md`). Triggers: `trigger/` · `code/` verify rationale: `code/ROADMAP-verify.md` · Toolchain: `SETUP.md`.
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`antigravity/`](antigravity/CONTEXT.md) | Provider shim: translates Antigravity lifecycle events to canonical WOS gates. |
-| [`brain/`](brain/CONTEXT.md) | brain/ attention stats and the GOALS.md dashboard. |
-| [`checks/`](checks/CONTEXT.md) | Standalone blocking checks the commit and edit hooks run. |
-| [`codex/`](codex/CONTEXT.md) | Translate Codex lifecycle events and patches into the canonical workspace hook protocol. |
-| [`commit/`](commit/CONTEXT.md) | The git pre-commit and post-commit pipeline: what runs on every commit, in what order, and the one place a commit is refused. |
-| [`compact/`](compact/CONTEXT.md) | Shrink tool output before it reaches the context — the input-side twin of caveman. |
-| [`copilot/`](copilot/CONTEXT.md) | Provider shim: translates Copilot hook payloads onto the canonical gates. |
-| [`entropy/`](entropy/CONTEXT.md) | The Level 0 checks that count what the tree has drifted into. One question each. |
-| [`facade/`](facade/CONTEXT.md) | The facade discipline: read the facade before editing, never import around it. |
-| [`git/`](git/CONTEXT.md) | Gates and self-heals about git state itself: branch shape, gitlinks, .gitignore. |
-| [`postedit/`](postedit/CONTEXT.md) | Sourced post-edit stages: regenerate interfaces, remind, sync, lint. |
-| [`read/`](read/CONTEXT.md) | Who must read what before touching a folder — and how CONTEXT.md / LOD interfaces are delivered transparently. |
-| [`routing/`](routing/CONTEXT.md) | The CONTEXT.md routing-table generator, and the delimited-block writer every generator shares. |
-| [`session/`](session/CONTEXT.md) | Session lifecycle: start, prune, precompact wipe, and the SessionStart reminders. |
-| [`stubgen/`](stubgen/CONTEXT.md) | Paper templates, LaTeX label/bib checks, and the LOD interface spec. |
-| [`trigger/`](trigger/CONTEXT.md) | When a feature fires, read from the registrations rather than from where its file sits. |
+| `antigravity/` | Provider shim: translates Antigravity lifecycle events to canonical WOS gates. |
+| `brain/` | brain/ attention stats and the GOALS.md dashboard. |
+| `checks/` | Standalone blocking checks the commit and edit hooks run. |
+| `codex/` | Translate Codex lifecycle events and patches into the canonical workspace hook protocol. |
+| `commit/` | The git pre-commit and post-commit pipeline: what runs on every commit, in what order, and the one place a commit is refused. |
+| `compact/` | Shrink tool output before it reaches the context — the input-side twin of caveman. |
+| `copilot/` | Provider shim: translates Copilot hook payloads onto the canonical gates. |
+| `entropy/` | The Level 0 checks that count what the tree has drifted into. One question each. |
+| `facade/` | The facade discipline: read the facade before editing, never import around it. |
+| `git/` | Gates and self-heals about git state itself: branch shape, gitlinks, .gitignore. |
+| `postedit/` | Sourced post-edit stages: regenerate interfaces, remind, sync, lint. |
+| `read/` | Who must read what before touching a folder — and how CONTEXT.md / LOD interfaces are delivered transparently. |
+| `routing/` | The CONTEXT.md routing-table generator, and the delimited-block writer every generator shares. |
+| `session/` | Session lifecycle: start, prune, precompact wipe, and the SessionStart reminders. |
+| `stubgen/` | Paper templates, LaTeX label/bib checks, and the LOD interface spec. |
+| `trigger/` | When a feature fires, read from the registrations rather than from where its file sits. |
 
 | File | API | Description |
 |------|-----|-------------|

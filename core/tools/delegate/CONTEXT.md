@@ -1,7 +1,7 @@
 # delegate
 > Hand a task to another vendor's model through one contract: `return: answer` reads, `return: artifact` writes in an isolated copy held to checks. Leaf: `ask`; routes from `core/workers.txt`.
 
-A task: `core/run tools/delegate/ask <contract.md>` — a YAML frontmatter (`goal, work, role, read_paths, write_paths, checks, attempt, return`), then `## Context`. An answer: the cut answer prints, the whole one lands in `outputs/delegate/` or `--out`. An artifact: the worker edits a copy (`sandbox.py`) of the one repo, nested or not, that holds every `write_path`, with paths and `checks` relative to it; the wrapper runs `checks` there, and only `write_paths` come back; the report — paths, hashes, checks, route — is all the orchestrator reads (`produce.py`); a failed run keeps its last copy that changed files, named on the report's `kept:` line, for the orchestrator to read and delete; and each run's size lands in `core/state/delegations.tsv`. An outside verdict: `core/run tools/delegate/ask --out outputs/<topic>-panel.md prompt.md`. The calls and their traps: [`../../agents/SPECS.md`](../../agents/SPECS.md).
+`core/run tools/delegate/ask <contract.md>` (YAML frontmatter: `goal, work, role, read_paths, write_paths, checks, attempt, return` + `## Context`). Free routes first; `--score` shows history; `--rate -1` logs failures. Panel: `ask --out outputs/<topic>-panel.md prompt.md`. Artifact mode runs `checks` in an isolated copy (`sandbox.py`), brings back only `write_paths`, and returns a report (`produce.py`; failed runs name `kept:` copy to inspect/delete). Log: `core/state/delegations.tsv`. Traps: `core/agents/SPECS.md`.
 
 <!-- routing:start -->
 ## Routing

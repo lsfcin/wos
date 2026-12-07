@@ -2,7 +2,7 @@
 > Verification contract + patterns for all code projects: levels T0-T3, script names, dump-oracle rules. Reference
 > implementation: code/isoroll-module/test/.
 
-Verification contract + patterns for all code projects. Architecture and rules: [`SPECS.md`](SPECS.md).
+Verification contract + patterns for all code projects. Architecture and rules: `SPECS.md`.
 
 <!-- routing:start -->
 ## Routing
