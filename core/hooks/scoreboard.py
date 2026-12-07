@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-# What each feature ACTUALLY did, counted at the moment it ran: how often it fired, and how often it
-# blocked something real. The fourth question beside what a file IS, what a name MAY BE and which
-# features are LIVE — those three read declarations, this one reads behaviour.
+# Runtime event tally (`fired` / `blocked` / `found`) per feature, read by `tools/wos/features --scoreboard`.
 #
 # WHY THIS EXISTS. 82 features are declared and every one of them is paid for on faith
 # (/ROADMAP.md § Measurement): no hook has ever been measured, so no hook can be cut on evidence and

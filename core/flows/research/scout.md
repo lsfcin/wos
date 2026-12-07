@@ -1,5 +1,5 @@
 ---
-description: Scout a topic across web + repos + academia in refined rounds, then convert the findings into an action plan carrying a model level and an impact flag per step, written into the target project's ROADMAP. For "research X, then tell me what we should do about it in our own system".
+description: Scout a topic across web, repos, and academia in refined rounds, then write a level- and impact-tagged action plan into the target project's ROADMAP.
 args: <topic> [target ROADMAP path]
 type: domain
 confirm: plan

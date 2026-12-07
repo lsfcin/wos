@@ -48,6 +48,8 @@ def load_config(default_path: pathlib.Path | None = None,
         "repeat_shortcuts": _accels(merged.get("repeat_shortcuts"), "<Alt><Shift>v"),
         "idle_seconds": max(10, int(merged.get("idle_seconds", 300))),
         "max_record_seconds": max(10, int(merged.get("max_record_seconds", 300))),
+        "chunk_chars": max(0, int(merged.get("chunk_chars", 24))),
+        "chunk_delay_ms": max(0, int(merged.get("chunk_delay_ms", 18))),
         "polish": bool(merged.get("polish", False)),
         "no_ibus": bool(merged.get("no_ibus", False)),
     }

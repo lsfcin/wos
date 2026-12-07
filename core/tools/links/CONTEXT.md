@@ -22,11 +22,11 @@ The short name grammar, the private-folder refusal, why Cloudflare rather than G
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`SPECS.md`](SPECS.md) | — | — | Why the redirect is Cloudflare's and not GitHub's, why a private folder gets no short name, and what makes a map that grows forever stay cheap. |
-| [`cfpages`](cfpages) | — | — | named short links: add, find, rm, build, check; publish a course page |
-| [`links.txt`](links.txt) | — | — | Every short link this workspace hands out: the short name someone is told out loud, and where it really goes. Read by core/tools/links/links_core.py; published as _redirects by `cfpages build`. |
-| [`links_core.py`](links_core.py) | [`links_core.pyi`](links_core.pyi) | `base`, `Refused`, `load`, `preamble`, `save` | links_core.py — the short name map read+write boundary, and the redirect file it emits, for links/cfpages |
-| [`pages.py`](pages.py) | [`pages.pyi`](pages.pyi) | `Refused`, `resolve_page`, `mirror_of`, `redraw`, `mirror` | pages.py — a course page and its artefacts mirrored into the publish repo and pushed, in one call, for links/cfpages |
+| File | API | Description |
+|------|-----|-------------|
+| `SPECS.md` | — | Why the redirect is Cloudflare's and not GitHub's, why a private folder gets no short name, and what makes a map that grows forever stay cheap. |
+| `cfpages` | — | named short links: add, find, rm, build, check; publish a course page |
+| `links.txt` | — | Every short link this workspace hands out: the short name someone is told out loud, and where it really goes. Read by core/tools/links/links_core.py; published as _redirects by `cfpages build`. |
+| `links_core.py` | `base`, `Refused`, `load`, `preamble`, `save` | the short name map read+write boundary, and the redirect file it emits, for links/cfpages |
+| `pages.py` | `Refused`, `resolve_page`, `mirror_of`, `redraw`, `mirror` | a course page and its artefacts mirrored into the publish repo and pushed, in one call, for links/cfpages |
 <!-- routing:end -->

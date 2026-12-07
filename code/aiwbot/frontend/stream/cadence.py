@@ -1,4 +1,5 @@
 # cadence.py — when a streamed answer is allowed to move: repaint rate, typing, bubble spacing.
+#
 # Split out of painter.py when the inter-bubble pause arrived (2026-07-28) and the file hit its
 # size gate: painting owns BUBBLES, this owns TIME. Pure state machine, no I/O and no Telegram —
 # so every rule below is asserted against a fake clock rather than waited for.

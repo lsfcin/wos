@@ -11,8 +11,8 @@ That second file exists because of a real defect rather than a hypothetical. The
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | Description |
-|------|-----------|-------------|
-| [`test_diagram.py`](test_diagram.py) | [`test_diagram.pyi`](test_diagram.pyi) | T1 the workspace picture: the generator behind ARCHITECTURE.html. Zero-token, no network, no browser. |
-| [`test_diagram_health.py`](test_diagram_health.py) | [`test_diagram_health.pyi`](test_diagram_health.pyi) | T1 the workspace's health reading: the findings behind the summary layer, and the grid that draws them. Zero-token, no network, no browser. |
+| File | Description |
+|------|-------------|
+| `test_diagram.py` | T1 the workspace picture: the generator behind ARCHITECTURE.html. Zero-token, no network, no browser. |
+| `test_diagram_health.py` | T1 the workspace's health reading: the findings behind the summary layer, and the grid that draws them. Zero-token, no network, no browser. |
 <!-- routing:end -->

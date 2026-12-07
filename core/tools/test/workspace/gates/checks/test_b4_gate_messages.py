@@ -20,6 +20,7 @@ import pytest
 from conftest import WORKSPACE_ROOT
 from file_law import load_limits
 from platform_law import interpreter, rel
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
 
 # Any file under a subtree carrying a CONTEXT.md chain; its content is irrelevant.
 DEEP_FILE = WORKSPACE_ROOT / "core/hooks/brain/brain_attention.py"
@@ -114,13 +115,15 @@ def _blocking_case(gate: str, tmp_path: Path):
 
 
 @pytest.mark.parametrize("gate", BLOCKING_GATES)
-def test_every_blocking_gate_writes_its_reason_to_stderr(gate: str, tmp_path: Path) -> None:
+def test_every_blocking_gate_writes_its_reason_to_stderr(gate: str, tmp_path: Path, request) -> None:
     """Trip the gate for real, then read the channel its reason arrived on.
 
     This replaced `"stderr" in body` on 2026-08-24. That grep proved nothing: a gate can
     name the word in a comment and still print to stdout, which is the defect it was
     written to catch. The stdout assert below is the half a source read cannot make.
     """
+    if Path(gate).name in ('context-gate.py', 'bash-context-gate.py'):
+        request.getfixturevalue('full_context_chain')
     with _blocking_case(gate, tmp_path) as (payload, marker):
         done = _run_gate(gate, payload)
     assert done.returncode == 2, (

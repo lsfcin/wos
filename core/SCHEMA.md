@@ -1,7 +1,5 @@
 # Core Library Schema
-> The law about `.md` documents: which types exist, where a file belongs, how one that outgrew the cap
-> is cut, and which words are canonical. The **tables here are load-bearing** —
-> [`schema_law.py`](hooks/schema_law.py) parses them and no checker restates them. Drift is a bug.
+> Law for `.md` types, placement, cutting, and canonical terms; parsed by [`schema_law.py`](hooks/schema_law.py) (drift is a bug).
 > answers: what type a file is, where it lives, how it splits, what a word means
 > enforced-by: core/hooks/checks/type-gate.py, core/hooks/entropy/entropy_naming.py,
 > core/hooks/entropy/entropy_list.py, core/tools/wos/skills/validate.py
@@ -47,7 +45,7 @@ A **cross-project rollout** is **not a new type** (ruled 2026-08-14, Lucas): it 
 ## Placement: level × read-frequency
 
 The first test is **is it still true?** — against code, tests and `git log`, never memory; an untrue ESSENTIAL is the most expensive object here. Then level, per *section*: **ESSENTIAL** = work comes out wrong · **IMPORTANT** = work comes out slower · **DESIRABLE** = nothing changes, git holds it.
-Read-frequency is a property of the enforcement layer, not a guess: **HOT** = `CONTEXT.md` (the only enforced-read type), `AGENTS.md` (system prompt), `GOALS.md` and `ROADMAP.md` (induced-hot by the root `README.md`); **COLD** = everything else; **MACHINE-READ** = `SCHEMA.md`.
+Read-frequency is **measured**, not guessed (`core/run tools/wos/session/reads`): **HOT** = top-served files on the reads ranking (`AGENTS.md`, the `CONTEXT.md` chain, `ROADMAP.md`, `ISSUES.md`, `GOALS.md`, plus whatever the instrument surfaces); **COLD** = everything else; **MACHINE-READ** = `SCHEMA.md`.
 Where the axes meet: hot+essential **KEEP** · cold+essential **PROMOTE**, it is arriving too late to prevent the error · hot+important **REDIRECT** behind one pointer line · cold+important **KEEP** · desirable **CUT**. **A provider's own directory is not a placement, it is an escape** — no type owns it, no check reads it, and it dies with the harness; symlink it in and it is an instance again.
 
 **The REDIRECT recipe, in order**, and the order is what pays: (1) delete what a hook already enforces — except a number that changes how you write *before* the hook can speak, so the size caps stay;
@@ -186,5 +184,5 @@ per provider. **A shape, not a token:**
 
 | Part | Description | Answers | Enforced by |
 |------|-------------|---------|-------------|
-| [`SCHEMA-layers.md`](SCHEMA-layers.md) | The frontmatter every skill, agent, norm and flow declares, and how they compose. The document law — types, placement, cutting, vocabulary — is the index, [`SCHEMA.md`](SCHEMA.md); this part is the prompt-loaded half, because a `.md` a session reads and a frontmatter block a runtime parses are two different contracts. | what fields each layer requires, which layer may point at which | core/tools/wos/skills/validate.py |
+| [`SCHEMA-layers.md`](SCHEMA-layers.md) | Frontmatter and composition rules for skills, agents, norms, and flows (the runtime-parsed half of [`SCHEMA.md`](SCHEMA.md)). | what fields each layer requires, which layer may point at which | core/tools/wos/skills/validate.py |
 <!-- routing:end -->

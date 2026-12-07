@@ -1,5 +1,4 @@
-# Which trees may cross into the public repo at all, and where it is checked out. Read by
-# core/tools/wos/publish/crossing.py; the per-feature half of the answer lives in core/features.txt.
+# Eligible public-repo roots and target checkout path (`core/tools/wos/publish/crossing.py`).
 #
 # THIS FILE IS THE FLOOR, NOT THE ALLOWLIST. A path crossing clears three separate bars and this is
 # only the first: it must sit under a root here, it must be tracked by git, and some feature must

@@ -9,9 +9,9 @@ Split from [`../`](../CONTEXT.md) 2026-08-25, when the parent passed the hard fi
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`test_b9_dry_run.py`](test_b9_dry_run.py) | [`test_b9_dry_run.pyi`](test_b9_dry_run.pyi) | — | B9 regression — a verification run is not a write. |
-| [`test_entropy_trend.py`](test_entropy_trend.py) | [`test_entropy_trend.pyi`](test_entropy_trend.pyi) | — | T0 the entropy trend (core/hooks/entropy/dashboard/entropy_trend.py): a bare count let every session write "flat" while the real number climbed, so the header carries a baseline instead. Zero-token, runs in verify-fast. The window is the thing to get right: a baseline from outside it is invented. |
-| [`test_report_shape.py`](test_report_shape.py) | [`test_report_shape.pyi`](test_report_shape.pyi) | `report` | T0 what the report shows, and what it stays quiet about: a clean check is a table row, never a section. |
+| File | API | Description |
+|------|-----|-------------|
+| `test_b9_dry_run.py` | — | B9 regression — a verification run is not a write. |
+| `test_entropy_trend.py` | — | T0 entropy trend (entropy_trend.py): header baseline over a rolling window instead of bare counts. |
+| `test_report_shape.py` | `report` | T0 what the report shows, and what it stays quiet about: a clean check is a table row, never a section. |
 <!-- routing:end -->

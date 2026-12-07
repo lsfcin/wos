@@ -10,8 +10,8 @@ The shim exists because rtk reads the first line of a Bash payload and nothing e
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`SPECS.md`](SPECS.md) | — | — | What the rtk shim may rewrite, what it must leave alone, and the two harness facts it rests on. |
-| [`bash-compact-rewrite.py`](bash-compact-rewrite.py) | [`bash-compact-rewrite.pyi`](bash-compact-rewrite.pyi) | `ask_rtk`, `rewritten_command`, `rtk_rewrite`, `delegate`, `record` | PreToolUse: Bash — send every line of a multi-line command through rtk, not just the first. rtk parses line 1 only, so `cd x\ngit status` reaches the context uncompacted; measured at 23.4% of Bash calls (first line is `cd`) plus 1,249 rewritable commands stranded on lines 2+. Delegates verbatim to `rtk hook claude` for every shape it cannot split safely. |
+| File | API | Description |
+|------|-----|-------------|
+| `SPECS.md` | — | What the rtk shim may rewrite, what it must leave alone, and the two harness facts it rests on. |
+| `bash-compact-rewrite.py` | `has_git_commit`, `ask_rtk`, `rewritten_command`, `rtk_rewrite`, `delegate` | PreToolUse: Bash — send every line of a multi-line command through rtk, not just the first. |
 <!-- routing:end -->

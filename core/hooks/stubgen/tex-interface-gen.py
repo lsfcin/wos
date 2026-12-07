@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# tex-interface-gen.py: Generate .texif interfaces, labels.md, and bib/review checks.
+# tex-interface-gen.py: Regenerate labels.md and run bib/review checks (LaTeX LOD is on-demand).
 #
 # Usage:
-#   tex-interface-gen.py <file.tex>             — generate <stem>.texif + regenerate labels.md
+#   tex-interface-gen.py <file.tex>             — regenerate labels.md + check relationships
 #   tex-interface-gen.py --bib-check <file.bib> — warn about missing refs/*.yaml files
 
 from __future__ import annotations
@@ -13,59 +13,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from platform_law import rel as _rel  # noqa: E402
 from tex_interface_parser import parse_tex, find_paper_root  # noqa: E402
-
-
-def write_interface(tex_path: Path, data: dict, paper_root: Path | None) -> Path:
-    out_path = tex_path.with_suffix('.texif')
-    ts = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    rel = _rel(tex_path, paper_root) if paper_root else tex_path.name
-    lines = [
-        f'<!-- INTERFACE: {rel} | LOC: {data["loc"]} | ~{data["words"]} words | {ts} -->',
-        '<!-- Auto-generated — do not edit. Regenerated on every save of the source. -->',
-    ]
-    events = sorted(
-        [(s['line'], 'struct', s) for s in data['struct_points']] +
-        [(c['line'], c['kind'], c['data']) for c in data['content_items']],
-        key=lambda x: x[0],
-    )
-    openings = data['openings']
-
-    def render(lnum: int, kind: str, d: dict) -> list[str]:
-        if kind == 'equation':
-            lbl = f'`{d["label"]}`' if d['label'] else '*(unlabelled)*'
-            return [f'`equation` [line {lnum}] {lbl}', '```latex', d['content'].strip(), '```']
-        if kind in ('figure', 'table'):
-            lbl = f'`{d["label"]}`' if d['label'] else '*(unlabelled)*'
-            cap = f'"{d["caption"]}"' if d['caption'] else '*(no caption)*'
-            return [f'`{kind}` [line {lnum}] {lbl} — {cap}']
-        if kind == 'listing':
-            lbl = f'`{d["label"]}`' if d['label'] else '*(unlabelled)*'
-            cap = f'"{d["caption"]}"' if d['caption'] else '*(no caption)*'
-            lang = d['lang'] or 'text'
-            out = [f'`listing` [line {lnum}] {lbl} · {lang} · {d["loc"]} lines — {cap}']
-            if d['preview']:
-                out += [f'```{lang}'] + d['preview'] + ['```']
-            return out
-        return []
-
-    for lnum, kind, d in events:
-        if kind == 'struct':
-            lines += ['', '#' * d['level'] + ' ' + d['title']]
-            if snippet := openings.get((d['level'], d['title'])):
-                lines.append(f'*"{snippet}"*')
-        else:
-            lines.extend(render(lnum, kind, d))
-
-    if data['inputs']:
-        lines += ['\n---', '\n## Inputs'] + [f'- `{i["path"]}` [line {i["line"]}]' for i in data['inputs']]
-    if data['citations']:
-        cites = ' · '.join(f'`{k}`' for k in sorted(data['citations']))
-        lines += ['\n---', f'\n## Citations\n\n{cites}']
-    if data['todos']:
-        lines += ['\n---', '\n## TODOs'] + [f'- [line {t["line"]}] {t["text"]}' for t in data['todos']]
-
-    out_path.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
-    return out_path
 
 
 def check_relationships(data: dict, paper_root: Path) -> None:
@@ -155,8 +102,6 @@ def main() -> int:
     root = find_paper_root(tex_path)
     try:
         data = parse_tex(tex_path)
-        out = write_interface(tex_path, data, root)
-        print(f'✓ .texif: {out}')
     except Exception as e:
         print(f'⚠ tex-interface-gen: {tex_path}: {e}', file=sys.stderr)
         return 1

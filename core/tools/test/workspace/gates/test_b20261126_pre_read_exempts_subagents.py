@@ -2,6 +2,7 @@
 import json
 import subprocess
 import uuid
+from pathlib import Path
 
 from conftest import WORKSPACE_ROOT
 
@@ -19,15 +20,20 @@ def _read(path, session: str, **extra) -> subprocess.CompletedProcess:
                           encoding='utf-8', errors='replace')
 
 
-def test_subagent_read_on_unread_current_stub_is_exempt_while_main_session_blocks(tmp_path):
+def test_subagent_read_on_unread_source_is_exempt_while_main_session_rewrites(tmp_path, monkeypatch):
     source = tmp_path / 'stubbed.py'
     source.write_text('def f(x):\n    return x\n', encoding='utf-8', newline='\n')
-    (tmp_path / 'stubbed.pyi').write_text('def f(x): ...\n', encoding='utf-8', newline='\n')
 
     sub = _read(source, _session('subagent-read'), agent_id='subagent-1')
     assert sub.returncode == 0, f'subagent read must be exempt (AD-13):\n{sub.stderr!r}'
-    assert sub.stderr == '', f'subagent read must emit no stderr:\n{sub.stderr!r}'
+    assert sub.stdout == '' and sub.stderr == '', f'subagent read must emit no output:\n{sub.stdout!r}'
 
     main = _read(source, _session('main-read'))
-    assert main.returncode == 2, 'main-session read on unread current stub must still block'
-    assert 'READ INTERFACE FIRST' in main.stderr
+    assert main.returncode == 0
+    rewritten = Path(json.loads(main.stdout)['hookSpecificOutput']['updatedInput']['file_path'])
+    assert rewritten.parent.name == 'wos-lod' and 'def f(x): ...' in rewritten.read_text(encoding='utf-8')
+
+    monkeypatch.setenv('WOS_NO_READ_REWRITE', '1')
+    blocked = _read(source, _session('main-read-fallback'))
+    assert blocked.returncode == 2
+    assert 'READ INTERFACE FIRST' in blocked.stderr

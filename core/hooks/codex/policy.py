@@ -94,13 +94,14 @@ def succeeded(raw: dict) -> bool:
     return bool(expected) and response == ''.join(expected)
 
 
-def invoke(raw: dict, rel: str, messages: list[str]) -> int:
+def invoke(raw: dict, rel: str, messages: list[str],
+           updated_input: dict | None = None) -> int:
     os.environ['CLAUDE_TOOL_INPUT'] = json.dumps(raw)
     os.environ['CLAUDE_TOOL_NAME'] = str(raw.get('tool_name', ''))
     code, out, err = dispatch.run_gate(rel)
     sys.stderr.write(err)
     if code == 0:
-        dispatch.collect(out, messages)
+        dispatch.collect(out, messages, updated_input)
     return code
 
 
@@ -164,25 +165,36 @@ def main() -> int:
     if not post and tool in ('Agent', 'spawn_agent'):
         briefing = translated(raw, 'Agent', {**data, 'prompt': data.get('prompt') or data.get('message', '')})
         failed |= invoke(briefing, 'read/agent-context.py', messages) != 0
-    for name, item in items:
-        payload = translated(raw, name, item)
-        code = invoke(payload, 'dispatch.py', messages)
-        if code == 2:
-            return 2
-        failed |= code != 0
-        if post and hook_input.capability(name, item) == 'write' and Path(item.get('file_path', '')).is_file():
-            done = subprocess.run(['bash', str(HERE.parent / 'post-edit.sh')],
-                                  input=json.dumps(payload), capture_output=True, text=True, encoding='utf-8')
-            sys.stderr.write(done.stderr)
-            # Generator progress is for Lucas; only explicit agent guidance enters context.
-            try:
-                json.loads(done.stdout)
-            except ValueError:
-                if done.stdout.strip():
-                    notices.append(done.stdout.strip())
-            else:
-                dispatch.collect(done.stdout, messages)
-            failed |= done.returncode != 0
+    updated_input: dict = {}
+    prev_no_rw = os.environ.get('WOS_NO_READ_REWRITE')
+    if not post and command and not command.lstrip().startswith('*** Begin Patch'):
+        os.environ['WOS_NO_READ_REWRITE'] = '1'
+    try:
+        for name, item in items:
+            payload = translated(raw, name, item)
+            code = invoke(payload, 'dispatch.py', messages,
+                          None if (post or command) else updated_input)
+            if code == 2:
+                return 2
+            failed |= code != 0
+            if post and hook_input.capability(name, item) == 'write' and Path(item.get('file_path', '')).is_file():
+                done = subprocess.run(['bash', str(HERE.parent / 'post-edit.sh')],
+                                      input=json.dumps(payload), capture_output=True, text=True, encoding='utf-8')
+                sys.stderr.write(done.stderr)
+                # Generator progress is for Lucas; only explicit agent guidance enters context.
+                try:
+                    json.loads(done.stdout)
+                except ValueError:
+                    if done.stdout.strip():
+                        notices.append(done.stdout.strip())
+                else:
+                    dispatch.collect(done.stdout, messages)
+                failed |= done.returncode != 0
+    finally:
+        if prev_no_rw is None:
+            os.environ.pop('WOS_NO_READ_REWRITE', None)
+        else:
+            os.environ['WOS_NO_READ_REWRITE'] = prev_no_rw
     if not post and command and not command.lstrip().startswith('*** Begin Patch'):
         payload = translated(raw, 'Bash', {**data, 'command': command})
         os.environ['CLAUDE_TOOL_INPUT'] = json.dumps(payload)
@@ -198,9 +210,13 @@ def main() -> int:
                 print(json.dumps({'hookSpecificOutput': result}))
                 return int(failed or code != 0)
     result = {}
-    if messages:
-        result['hookSpecificOutput'] = {'hookEventName': event,
-                                        'additionalContext': '\n'.join(dict.fromkeys(messages))}
+    if messages or updated_input:
+        hso: dict = {'hookEventName': event}
+        if messages:
+            hso['additionalContext'] = '\n'.join(dict.fromkeys(messages))
+        if updated_input:
+            hso['updatedInput'] = {**data, **updated_input}
+        result['hookSpecificOutput'] = hso
     if notices:
         result['systemMessage'] = '\n'.join(dict.fromkeys(notices))
     if result:

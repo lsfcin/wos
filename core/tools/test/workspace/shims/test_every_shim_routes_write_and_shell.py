@@ -1,6 +1,6 @@
-# Every harness shim hands BOTH a write and a shell command to core/hooks/dispatch.py — the one
-# place the branch lock is enforced (core/hooks/git/SPECS.md). b20261110 was a shim that forwarded
-# paths only; a lock is only as strong as the harness that skips it.
+# Every harness shim hands BOTH write and shell calls to dispatch.py (branch lock enforcement).
+#
+# b20261110 was a shim that forwarded paths only; a lock is only as strong as the harness that skips it.
 #
 # Each case runs the real shim against a gate table holding one gate that refuses everything:
 # a shim that routes the call is blocked, one that drops it lets it through.

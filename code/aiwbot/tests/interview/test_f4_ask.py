@@ -1,6 +1,7 @@
-# test_f4_ask.py — F4 Stage 4: the broker. One asyncio.Future per question, the chat UX that
-# resolves it (tap or reply), and the rule Lucas set — a wait always ends in TEXT the agent can
-# act on, never in an MCP error, because an error aborts the turn and loses its work.
+# test_f4_ask.py — F4 Stage 4: the broker (one asyncio.Future per question, tap/reply UX, text return).
+#
+# Lucas's rule: a wait always ends in TEXT the agent can act on, never in an MCP error, because an
+# error aborts the turn and loses its work.
 import asyncio
 from frontend.interview import ask, askserver
 from ..chatkit import Origin

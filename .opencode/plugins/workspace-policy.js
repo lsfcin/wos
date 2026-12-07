@@ -74,7 +74,31 @@ export const WorkspacePolicy = async ({ client }) => {
       for (const p of payloads) {
         const r = run(`${HOOKS}/dispatch.py`, p, canonical, { stdin: true })
         if (r.status === 2) throw new Error(blockMsg(r, "blocked by a workspace gate"))
-        if (r.stdout && r.stdout.trim()) await warn(client, r.stdout)
+        if (r.stdout && r.stdout.trim()) {
+          if (input.tool === "read") {
+            try {
+              const fp = JSON.parse(r.stdout)?.hookSpecificOutput?.updatedInput?.file_path
+              if (typeof fp === "string" && fp && fp !== p.file_path) {
+                const pk = ["filePath", "file_path", "path", "file", "filepath", "targetPath", "target_path"]
+                  .find(k => typeof args[k] === "string") || "filePath"
+                args[pk] = fp
+              }
+            } catch {}
+          }
+          await warn(client, r.stdout)
+        }
+      }
+      if (input.tool === "bash" && payloads.length === 1) {
+        const c = run(`${HOOKS}/compact/bash-compact-rewrite.py`, payloads[0], "Bash", { stdin: true })
+        if (c.status === 0 && c.stdout && c.stdout.trim()) {
+          try {
+            const rewritten = JSON.parse(c.stdout)?.hookSpecificOutput?.updatedInput?.command
+            if (typeof rewritten === "string" && rewritten && rewritten !== payloads[0].command) {
+              if (typeof args.command === "string") args.command = rewritten
+              else if (typeof args.cmd === "string") args.cmd = rewritten
+            }
+          } catch {}
+        }
       }
     },
 

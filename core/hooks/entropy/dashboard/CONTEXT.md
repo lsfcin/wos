@@ -13,9 +13,9 @@ One repo per run (ruled 2026-09-04, Lucas): no argument means this repo, `--repo
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`entropy-dashboard.py`](entropy-dashboard.py) | [`entropy-dashboard.pyi`](entropy-dashboard.pyi) | `collect`, `main` | The entropy dashboard. Runs every Level 0 check over ONE repo — this one, or the `--repo` named — and writes one generated report, so agents and Lucas read a pre-computed file instead of re-scanning the tree. Zero-token, no LLM. |
-| [`entropy_report.py`](entropy_report.py) | [`entropy_report.pyi`](entropy_report.pyi) | `render` | The entropy report: what the dashboard's findings look like on the page. |
-| [`entropy_trend.py`](entropy_trend.py) | [`entropy_trend.pyi`](entropy_trend.pyi) | `record`, `baseline`, `format_trend` | The dashboard's own history: one `date<TAB>count` line per run, in this machine's state. |
+| File | API | Description |
+|------|-----|-------------|
+| `entropy-dashboard.py` | `collect`, `main` | The entropy dashboard. Runs every Level 0 check over ONE repo — this one, or the `--repo` named — and writes one generated report, so agents and Lucas read a pre-computed file instead of re-scanning the tree. Zero-token, no LLM. |
+| `entropy_report.py` | `render` | The entropy report: what the dashboard's findings look like on the page. |
+| `entropy_trend.py` | `record`, `baseline`, `format_trend` | The dashboard's own history: one `date<TAB>count` line per run, in this machine's state. |
 <!-- routing:end -->

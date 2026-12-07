@@ -1,6 +1,6 @@
 # ESLint + Prettier for TypeScript under code/ (R1-R6).
 # Sourced by core/hooks/post-edit.sh — a FRAGMENT, not a standalone script:
-# it relies on $file, $dir, $TSC and find_tsconfig from the caller.
+# it relies on $file, $dir, $RUN, and $PY from the caller.
 
 # ── ESLint + Prettier for TypeScript projects under code/ (R1-R6) ─────────────
 # The edit-time half of `lint-typescript` (core/SPECS.md § AD-14); gates/lint.sh is the

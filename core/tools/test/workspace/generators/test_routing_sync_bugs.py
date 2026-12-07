@@ -162,7 +162,8 @@ def _routed(tool: str) -> bool:
         table = directory / "CONTEXT.md"
         if table.exists():
             row = Path(tool).relative_to(directory.relative_to(WORKSPACE_ROOT)).as_posix()
-            return f"[`{row}`](" in table.read_text(encoding="utf-8")
+            text = table.read_text(encoding="utf-8")
+            return f"| `{row}` |" in text or f"[`{row}`](" in text
     return False
 
 

@@ -15,64 +15,42 @@ EXEMPT_NAMES = {'CONTEXT.md', 'AGENTS.md', 'CLAUDE.md'}
 SKIP_PARTS = {'.git', 'node_modules', 'dist', '.codegraph', '__pycache__', '.vscode', '.hooks'}
 TOKEN_RE = re.compile(r'''[^\s'"`;|&<>()=]+''')
 
-# Which stub blocks a read, and which files ARE their own interface. Both asked, never restated:
-# stubgen owns the generated set and the wider gated one side by side, file_law owns what a file IS.
-# A second copy here is the drift this file was itself created to end.
+# Which types carry an on-demand LOD interface, and which files ARE their own interface.
+from code_lod import LOD_EXTS, write_code_lod  # noqa: E402
 from file_law import FACADES  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'stubgen'))
-from stubs import GATE_ON  # noqa: E402
 
-
-def context_chain(target: Path) -> list[Path]:
-	"""CONTEXT.md files from the target's directory up to (excluding) the workspace root."""
+def context_chain(target: Path, *, nearest: bool = False) -> list[Path]:
+	"""The chain below the root, or the first context at or below the root in nearest mode."""
 	chain: list[Path] = []
 	current = target if target.is_dir() else target.parent
 	while current != WORKSPACE_ROOT and current != current.parent:
 		ctx = current / 'CONTEXT.md'
 		if ctx.is_file():
+			if nearest:
+				return [ctx]
 			chain.append(ctx)
 		current = current.parent
+	if nearest and current == WORKSPACE_ROOT and (ctx := current / 'CONTEXT.md').is_file():
+		return [ctx]
 	return chain
 
 
 def interface_state(target: Path) -> tuple[str, Path | None]:
-	"""The stub beside `target` and which of four states it is in.
-
-	`none` — the type carries no interface convention, or the file IS a facade and already is one.
-	`absent` — nothing generated a stub, or `tsc` emitted a zero-byte one for a module that exports
-	nothing. An EMPTY stub is absent, not current: blocking a source read and handing the reader a
-	blank file in its place is worse than not gating at all.
-	`stale` — the source was saved after the stub, so the stub no longer describes it.
-	`current` — the only state that gates a read.
-	"""
-	if target.name in FACADES:
+	"""Whether `target` carries an on-demand LOD interface (`current`) or not (`none`)."""
+	if target.name in FACADES or target.suffix.lower() not in LOD_EXTS:
 		return 'none', None
-	iface_suffix = GATE_ON.get(target.suffix)
-	if iface_suffix is None:
-		return 'none', None
-	iface = target.with_suffix(iface_suffix)
-	try:
-		if not iface.is_file() or iface.stat().st_size == 0:
-			return 'absent', iface
-		if target.stat().st_mtime > iface.stat().st_mtime:
-			return 'stale', iface
-	except OSError:
-		return 'absent', iface
-	return 'current', iface
+	return 'current', target
 
 
 def blocking_interface(target: Path) -> Path | None:
-	"""The stub that would block a read of `target` — `None` in every other state.
-
-	Not named `interface_for`: stubgen's function of that name answers the GENERATOR's question and
-	returns a path whether or not the file exists. Two names, because they are two questions.
-	"""
-	state, iface = interface_state(target)
-	return iface if state == 'current' else None
+	"""The on-demand LOD interface path for `target`, materialized in `wos-lod/`, or None."""
+	state, _ = interface_state(target)
+	return write_code_lod(target) if state == 'current' else None
 
 
-def prerequisites(target: Path, seen: set[str], iface_seen: set[str], gate_interface: bool) -> list[Path]:
+def prerequisites(target: Path, seen: set[str], iface_seen: set[str], gate_interface: bool,
+                  gate_context: bool = True) -> list[Path]:
 	"""Everything a read of `target` must be preceded by, as ONE list.
 
 	WHY THIS IS ONE LIST AND NOT TWO MESSAGES. `context-gate.py` and `read/pre-read.py` are separate
@@ -85,13 +63,14 @@ def prerequisites(target: Path, seen: set[str], iface_seen: set[str], gate_inter
 	The stub sits in the target's own directory, so it shares the chain — no second walk.
 	`gate_interface` is the caller's answer to "does my tool gate on stubs at all": true for Read,
 	false for Edit/Write/Grep, and false whenever `interface-first-reads` is switched off. Asking the
-	law here instead would make this module the fourth place that reads the registry.
+	law here instead would make this module the fourth place that reads the registry. `gate_context`
+	is the symmetric answer for the chain itself: false when `context-chain` is off or `nearest`.
 	"""
-	needed = [c for c in context_chain(target) if str(c) not in seen]
-	if gate_interface:
+	needed = [c for c in context_chain(target) if str(c) not in seen] if gate_context else []
+	if gate_interface and str(target) not in iface_seen:
 		iface = blocking_interface(target)
-		# CONTEXT.md first: they are EXEMPT_NAMES, so they are free to read, while the stub itself
-		# would trip the chain gate on the retry if the chain were not cleared in the same batch.
+		# CONTEXT.md first: they are EXEMPT_NAMES, so they are free to read, while the interface
+		# itself stays readable in the same batch.
 		if iface is not None and str(iface) not in iface_seen:
 			needed.append(iface)
 	return needed

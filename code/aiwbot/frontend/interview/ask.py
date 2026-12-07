@@ -1,4 +1,5 @@
 # ask.py — the bot side of ask_user: hold a running turn open on a question until Lucas answers.
+#
 # The agent's tool call blocks inside the daemon (askserver hands it here), so an answer resumes
 # the SAME turn rather than starting a new one — that is the whole point of the MCP round trip.
 from __future__ import annotations

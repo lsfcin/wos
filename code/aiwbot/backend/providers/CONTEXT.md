@@ -5,13 +5,13 @@
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`__init__.py`](__init__.py) | [`__init__.pyi`](__init__.pyi) | — | **facade** — __init__.py — facade: the concrete backends. Registered in backend/__init__.py, not here. |
-| [`catalog.py`](catalog.py) | [`catalog.pyi`](catalog.pyi) | `metadata`, `efforts`, `context_window`, `model_ids`, `groups` | catalog.py — opencode's model catalogue: configured ids + per-model effort/context metadata. |
-| [`claude.py`](claude.py) | [`claude.pyi`](claude.pyi) | `ClaudeBackend`, `build_args`, `capabilities`, `efforts`, `last_response` | claude.py — ClaudeBackend: normalizes `claude -p --output-format json` (single result object). |
-| [`claudeparse.py`](claudeparse.py) | [`claudeparse.pyi`](claudeparse.pyi) | `parse_events`, `StreamParser`, `feed`, `finish` | claudeparse.py — claude's output → AgentEvents, both shapes: one result object, and stream-json. Split out of claude.py for F4: that file was 194/200 and a stream parser does not fit under the gate. claude.py keeps the backend class and its store reads; parsing lives here. |
-| [`ocstore.py`](ocstore.py) | [`ocstore.pyi`](ocstore.pyi) | `session_rows`, `recent_models`, `model_of`, `context_used`, `last_model` | ocstore.py — read-only reads of opencode's sqlite store: session rows + last assistant answer. |
-| [`opencode.py`](opencode.py) | [`opencode.pyi`](opencode.pyi) | `parse_events`, `LineStream`, `OpencodeBackend`, `feed`, `finish` | opencode.py — OpencodeBackend: normalizes `opencode run --format json` (JSONL stream). |
-| [`transcript.py`](transcript.py) | [`transcript.pyi`](transcript.pyi) | `tail_lines`, `latest_ai_title`, `last_response_text`, `last_context_used`, `last_model` | transcript.py — read a claude .jsonl transcript from the tail for title/preview/context %. |
+| File | API | Description |
+|------|-----|-------------|
+| `__init__.py` | — | **facade** — facade: the concrete backends. Registered in backend/__init__.py, not here. |
+| `catalog.py` | `metadata`, `efforts`, `context_window`, `model_ids`, `groups` | opencode's model catalogue: configured ids + per-model effort/context metadata. |
+| `claude.py` | `ClaudeBackend`, `build_args`, `capabilities`, `efforts`, `last_response` | ClaudeBackend: normalizes `claude -p --output-format json` (single result object). |
+| `claudeparse.py` | `parse_events`, `StreamParser`, `feed`, `finish` | claude's output → AgentEvents, both shapes: one result object, and stream-json. |
+| `ocstore.py` | `session_rows`, `recent_models`, `model_of`, `context_used`, `last_model` | read-only reads of opencode's sqlite store: session rows + last assistant answer. |
+| `opencode.py` | `parse_events`, `LineStream`, `OpencodeBackend`, `feed`, `finish` | OpencodeBackend: normalizes `opencode run --format json` (JSONL stream). |
+| `transcript.py` | `tail_lines`, `latest_ai_title`, `last_response_text`, `last_context_used`, `last_model` | read a claude .jsonl transcript from the tail for title/preview/context %. |
 <!-- routing:end -->

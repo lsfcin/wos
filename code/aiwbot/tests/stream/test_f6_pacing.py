@@ -1,7 +1,6 @@
-# test_f6_pacing.py — the pause BETWEEN bubbles (Lucas, 2026-07-28). Distinct from the repaint
-# floor in test_f4_streaming.py, and that distinction is the whole point: MIN_INTERVAL paces edits
-# to the live bubble, BUBBLE_GAP paces the conversation. Confusing the two is why the cadence
-# looked like it did nothing — "o tempo entre bubbles não funcionou".
+# test_f6_pacing.py — pause BETWEEN bubbles (BUBBLE_GAP vs MIN_INTERVAL repaint floor; Lucas, 2026-07-28).
+#
+# Confusing the two is why the cadence looked like it did nothing — "o tempo entre bubbles não funcionou".
 import asyncio
 from telegram.constants import ChatAction
 from frontend.stream import cadence, painter

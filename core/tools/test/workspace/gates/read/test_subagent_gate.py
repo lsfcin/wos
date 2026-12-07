@@ -16,6 +16,9 @@ import pytest
 
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
+
+pytestmark = pytest.mark.usefixtures('full_context_chain')
 
 CONTEXT_GATE = WORKSPACE_ROOT / 'core/hooks/read/context-gate.py'
 BASH_GATE = WORKSPACE_ROOT / 'core/hooks/read/bash-context-gate.py'

@@ -1,5 +1,4 @@
-# Files DESCRIBED HERE because they cannot describe themselves. One "<path><TAB><description>" per
-# line, path relative to the workspace root. Read by core/hooks/routing/workspace_meta.py.
+# Descriptions (`<path>\t<description>`) for files that cannot carry comments (`workspace_meta.py`).
 #
 # WHY IT EXISTS (2026-09-04): the routing generator reads a file's description out of its own first
 # line, and JSON has no comment syntax. So `.agents/hooks.json` — tracked, load-bearing, and

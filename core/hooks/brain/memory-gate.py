@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# PreToolUse, capability write — an agent's fact goes to the file that owns it, never to a store:
-# a harness memory store is refused outright, and brain/INBOX.md (Lucas's capture, AGENTS.md
+# PreToolUse, capability write — an agent's fact goes to the file that owns it, never to a memory store.
+#
+# Harness memory stores are refused outright, and brain/INBOX.md (Lucas's capture, AGENTS.md
 # § IMPROVE) only lets an agent DELETE — triage passes, a new or reworded line is refused.
 #
 # WHY. A harness memory index is folded into the system prompt of EVERY session, including the nine
@@ -50,13 +51,7 @@ def added(data: dict, path: Path) -> list:
 
 inbox = written == 'brain/INBOX.md' and added(data, Path(file_path))
 if written.startswith('brain/memory/') or inbox:
-    block(f"⛔ MEMORY GATE — {written}: " + ("INBOX.md is Lucas's capture; an agent only deletes "
-          "from it." if inbox else "this workspace keeps no memory store."),
-          "   Put the fact where its readers already are:",
-          "     a rule the agent must obey      -> core/norms/, or the SPECS.md that owns it",
-          "     something untrue about the repo -> ISSUES.md",
-          "     work still to do                -> ROADMAP.md",
-          "     what a folder holds or routes   -> that folder's CONTEXT.md",
-          "   Pick the destination yourself and write it there. Do not ask Lucas about memory.")
+    kind = "INBOX.md is Lucas's capture (delete-only)." if inbox else "no memory store."
+    block(f"⛔ MEMORY GATE — {written}: {kind} Route to: core/norms/ | ISSUES.md | ROADMAP.md | CONTEXT.md. Do not ask Lucas.")
 
 sys.exit(0)

@@ -166,7 +166,7 @@ def collect() -> Commit:
 def stages() -> list:
     """The pipeline, in the order the bash ran it -- which is not alphabetical and not arbitrary.
 
-    `lint` is last because ESLint needs the .d.ts files `interfaces` writes. `prepare` is first
+    `lint` runs last among code checks (`source_quality`, `duplication_and_terms`, `lint`). `prepare` is first
     because it stages files the later stages then see. The 2026-07-31 split recorded this order
     after the previous 385-line single file had drifted out of it (1, 2, 1a, 1c, 1d, 1e, 1g, 1f,
     1b, 2b, 3, 4 ...), so it is preserved deliberately rather than inherited.
@@ -182,7 +182,6 @@ def stages() -> list:
             gates_project.project_contract,
             gates.duplication_and_terms,
             generators.routing,
-            generators.interfaces,
             generators.skills,
             gates.lint]
 

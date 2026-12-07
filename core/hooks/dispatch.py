@@ -112,28 +112,38 @@ def run_gate(rel: str) -> tuple[int, str, str]:
 # additionalContext exists. Plain stdout is folded into the same field rather than dropped: it is
 # exit-0 stdout, which that section calls transcript-only and read by nobody, and a gate's text
 # arriving at the model is the behaviour the section asks for.
-def emit(messages: list[str], event: str = 'PreToolUse') -> None:
-	if not messages:
+def emit(messages: list[str], event: str = 'PreToolUse',
+         updated_input: dict[str, Any] | None = None) -> None:
+	if not messages and not updated_input:
 		return
-	print(json.dumps({'hookSpecificOutput': {
-		'hookEventName': event,
-		'additionalContext': '\n'.join(messages),
-	}}))
+	hso: dict[str, Any] = {'hookEventName': event}
+	if messages:
+		hso['additionalContext'] = '\n'.join(messages)
+	if updated_input:
+		hso['updatedInput'] = updated_input
+	print(json.dumps({'hookSpecificOutput': hso}))
 
 
-def collect(text: str, messages: list[str]) -> None:
-	"""Pull a gate's own additionalContext out of its stdout; keep anything else verbatim."""
+def collect(text: str, messages: list[str],
+            updated_input: dict[str, Any] | None = None) -> None:
+	"""Pull a gate's additionalContext and updatedInput out of its stdout; keep prose verbatim."""
 	stripped = text.strip()
 	if not stripped:
 		return
 	try:
 		payload: Any = json.loads(stripped)
-		said = payload['hookSpecificOutput']['additionalContext']
+		hso = payload['hookSpecificOutput']
+		if not isinstance(hso, dict):
+			raise TypeError
 	except (ValueError, KeyError, TypeError):
 		messages.append(stripped)
 		return
+	said = hso.get('additionalContext')
 	if isinstance(said, str) and said.strip():
 		messages.append(said.strip())
+	ui = hso.get('updatedInput')
+	if updated_input is not None and isinstance(ui, dict):
+		updated_input.update(ui)
 
 
 def main() -> int:
@@ -158,6 +168,7 @@ def main() -> int:
 		os.environ['CLAUDE_TOOL_NAME'] = tool
 
 	messages: list[str] = []
+	updated_input: dict[str, Any] = {}
 	failed = False
 	for rel, kind, feature in gates:
 		code, out, err = run_gate(rel)
@@ -189,9 +200,12 @@ def main() -> int:
 			continue
 		if err.strip():
 			sys.stderr.write(err)
-		collect(out, messages)
+		prev_ui = dict(updated_input)
+		collect(out, messages, updated_input if moment == 'pre' else None)
+		if moment == 'pre' and updated_input != prev_ui and feature != '-':
+			scoreboard.record(feature, 'found')
 
-	emit(messages, event)
+	emit(messages, event, updated_input or None)
 	return 1 if failed else 0
 
 

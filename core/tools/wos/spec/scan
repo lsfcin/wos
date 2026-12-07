@@ -5,11 +5,11 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'hooks'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'hooks'))
 from platform_law import WORKSPACE_ROOT as WORKSPACE  # noqa: E402
 
 SPEC_LINE_RE = re.compile(r'^>\s*spec:\s*(\S.*?)\s*$', re.MULTILINE)
-STATUS_RE = re.compile(r'^status:\s*(\w+)', re.MULTILINE)
+STATUS_RE = re.compile(r'(?:^|\s)status:\s*(\w+)', re.MULTILINE)
 SKIP = {'.git', 'node_modules', 'dist', '.codegraph', '__pycache__', '.venv', '.craft'}
 
 
@@ -25,7 +25,8 @@ def classify(ctx: Path) -> tuple[str, str]:
 	spec_path = ctx.parent / value
 	if not spec_path.is_file():
 		return ('MISSING', value)
-	status_match = STATUS_RE.search(spec_path.read_text(errors='ignore', encoding='utf-8'))
+	header = spec_path.read_text(errors='ignore', encoding='utf-8').split('\n## ', 1)[0]
+	status_match = STATUS_RE.search(header)
 	status = status_match.group(1).lower() if status_match else 'draft'
 	return (status, value)
 

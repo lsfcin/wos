@@ -27,8 +27,6 @@ SECTIONS = (
      'a closed item is deleted — cite the SPECS.md/SCHEMA.md section that owns the rule'),
     ('duplicates', 'Items claimed by two lists', 'v1 criterion 2 — an item lives in one place'),
     ('size', 'Size signals', 'a signal for review, never a cap — do not summarize to fit'),
-    ('stubs', 'Source files with no interface stub',
-     'the read gate only fires when a stub exists — a missing one turns it off silently'),
     ('crowding', 'Directories holding too many files',
      'splitting costs one hop — pay it only when it removes more table than it adds'),
     ('finished', 'Prose describing finished work',

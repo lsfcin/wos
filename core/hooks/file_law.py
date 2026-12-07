@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-# What a file IS, and which rules apply to it. The numeric-law sibling of schema_law.py:
-# that module parses core/SCHEMA.md, this one owns the file-shape law every size, crowding
-# and line-count check reads.
+# File-shape law for size, crowding, and line-count checks (`limits.env`, `vendored.txt`, `generated.txt`).
 #
 # Why it exists (2026-07-31): "a code file" was defined in four checkers, no two agreeing, so the
 # BLOCKING gate could not see `.sh` or an extensionless executable. One definition, one home.

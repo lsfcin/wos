@@ -1,7 +1,7 @@
-# bubbles.py — the messages one answer is written into: which are live, which are sealed, and what
-# each currently holds. Split out of painter.py (2026-07-29) when a question interrupting a turn
-# made "the bubbles of this answer" a structure rather than a list: painter owns WHAT to write,
-# this owns WHERE it went.
+# bubbles.py — the messages one answer writes into: which are live, which are sealed, and what each holds.
+#
+# Split out of painter.py (2026-07-29) when a question interrupting a turn made "the bubbles of
+# this answer" a structure rather than a list: painter owns WHAT to write, this owns WHERE it went.
 from __future__ import annotations
 from .. import reply
 

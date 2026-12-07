@@ -1,4 +1,5 @@
-# Usage: core/run tools/pdf/bench/relevance_signals.py <listing> <out-dir> [--relevance <profile-dir>] — every figure of every PDF in the listing, through the production engine, as one TSV row of pdf_relevance signals, with its crop and the description its twin already holds
+# Extract `pdf_relevance` signal rows, figure crops, and twin descriptions for a PDF listing.
+# Usage: core/run tools/pdf/bench/relevance_signals.py <listing> <out-dir> [--relevance <profile-dir>]
 #
 # The data half of the relevance bench: relevance_train.py fits the weights on these rows once each
 # has a label. The labels are a person's (or an agent's, audited by one): `labels.tsv` beside the

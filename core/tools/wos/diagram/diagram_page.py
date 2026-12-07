@@ -1,6 +1,7 @@
-# The page the three drawings live in: one self-contained HTML file, no script, no asset it does
-# not carry. It opens from a file:// path on a machine with no network and under any provider,
-# which is what "an asset inside the workspace" has to mean to be worth committing.
+# Single self-contained HTML output for the workspace drawings — no external scripts or assets.
+#
+# Opens from file:// offline under any provider. Tabs are radio inputs and CSS sibling selectors
+# rather than JavaScript — one less thing that can fail silently in a viewer.
 #
 # Tabs are radio inputs and CSS sibling selectors rather than JavaScript — one less thing that can
 # fail silently in a viewer, and the file stays readable as text.

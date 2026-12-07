@@ -97,6 +97,9 @@ def first_string(value: Any, keys: tuple[str, ...]) -> str:
 
 def build_payload(file_path: str, tool_input: dict[str, Any]) -> dict[str, Any]:
     payload: dict[str, Any] = {"file_path": file_path, "session_id": session_id()}
+    for key in ("offset", "limit", "startLine", "endLine", "start_line", "end_line"):
+        if tool_input.get(key) not in (None, ""):
+            payload[key] = tool_input[key]
     content = first_string(tool_input, CONTENT_KEYS)
     if content:
         payload["content"] = content
@@ -120,6 +123,8 @@ def run_script(script: Path, payload: dict[str, Any], tool_name: str, workspace_
     serialized = json.dumps(payload)
     if via_env:
         env["CLAUDE_TOOL_INPUT"] = serialized
+    else:
+        env.pop("CLAUDE_TOOL_INPUT", None)
     return subprocess.run(
         [interpreter(), str(script)] if script.suffix == ".py" else ["bash", str(script)],
         input=None if via_env else serialized,

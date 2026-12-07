@@ -1,6 +1,6 @@
-# What KIND OF WORK gets which level. The horizontal axis; core/tools/wos/levels is the vertical
-# one — which concrete model fills a level, per harness — and core/workers.txt holds the outside
-# workers' ids. A level is a capacity, never a vendor's product name (core/hooks/entropy/entropy_vendor.py).
+# Work-type to capacity level (`low`/`medium`/`high`/`max`); `tools/wos/levels` maps levels per harness.
+#
+# A level is a capacity, never a vendor's product name (`core/hooks/entropy/entropy_vendor.py`); outside workers live in `core/workers.txt`.
 #
 # WHY THIS FILE EXISTS: the split was 99.4% opus over 94 sessions, and some of that is typing. The
 # only routing that ever ran was inside /craft, which declares a level per step — and it WORKS: every
@@ -37,6 +37,7 @@ sweep	low	Apply an already-decided edit across many files; the rule is written d
 verify	low	Run a suite, a gate or a build and report the result verbatim.	The suite is the authority. A level that reasons about the output instead of quoting it is the failure mode, not the fix.
 draft	medium	Write code or prose against a plan that already names the files and the contract.	One level down loses the plan's constraints between files and re-invents what the plan settled.
 test	medium	Tests first, then code until green, against a contract that is already written.	Green is the oracle, so the work is bounded — but a test that passes for the wrong reason is invisible at the level below.
+orchestrate	medium	Write contracts for outside workers, read their reports, bench and give the verdict.	The hard reasoning sits in the contract and the worker's checks; thinking at this seat is output paid on every turn of a long session (Lucas, 2026-12-03).
 survey	high	Gather evidence AND rank how good it is; the sources disagree and none of them is the authority.	One level down collects competently and grades everything alike, so a weak source reaches Lucas's academic output wearing the same confidence as a strong one. `search` is the row for finding something whose answer the tree can settle; this is the row for when nothing can settle it but judgment (Lucas, 2026-09-15).
 plan	high	Decide what to build, or what shape the code takes.	A wrong plan is cheap to fix here and expensive everywhere after. This is the one place headroom pays for itself.
 review	high	Judge finished work adversarially against a standard.	A reviewer that misses the defect is worse than no reviewer: it turns an open question into false confidence.

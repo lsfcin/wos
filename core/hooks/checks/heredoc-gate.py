@@ -149,10 +149,7 @@ def main() -> int:
 	names = ', '.join(rel(p, WORKSPACE_ROOT) for p in paths[:3])
 	print(json.dumps({'hookSpecificOutput': {
 		'hookEventName': 'PreToolUse',
-		'additionalContext': f'⚠ UNGATED WRITE — {names} was written by a heredoc, either redirected '
-		                     f'by the shell or written inside an interpreted body, which skips the '
-		                     f'size, first-line, CONTEXT.md and ISSUES.md checks. Use the Write tool '
-		                     f'for workspace files.',
+		'additionalContext': f'⚠ UNGATED WRITE — {names}: heredoc skips file gates. Use the Write tool.',
 	}}))
 	return 0
 

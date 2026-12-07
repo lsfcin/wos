@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# PreCompact — wipe this session's CONTEXT.md and interface markers so both chains are re-read after
-# compaction (injected context may be summarized away). See code/ROADMAP-verify.md W1.
-# Switched off: the seen-markers survive compaction, so the chain is not re-read.
+# PreCompact — wipe this session's CONTEXT.md and interface markers so both chains re-read after compaction.
+#
+# See code/ROADMAP-verify.md W1. Switched off: seen-markers survive compaction, so the chain is not re-read.
 #
 # PORTED OUT OF SHELL 2026-09-02, same move as session-prune.py beside it. The bash spelled
 # `/tmp/claude_ctx_seen_$sid` — the store's name copied by hand out of hook_input.py — and paid three
@@ -23,7 +23,7 @@ from hook_input import parse_stdin, store  # noqa: E402
 # Both stores. The interface marker was never wiped here, so a compaction re-asked for the
 # CONTEXT.md chain while leaving the stub gate unlocked — half a wipe, on the one event that exists
 # to reset both.
-KINDS = ('ctx_seen', 'iface_seen')
+KINDS = ('ctx_seen', 'iface_seen', 'md_lod_seen', 'lod_pending')
 
 
 def main() -> int:

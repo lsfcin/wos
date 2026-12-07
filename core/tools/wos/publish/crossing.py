@@ -193,22 +193,6 @@ class Report(NamedTuple):
     by_feature: dict[str, set[str]]
 
 
-# A generated interface is not authored and so is claimed by nobody, but it is worthless apart from
-# the file it describes and the read gate hands it to an agent INSTEAD of that file. So it is
-# paired, never claimed: it crosses exactly when its source does, and a feature that had to name
-# both would be restating what the generator already knows.
-GENERATED = {'.py': '.pyi', '.ts': '.d.ts'}
-
-
-def _paired(crossing: set[str], pool: set[str]) -> set[str]:
-    out = set()
-    for path in crossing:
-        for suffix, stub in GENERATED.items():
-            if path.endswith(suffix) and (candidate := path[:-len(suffix)] + stub) in pool:
-                out.add(candidate)
-    return out
-
-
 # A CONTEXT.md is not authored by a feature either — it describes the directory holding it, and this
 # workspace's own read gate refuses a file in a subtree whose CONTEXT.md is not loaded. A clone with
 # a hole in that chain blocks its own agent, so the chain crosses whole: every parent up to the
@@ -232,7 +216,6 @@ def report() -> Report:
     # owner.
     machine_state = list(f.files) + [p for p in pool if any(p.startswith(t + '/') for t in f.trees)]
     crossing = closure([c.path for c in seeds] + machine_state, pool)
-    crossing |= _paired(crossing, pool)
     crossing |= _described(crossing, pool)
     by_feature: dict[str, set[str]] = {}
     for claim in seeds:

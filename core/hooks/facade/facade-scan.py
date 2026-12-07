@@ -86,11 +86,9 @@ except ValueError:
     rel = facade
 
 if exports:
-    message = (f"📦 {rel} exports: {', '.join(exports)}. "
-               f"Verify the new file adds functionality not already covered above.")
+    message = f"📦 {rel} exports: {', '.join(exports)} — reuse before adding."
 else:
-    message = (f"📦 {rel} exists but exports nothing yet — "
-               f"ensure the new file gets re-exported there.")
+    message = f"📦 {rel} exports nothing yet — re-export new file there."
 
 print(json.dumps({'hookSpecificOutput': {
     'hookEventName': 'PreToolUse',

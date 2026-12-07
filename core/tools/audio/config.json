@@ -7,6 +7,8 @@
   ],
   "idle_seconds": 300,
   "max_record_seconds": 300,
+  "chunk_chars": 24,
+  "chunk_delay_ms": 18,
   "polish": false,
   "no_ibus": false
 }

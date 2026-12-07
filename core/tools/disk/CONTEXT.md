@@ -8,5 +8,5 @@
 
 | File | Description |
 |------|-------------|
-| [`ubuntu`](ubuntu) | where the disk went, and the safe part of getting it back |
+| `ubuntu` | where the disk went, and the safe part of getting it back |
 <!-- routing:end -->

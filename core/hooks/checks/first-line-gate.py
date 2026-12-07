@@ -48,8 +48,7 @@ if basename == 'CONTEXT.md':
     lines = content.splitlines()
     line2 = lines[1].strip() if len(lines) > 1 else ''
     if not re.match(r'^>\s*\S', line2):
-        block(f"⛔ CONTEXT.md DESCRIPTION MISSING — {file_path}",
-              "   Line 2 must be: > Short description of this directory")
+        block(f"⛔ CONTEXT.md DESCRIPTION MISSING — {file_path} (line 2: > Short description)")
     sys.exit(0)
 
 _, ext = os.path.splitext(file_path)
@@ -59,8 +58,6 @@ if not (is_authored(Path(file_path), WORKSPACE_ROOT) or ext in CONTENT_EXTS):
 pattern = FIRST_LINE_COMMENT.get(ext)
 first = content.splitlines()[0] if content.strip() else ''
 if pattern and not re.match(pattern, first):
-    block(f"⛔ FIRST-LINE MISSING — {file_path}",
-          "   New files must start with a description.",
-          f"   Example: {EXAMPLE_COMMENT.get(ext, '# Description')}")
+    block(f"⛔ FIRST-LINE MISSING — {file_path} (start with: {EXAMPLE_COMMENT.get(ext, '# Description')})")
 
 sys.exit(0)

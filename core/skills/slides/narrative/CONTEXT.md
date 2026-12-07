@@ -6,6 +6,6 @@
 
 | File | Description |
 |------|-------------|
-| [`structure.md`](structure.md) | The macro arc: opening, dividers, transitions, closing that returns to the start; bilingual titles. |
-| [`visual-story.md`](visual-story.md) | Telling with the slide itself: full-bleed images, one short big line, text over image. |
+| `structure.md` | The macro arc: opening, dividers, transitions, closing that returns to the start; bilingual titles. |
+| `visual-story.md` | Telling with the slide itself: full-bleed images, one short big line, text over image. |
 <!-- routing:end -->

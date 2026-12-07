@@ -6,6 +6,8 @@ from pathlib import Path
 
 TAG = re.compile(r'\[([a-z0-9-]+)\]')
 ITEM = re.compile(r'^\*\*[^\x00-\x7f\s]+\s+' + TAG.pattern + r'.*?\*\*')
+_BULLET = re.compile(r'^([ \t]*)([-*+])[ \t]+')
+_BULLET_ITEM = re.compile(r'\*\*(?:(?!\*\*).)*?' + TAG.pattern + r'.*?\*\*')
 ISSUE_ID = r'b[0-9]{8}-[a-z0-9-]+'
 HANDOFF_HEADERS = {'Next action', 'Worked on', 'Decided without asking', 'State'}
 
@@ -21,7 +23,8 @@ def _git(repo: Path, *args: str) -> str:
 
 def _lines(path: Path) -> list[str]:
     try:
-        return path.read_text(encoding='utf-8').splitlines()
+        with path.open(encoding='utf-8', newline='\n') as stream:
+            return stream.read().splitlines()
     except FileNotFoundError:
         return []
 
@@ -35,15 +38,33 @@ def defined(repo: Path) -> dict[str, str]:
     items = {}
     for path in roadmaps(repo):
         lines = _lines(path)
-        in_agora, start, tag = False, 0, None
+        excluded = False
+        blocks = {}
+        active = []
         for end, line in enumerate([*lines, '## ']):
-            if not line.startswith(('**', '## ')):
+            heading = line.startswith('## ')
+            bullet = _BULLET.match(line)
+            if not (heading or line.startswith('**') or bullet):
                 continue
-            if tag:
-                items[tag[1]] = '\n'.join(lines[start:end]).rstrip()
-            if line.startswith('## '):
-                in_agora = line.rstrip() == '## Agora'
-            start, tag = end, ITEM.match(line) if not in_agora else None
+            # A heading or top-level item closes every open block.
+            indent = len(bullet[1].expandtabs(4)) if bullet else -1
+            while active and active[-1][0] >= indent:
+                _, start = active.pop()
+                blocks[start] = blocks[start][0], end
+            if heading:
+                excluded = line.rstrip() in {'## Agora', '## Rejected'}
+                continue
+            if excluded:
+                continue
+            if bullet:
+                match = _BULLET_ITEM.match(line, bullet.end()) if bullet[2] != '+' else None
+            else:
+                match = ITEM.match(line)
+            if match:
+                blocks[end] = match[1], end
+                active.append((indent, end))
+        for start, (tag, end) in blocks.items():
+            items[tag] = '\n'.join(lines[start:end]).rstrip()
     return items
 
 

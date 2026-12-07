@@ -1,4 +1,4 @@
-# Every Google grant a tool may hold, declared: the read scopes, the write scopes (- for none), and the CLI that consents to it (- for none yet). Read by core/tools/auth/gauth.py.
+# Per-tool Google OAuth scopes (`read`, `write`, `consent CLI`), read by `core/tools/auth/gauth.py`.
 #
 # A row is a CLI's whole contract, and a CLI loads only its own row's two tokens: what it needs from
 # another API (docs and slides listing through Drive) is a scope in its own row, never a borrowed token.

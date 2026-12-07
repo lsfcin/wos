@@ -1,4 +1,4 @@
-# b20261127 regression — /tmp is tmpfs here, so a leak in it is RAM: 4 GB of folders nobody deleted starved every worker. What grows with its input lives off it, what a run makes is gone when the run ends, and what a killed run left is swept after a day.
+# b20261127 regression — /tmp is tmpfs here, so leaks consume RAM: large caches live off /tmp, run temps vanish, stale runs sweep after a day.
 import importlib.util
 import os
 import socket

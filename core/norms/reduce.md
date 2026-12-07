@@ -3,6 +3,4 @@ name: reduce
 description: Increasing workspace size is only allowed by Lucas, reducing is the way even when improving/extending.
 ---
 
-REDUCING IS THE WAY: improve/extend by cutting size; growing the workspace takes Lucas's OK first.
-Cut where a line is READ, not where it merely sits — `core/run tools/wos/session/reads` ranks that.
-A weak feature is deleted whole, leaving one rejection note in its SPECS; while a design is still open, every variant stays until Lucas picks.
+REDUCING IS THE WAY: improve by cutting; growing the workspace needs Lucas's OK first. Cut where lines are READ (`core/run tools/wos/session/reads`), not where they sit. Delete weak features whole with one rejection note in `SPECS.md`; keep open variants until Lucas picks.
