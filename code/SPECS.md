@@ -11,7 +11,7 @@ What the hooks catch is the floor, not the standard — everything below is your
 
 ## Engineering Constraints
 
-These are enforced by code review, not hooks. Violation = redo before continuing.
+Code-review invariants (violation = redo): single responsibility per file, zero copy-paste, guessable names, flat modules, post-prompt refactor, memory-capped test runs, eyeball visual deliverables, independent comparison oracles, and mutation-tested checks.
 
 - **One responsibility per file** — if you need to describe a file with "and", split it
 - **Never copy-paste** — if the same logic appears twice, extract a function or class first

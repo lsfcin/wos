@@ -86,7 +86,8 @@ def main() -> int:
 		return 0
 
 	gate_context = (feature_law.is_enabled('context-chain')
-	                and feature_law.setting('context-chain-scope', 'full') == 'full')
+	                and feature_law.setting('context-chain-scope', 'full') == 'full'
+	                and feature_law.setting('context-inject', 'on') == 'off')
 	needed = prerequisites(target, load_seen(session_id), load_iface_seen(session_id),
 	                       True, gate_context=gate_context)
 	missing_ctx = [p for p in needed if p.name in EXEMPT_NAMES]

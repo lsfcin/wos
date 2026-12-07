@@ -124,6 +124,20 @@ def check_misplaced_answer(path: Path, head_warn: int) -> str | None:
             f'   (core/SCHEMA.md § Placement, REDIRECT).')
 
 
+def check_head_cap(path: Path, head_block: int) -> str | None:
+    """Refuse a CONTEXT.md head over `CONTEXT_HEAD_BLOCK` tokens — contracts belong in SPECS.md."""
+    if path.name != 'CONTEXT.md' or is_generated_mirror(path):
+        return None
+    if not feature_law.is_enabled('context-head-budget'):
+        return None
+    tokens = len(context_head(path)) // 4
+    if tokens <= head_block:
+        return None
+    scoreboard.record('context-head-budget', 'blocked')
+    return (f'{path}: head is {tokens} tok, over CONTEXT_HEAD_BLOCK ({head_block}).\n'
+            f'   Move detailed contracts/procedures to a sibling SPECS.md and keep CONTEXT.md concise.')
+
+
 def check_description(path: Path) -> str | None:
     """A file the routing table will list must give it something to write.
 

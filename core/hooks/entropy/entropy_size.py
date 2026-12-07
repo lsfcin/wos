@@ -63,3 +63,31 @@ def size_signals(files: list) -> list:
         if len(text) > chars:
             signals.append(f'{_rel(path)} — {len(text)} characters, over the {chars} cap')
     return signals
+
+
+def lod_outline_signals(files: list) -> list:
+    """Advisory check: long Markdown files (`>=150L` or `>=6 KB`) with flat structure or empty leads."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'read'))
+    import md_lod  # noqa: E402
+    signals = []
+    for path in files:
+        if path.suffix != '.md' or path.name == 'CONTEXT.md' or is_generated_mirror(path):
+            continue
+        try:
+            raw = path.read_text(encoding='utf-8')
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = raw.splitlines()
+        if not md_lod.needs_lod(len(lines), len(raw.encode('utf-8'))):
+            continue
+        heads = md_lod._headings(lines)
+        if len(heads) <= 1:
+            signals.append(f'{_rel(path)} — flat long Markdown ({len(lines)}L, {len(heads)} heading); add ## sections for LOD')
+            continue
+        missing = sum(
+            1 for i, (_lvl, title, ln) in enumerate(heads)
+            if not md_lod._lead_line(lines, ln, heads[i + 1][2] if i + 1 < len(heads) else len(lines), title)
+        )
+        if missing >= 2:
+            signals.append(f'{_rel(path)} — {missing}/{len(heads)} headings lack a lead sentence for LOD outline')
+    return signals

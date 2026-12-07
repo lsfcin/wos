@@ -122,7 +122,6 @@ def main() -> int:
     lifecycle = {
         'SessionStart': ['session/session-prune.py', 'session/mirror-heal.py', 'session/reminders.py'],
         'PreCompact': ['session/precompact-wipe.py'],
-        'SubagentStart': ['read/agent-context.py'],
         'UserPromptSubmit': ['session/context-meter.py', 'session/downloads.py'],
     }
     if event in lifecycle:
@@ -162,9 +161,6 @@ def main() -> int:
         if path:
             data['file_path'] = str((Path(cwd) / path).resolve())
         items = [(tool, data)]
-    if not post and tool in ('Agent', 'spawn_agent'):
-        briefing = translated(raw, 'Agent', {**data, 'prompt': data.get('prompt') or data.get('message', '')})
-        failed |= invoke(briefing, 'read/agent-context.py', messages) != 0
     updated_input: dict = {}
     prev_no_rw = os.environ.get('WOS_NO_READ_REWRITE')
     if not post and command and not command.lstrip().startswith('*** Begin Patch'):

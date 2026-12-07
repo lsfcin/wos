@@ -12,16 +12,6 @@
               "command": "sh ${ZCODE_PROJECT_DIR}/core/run hooks/dispatch.py"
             }
           ]
-        },
-        {
-          "matcher": "Agent|Task",
-          "hooks": [
-            {
-              "type": "command",
-              "timeout": 30,
-              "command": "sh ${ZCODE_PROJECT_DIR}/core/run hooks/read/agent-context.py"
-            }
-          ]
         }
       ],
       "PostToolUse": [

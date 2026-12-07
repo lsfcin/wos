@@ -66,15 +66,12 @@ def test_a_read_shaped_call_does_not_reach_the_command_gate():
 
 
 def test_no_access_gate_is_filtered_by_a_tool_name():
-	"""A whitelist of names is what went stale, so none may come back for the gates about ACCESS —
-	who may read, write or run. `agent-context.py` is exempt and is the only one: it fires on a
-	worker being SPAWNED, which is not a capability any file payload carries, and it induces
-	rather than blocks, so a harness whose spawn tool it misses loses a briefing, not a gate."""
+	"""A whitelist of names is what went stale, so none may come back for lifecycle hooks."""
 	hooks = json.loads(SETTINGS.read_text(encoding='utf-8'))['hooks']
 	named = [(group.get('matcher', '.*'), hook['command'].rsplit('/', 1)[-1])
 	         for event in ('PreToolUse', 'PostToolUse') for group in hooks.get(event, [])
 	         for hook in group['hooks'] if group.get('matcher', '.*') != '.*']
-	assert [entry for entry in named if entry[1] != 'agent-context.py'] == [], named
+	assert named == [], named
 
 
 if __name__ == '__main__':

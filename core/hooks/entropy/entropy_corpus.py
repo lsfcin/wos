@@ -86,25 +86,31 @@ def owning_repo(path: Path, root: Path) -> Path:
 
 
 def ignored_here(paths: list, root: Path) -> set:
-    """Of these, the ones git is TOLD to ignore — the paths a clone never receives.
+    """Of these, the ones git is TOLD to ignore in their owning repo — never carried by a clone.
 
     `tracked_paths` answers what a clone has today; this answers what it will never get, and the
-    routing generator needs the second question rather than the first. An untracked file that is
-    merely new is one commit from being carried and must keep its row; an ignored one is carried
-    by nothing, ever, and a row for it ships a table pointing at absence.
-
-    A nested repo's file is never ignored *here*: root's .gitignore names those directories
-    wholesale, and asking this repo about them would strip every project row out of
-    `code/CONTEXT.md`. Same boundary `owning_repo` draws for the check above it.
+    routing generator needs the second question rather than the first. Each path is checked against
+    its own `owning_repo`, EXCEPT a nested repo's root directory itself (root's .gitignore names
+    nested repos wholesale, so checking `code/aiwbot` against root would strip every project row
+    out of `code/CONTEXT.md`). Paths outside any git repo are never reported ignored.
     """
-    mine = [p for p in paths if owning_repo(p, root) == root.resolve()]
-    if not mine:
-        return set()
-    # posix(), not str(): --stdin is UNQUOTED, so backslashes reach git as escapes and never match.
-    out = subprocess.run(['git', '-C', str(root), 'check-ignore', '--stdin'],
-                         input='\n'.join(posix(p) for p in mine),
-                         capture_output=True, text=True, encoding='utf-8').stdout
-    return {Path(line).resolve() for line in out.splitlines()}
+    by_repo: dict[Path, list[Path]] = {}
+    root_res = root.resolve()
+    for p in paths:
+        owner = owning_repo(p, root)
+        if not is_repo(owner):
+            continue
+        if owner != root_res and p.resolve() == owner:
+            continue  # nested repo root listed in parent's table, never ignored by outer .gitignore
+        by_repo.setdefault(owner, []).append(p)
+    ignored: set[Path] = set()
+    for repo, group in by_repo.items():
+        # posix(p.resolve()), not str(p): --stdin is UNQUOTED and relative paths fail against -C repo.
+        out = subprocess.run(['git', '-C', str(repo), 'check-ignore', '--stdin'],
+                             input='\n'.join(posix(p.resolve()) for p in group),
+                             capture_output=True, text=True, encoding='utf-8').stdout
+        ignored |= {Path(line).resolve() for line in out.splitlines() if line}
+    return ignored
 
 
 def nested_repos(root: Path, depth: int = 3) -> list:

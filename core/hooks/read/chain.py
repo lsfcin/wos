@@ -131,3 +131,10 @@ def summary_of(ctx: Path) -> str:
 	except OSError:
 		pass
 	return ''
+
+
+from context_inject import (  # noqa: E402, F401
+	DEFAULT_BATCH_GRACE, INJECT_MAX_BYTES, INJECT_MAX_ROWS,
+	claim_inject, clear_inject_grace, emit_block_with_context,
+	format_context_inject, inject_pending_in_batch,
+)

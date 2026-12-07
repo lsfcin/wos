@@ -67,8 +67,16 @@ def main() -> int:
         payload = build_payload(file_path, tool_input)
         writes = any(key in payload for key in ("content", "new_string"))
         canonical = ("Write" if "content" in payload else "Edit") if writes else "Read"
-        run_script(HOOKS / "dispatch.py", {**payload, "hook_event_name": "PostToolUse"},
-                   canonical, workspace_root, via_env=True)
+        dispatched = run_script(HOOKS / "dispatch.py", {**payload, "hook_event_name": "PostToolUse"},
+                                canonical, workspace_root, via_env=True)
+        if dispatched.stdout.strip():
+            try:
+                hso = json.loads(dispatched.stdout).get("hookSpecificOutput")
+                ctx_msg = hso.get("additionalContext", "").strip() if isinstance(hso, dict) else dispatched.stdout.strip()
+            except ValueError:
+                ctx_msg = dispatched.stdout.strip()
+            if ctx_msg:
+                messages.append(ctx_msg)
         if not writes:
             continue
         result = run_script(HOOKS / "post-edit.sh", payload, canonical, workspace_root, via_env=True)

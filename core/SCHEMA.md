@@ -72,6 +72,8 @@ Splitting an over-full directory *adds a hop*, so crowding and depth trade direc
 
 ## When a document outgrows its type
 
+Route off-allowlist names to lowercase or `SPECS.md`, and cut files over the cap rather than splitting without Lucas's OK.
+
 ### The four disposal routes
 
 An off-allowlist `UPPERCASE.md` is *unclassified*, not wrong. **Ask *is this still true* before *what type is this*.** Route what survives: **generated** or **hand-authored content** → lowercase instance · **hand-authored constraint** → `SPECS.md` · **a question no type answers** → a new type, which only `SETUP.md` ever qualified for.
@@ -98,6 +100,10 @@ A part's header exists for one reader — the index's generated table — and ev
 
 Three rules: **name the question the file answers, not its topic** — a topic makes the open-or-skip decision a coin flip; **add the discriminator**, what is in here as opposed to the file next door;
 **two to three sentences**, bounded by `hoist.DESC_LIMIT`, prose first and `key:` fields after. **A truncated description is a finding, not a rendering** — fix the source, never the cut. **Everything countable is counted, never declared**, because a hand-kept count in `ROADMAP.md` went stale four times. And **the table names the marker in words, not the emoji.**
+
+### Long Markdown (`>=150L` or `>=6 KB`)
+
+Unbounded reads of long `.md` files serve a deterministic LOD outline (`core/hooks/read/md_lod.py`) before full text. Write so the outline answers *open or skip*: keep `##`/`###` sections under ~80 lines (avoid flat walls), put the verdict or scope in the first non-blank sentence under each heading (the line `md_lod.py` hoists), and use `> routing: summary` on homogeneous catalog `CONTEXT.md` directories. Checked advisory by `entropy_size.lod_outline_signals`.
 
 ## Vocabulary
 

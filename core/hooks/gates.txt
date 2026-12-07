@@ -20,9 +20,6 @@
 # hookSpecificOutput.additionalContext, the only exit-0 channel that reaches the model
 # (core/hooks/SPECS.md § Agent lifecycle gates).
 #
-# read/agent-context.py is NOT here: it fires on Agent/SubagentStart, which is a moment rather
-# than a capability, and keeps its own registration.
-#
 # THE MOMENT IS A COLUMN, ADDED 2026-09-05 (b20260905). PostToolUse had never been collapsed: its
 # three hooks were each their own registration, so a Grep started three interpreters that parsed
 # the payload, asked capability() and returned 0 — 0.222 s of hook time on a call that needs none

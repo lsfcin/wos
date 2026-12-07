@@ -22,7 +22,6 @@ Direct registration (the 2A shape): every command in `config.json` is `sh ${ZCOD
 | PreToolUse `Bash` | same | `read/bash-context-gate.py`, `checks/heredoc-gate.py` |
 | PreToolUse `Edit\|Write\|ApplyPatch` | `Edit\|Write` | `checks/pre-edit.py`, `facade/facade-scan.py`, `facade/facade-gate.py`, `checks/issues-gate.py`, `read/spec-read-gate.py` |
 | PreToolUse `Read` | same | `read/pre-read.py` |
-| PreToolUse `Agent\|Task` | `Agent` | `read/agent-context.py` |
 | PostToolUse `Edit\|Write\|ApplyPatch` | `Edit\|Write` | `post-edit.sh` |
 | PostToolUse `Read` | same | `facade/facade-tracker.py`, `read/context-tracker.py` |
 | UserPromptSubmit | same | `session/context-meter.py` |
@@ -31,7 +30,6 @@ Direct registration (the 2A shape): every command in `config.json` is `sh ${ZCOD
 
 Event differences vs Claude Code, and how they are covered:
 
-- **No `SubagentStart`** — `agent-context.py` is registered under PreToolUse `Agent|Task` (the matcher Claude Code's own settings.json uses for the same script).
 - **No `PreCompact`** — `precompact-wipe.py` rides SessionStart with matcher `^compact$`, which ZCode fires after a compaction. Same wipe, later moment; the script is currently feature-disabled anyway.
 - Matchers add ZCode's aliases (`ApplyPatch`, `Task`) so renamed tools still hit the gates.
 

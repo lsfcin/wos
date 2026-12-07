@@ -23,7 +23,8 @@ from hook_input import parse_stdin, store  # noqa: E402
 # Both stores. The interface marker was never wiped here, so a compaction re-asked for the
 # CONTEXT.md chain while leaving the stub gate unlocked — half a wipe, on the one event that exists
 # to reset both.
-KINDS = ('ctx_seen', 'iface_seen', 'md_lod_seen', 'lod_pending')
+KINDS = ('ctx_seen', 'ctx_inject', 'agy_post_ctx', 'agy_post_seen',
+         'iface_seen', 'md_lod_seen', 'lod_pending')
 
 
 def main() -> int:
