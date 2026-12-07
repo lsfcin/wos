@@ -128,7 +128,7 @@ def parse_preserved_files(inner: str) -> dict:
 def parse_preserved_subs(inner: str) -> dict:
     rows = {}
     for line in inner.splitlines():
-        m = re.match(r'\|\s*\[`([^/`]+)/`\][^|]*\|\s*([^|]+?)\s*\|', line)
+        m = re.match(r'\|\s*\[?`([^/`]+)/`\]?[^|]*\|\s*([^|]+?)\s*\|', line)
         if m:
             name, desc = m.group(1), m.group(2).strip()
             if desc not in ('Description', '—', '', '← add description'): rows[name] = desc
@@ -141,8 +141,7 @@ def build_sub_rows(link_list: list, preserved_subs: dict) -> str:
         desc = preserved_subs.get(sub.name, '—')
         if ctx_sub.exists() and (blurb := md_blurb(ctx_sub)):
             desc = hoist(blurb, f'{sub.name}/')
-        link = f'{sub.name}/CONTEXT.md' if ctx_sub.exists() else f'{sub.name}/'
-        rows.append(f'| [`{sub.name}/`]({link}) | {desc} |')
+        rows.append(f'| `{sub.name}/` | {desc} |')
     return '\n'.join(rows)
 
 HEADERS   = ('File', 'API', 'Description')

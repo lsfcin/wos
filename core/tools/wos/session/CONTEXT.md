@@ -1,17 +1,12 @@
 # session
 > What a session costs and what fills it, read from the local transcripts. No network, no model.
 
-These tools replay local transcripts through [`session_log.py`](session_log.py). Claude logs are the default; `usage` and `context` accept `--provider codex --session <id>` for native logs. Recorded input includes cache; cumulative usage is not current context. Native prices are Standard API-equivalent, not subscription bills.
+Default: Claude logs (`usage`/`context` accept `--provider codex --session <id>`). Recorded input includes cache; cumulative usage ≠ current context; native prices are API-equivalent.
 
-Quote neither report from memory — re-run the command. The cost work's lesson was four false claims from a stale read.
-
-## Three rules that make the attribution honest
-
-1. **Per-turn context is exact; what *entered* is only known in characters.** The chars-per-token ratio is measured per turn, not assumed as a global `/4`. `context` prints the measured ratio and what it implies: well under ~3.5 means tokens enter that the transcript doesn't log, spread across the reported rows in proportion — read the shares as shares of logged material.
-2. **A blocking gate is a failed `tool_result`, not an attachment** — scanning only attachments undercounts by two orders of magnitude. Guarded by `test_a_blocking_gate_is_counted_from_the_failed_tool_result`.
-3. **A worker's own transcript marks EVERY record `isSidechain: true`**, so the skip that is right for a parent empties the worker. Both `session_log.walk` and `session_turns.responses` take it as a parameter for that reason; it cost the subagent report its whole population once.
-
-For Claude, `context` separates instruction files measured on disk from the residual. Both readers use `session_turns.events`.
+**Attribution invariants:**
+1. **Per-turn chars/token ratio is measured, not `/4`**: well under ~3.5 means unlogged tokens entered.
+2. **Blocking gates are failed `tool_result`s**, not attachments.
+3. **Worker transcripts mark every record `isSidechain: true`**: `session_log.walk` and `session_turns.responses` parameterize this so workers aren't emptied.
 
 <!-- routing:start -->
 ## Routing

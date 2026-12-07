@@ -1,18 +1,18 @@
 # workspace
 > Level 0 workspace-wide invariants: pointers resolve, .gitignore self-heals, imports do not shadow.
 
-Whole-tree invariants: [`gates/`](gates/CONTEXT.md), [`generators/`](generators/CONTEXT.md), [`shims/`](shims/CONTEXT.md) mirror `core/hooks/`; [`ceilings/`](ceilings/CONTEXT.md) checks backlog ceilings; [`harness/`](harness/CONTEXT.md) checks runner preconditions.
+Whole-tree invariants: `gates/`, `generators/`, `shims/` mirror `core/hooks/`; `ceilings/` checks backlog ceilings; `harness/` checks runner preconditions.
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`ceilings/`](ceilings/CONTEXT.md) | Whether the backlog is shrinking — one ceiling per defect, and every ceiling only ever goes down. |
-| [`gates/`](gates/CONTEXT.md) | What a blocking gate must say, and who it must fire for. One subdirectory per `core/hooks/` directory covered; what stays at this level belongs to no single one. |
-| [`generators/`](generators/CONTEXT.md) | What the generators must produce, and what they must never produce. Mirrors `core/hooks/generators/`. |
-| [`harness/`](harness/CONTEXT.md) | The suite's own preconditions: nothing about the workspace, everything about the runner. |
-| [`shims/`](shims/CONTEXT.md) | The harness fleet: every provider's registration resolves, reaches the dispatcher, and declares itself in the one place the mirror list lives. |
+| `ceilings/` | Whether the backlog is shrinking — one ceiling per defect, and every ceiling only ever goes down. |
+| `gates/` | What a blocking gate must say, and who it must fire for. One subdirectory per `core/hooks/` directory covered; what stays at this level belongs to no single one. |
+| `generators/` | What the generators must produce, and what they must never produce. Mirrors `core/hooks/routing/` and `core/tools/wos/`. |
+| `harness/` | The suite's own preconditions: nothing about the workspace, everything about the runner. |
+| `shims/` | The harness fleet: every provider's registration resolves, reaches the dispatcher, and declares itself in the one place the mirror list lives. |
 
 | File | API | Description |
 |------|-----|-------------|

@@ -76,10 +76,10 @@ def test_the_target_regenerates_its_own_routing_rather_than_inheriting_ours():
     if not floor.target.is_dir():
         return   # nothing checked out to ask; the floor says so itself and `show` prints it
     agents = (floor.target / 'AGENTS.md').read_text(encoding='utf-8')
-    assert '](code/CONTEXT.md)' in agents, (
+    assert '`code/`' in agents, (
         'the clone carries a project under code/ and must route to it')
     core_ctx = (floor.target / 'core/CONTEXT.md').read_text(encoding='utf-8')
-    for refused in ('experiments/CONTEXT.md', 'prompts/CONTEXT.md'):
+    for refused in ('`experiments/`', '`prompts/`'):
         assert refused not in core_ctx, f'the target routes to {refused}, which the floor refuses'
 
 

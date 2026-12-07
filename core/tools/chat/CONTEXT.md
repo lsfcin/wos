@@ -2,18 +2,12 @@
 > Exported conversation to navigable text — voice notes transcribed inline, bot noise dropped,
 > secrets redacted. Provider leaf: `wazip` (WhatsApp).
 
-The sibling of [`../video/`](../video/CONTEXT.md), one input apart: that one turns a *link* into text, this one turns a *chat export* into text. The workspace could already read a mailbox and a video and was deaf to WhatsApp — which is where the obra, the feirinha and the instituto actually happen, so the facts lived in audio nobody could grep.
-
-**Priming is the caller's, not the tool's.** `--prompt-file` takes writing in the speakers' own register, and the domain vocabulary has to be *inside the sentences*: a bare word list anywhere in the prompt suppresses punctuation — measured 0.0 marks per 100 words against 22.5 for the same jargon dissolved into writing. Without the flag it primes for punctuation only and teaches no words.
-A live example is [`code/obra/hotwords_obra.py`](../../../code/obra/hotwords_obra.py), which primes for cartório and construction terms.
-
-The engine is [`../audio/stt.py`](../audio/CONTEXT.md) — faster-whisper `large-v3-turbo`, local, no network. An audio the model doubts is written as an explicit "not understood" marker, never as silence: a spoken turn missing from the record is worse than one marked illegible.
-
-```
+```bash
 core/run tools/chat/wazip <export.zip>... --out <dir> [--prompt-file <carrier.txt>] [--keep-media <dir>]
 ```
 
-By default the zip stays the archive and only the text is written — the media is what makes these exports hundreds of megabytes, and it belongs on Drive, not in git.
+- **Priming trap:** `--prompt-file` must embed domain jargon inside natural sentences (e.g. `code/obra/hotwords_obra.py`); a bare word list suppresses punctuation.
+- Engine: `core/tools/audio/stt.py` (local `large-v3-turbo`). Illegible audio emits an explicit marker, never silence. Media stays in the zip (not git) by default.
 
 <!-- routing:start -->
 ## Routing

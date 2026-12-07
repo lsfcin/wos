@@ -6,7 +6,7 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`skills/`](skills/CONTEXT.md) | Mirrored skills published for Antigravity from core/skills/. |
+| `skills/` | Mirrored skills published for Antigravity from core/skills/. |
 
 | File | Description |
 |------|-------------|

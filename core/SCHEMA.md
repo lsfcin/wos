@@ -54,7 +54,7 @@ most of what looks movable is already written better elsewhere. What replaces a 
 
 ## No archive types
 
-`ARCHIVE.md`, `HISTORY.md` and `.log/done.md` are **deleted, not renamed** — a file that is "never auto-loaded, ask explicitly" is doing git's job. The [`deletion`](norms/deletion.md) norm applies *inside* a file too; keep a finished line only when the next session needs it to *extend* the work, as present-tense state. The one thing git cannot hold is an approach *tried and rejected*: one line under `## Rejected` in the relevant `ROADMAP.md`, or `## Ditched` in `brain/GOALS.md`.
+`ARCHIVE.md`, `HISTORY.md` and `.log/done.md` are **deleted, not renamed** — a file that is "never auto-loaded, ask explicitly" is doing git's job. The [`reduce`](norms/reduce.md) norm applies *inside* a file too; keep a finished line only when the next session needs it to *extend* the work, as present-tense state. The one thing git cannot hold is an approach *tried and rejected*: one line under `## Rejected` in the relevant `ROADMAP.md`, or `## Ditched` in `brain/GOALS.md`.
 
 ## Routing depth and locality (structural policy)
 
@@ -85,7 +85,7 @@ An off-allowlist `UPPERCASE.md` is *unclassified*, not wrong. **Ask *is this sti
 
 ### A type that outgrows the cap is cut
 
-**Cutting is the rule; a sibling file is the exception and needs Lucas's explicit OK** — the [`cap`](norms/cap.md) norm, stated once here for every type. Delete what repeats, what nobody reads, and what a generator already derives: a split preserves the mass across more files, which is how this workspace reached nine roadmaps. Two traps: a deleted file's row in the transient table keeps its exemption alive, and the document you are deleting can be the sole record of something live. **An approved sibling is `TYPE-<name>.md` with the unsuffixed file as the index**, name lowercase kebab-case — `type-gate.py`, `entropy_naming.TYPE_SLUG` and `citation-gate.LIST_NAMES` each read that shape and none of them states it. The index keeps what is true of every sibling, any list the type's rule says lives in one place, and the generated routing table. The check that makes "as small as possible" checkable: **a reader who has read only the index names the sibling that answers their question, and is never wrong.**
+**Cutting is the rule; a sibling file is the exception and needs Lucas's explicit OK** — enforced by `size-gate.py` / `line_counts.py`, stated once here for every type. Delete what repeats, what nobody reads, and what a generator already derives: a split preserves the mass across more files, which is how this workspace reached nine roadmaps. Two traps: a deleted file's row in the transient table keeps its exemption alive, and the document you are deleting can be the sole record of something live. **An approved sibling is `TYPE-<name>.md` with the unsuffixed file as the index**, name lowercase kebab-case — `type-gate.py`, `entropy_naming.TYPE_SLUG` and `citation-gate.LIST_NAMES` each read that shape and none of them states it. The index keeps what is true of every sibling, any list the type's rule says lives in one place, and the generated routing table. The check that makes "as small as possible" checkable: **a reader who has read only the index names the sibling that answers their question, and is never wrong.**
 
 ### What a part publishes about itself
 

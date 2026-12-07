@@ -105,7 +105,7 @@ def report(paths, root=None, staged=False) -> tuple:
     # number and not a verdict leaves the verdict to be guessed.
     if blocked:
         lines.append(f'\nREFUSED — over the cap of {block} lines / {block_chars} characters. '
-                     f'Cut the file; a sibling needs Lucas\'s OK (core/norms/cap.md).')
+                     f'Cut content (reflowing is not cutting); TYPE-<name>.md siblings need Lucas\'s OK.')
     elif warned:
         lines.append(f'\nNOT REFUSED — this is the warning at {warn} lines / {warn_chars} '
                      f'characters. Nothing stops until {block} lines / {block_chars} characters.')
