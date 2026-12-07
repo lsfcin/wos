@@ -21,6 +21,7 @@ import pytest
 from conftest import WORKSPACE_ROOT
 from hook_input import capability
 from platform_law import interpreter
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
 
 SETTINGS = WORKSPACE_ROOT / '.claude/settings.json'
 
@@ -49,6 +50,7 @@ def test_the_capability_is_read_from_the_payload(tool, tool_input, expected):
 	assert capability(tool, tool_input) == expected
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_a_second_shell_is_gated_like_the_first():
 	"""The incident itself: another tool with a command line must meet the command gate."""
 	done = _run('read/bash-context-gate.py', 'PowerShell',

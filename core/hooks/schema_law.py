@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-# The law parser. Every Level 0 check reads core/SCHEMA.md through this module, and none
-# of them restates it — a second copy of the law inside a checker is the exact drift the
-# checks exist to catch.
+# Parser for `core/SCHEMA.md`, shared by every Level 0 check so no rule is copied twice.
 #
 # Extracted from type-gate.py 2026-07-30 when the second and third checks (naming and
 # retired tokens) needed the same parse. See core/SCHEMA.md.

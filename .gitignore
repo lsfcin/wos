@@ -21,6 +21,10 @@ core/profile.local.txt
 .zcode/skills/CONTEXT.md
 .zcode/plans/
 .agents/skills/*/
+**/*.pyi
+**/*.d.ts
+**/*.dart.api
+**/*.texif
 
 # Below: prose in a file that crossed, pointing at a file that did not. Naming them as deliberately
 # absent keeps the pointer check green here without rewriting a line of the text upstream —

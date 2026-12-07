@@ -1,4 +1,5 @@
 # msgmap.py — bounded message_id -> value maps: which session, which scope, which panel state.
+#
 # A Telegram message is the only handle a callback carries, so everything the bot needs to know
 # about a keyboard is keyed by the message it sits on — that is what keeps callback_data free.
 from __future__ import annotations

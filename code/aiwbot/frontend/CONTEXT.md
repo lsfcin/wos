@@ -28,13 +28,13 @@ Tests mirror these names one for one under [`tests/`](../tests/CONTEXT.md).
 | [`turn/`](turn/CONTEXT.md) | One message in, one answer out: read the intent, run the backend, put the answer on screen. |
 | [`voice/`](voice/CONTEXT.md) | The audio-in-out pipeline: what the bot hears, and what it says back. |
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`__init__.py`](__init__.py) | [`__init__.pyi`](__init__.pyi) | — | **facade** — __init__.py — facade: Telegram frontend on the AgentBackend boundary. Import frontend only through here. |
-| [`SPECS.md`](SPECS.md) | — | — | SPEC: frontend — audio-in-out voice pipeline |
-| [`bot.py`](bot.py) | [`bot.pyi`](bot.pyi) | `main` | bot.py — PTB wiring: allowlist, /new + reply-to-continue dispatch, plain text/media -> INBOX. |
-| [`config.py`](config.py) | [`config.pyi`](config.pyi) | `config_dir`, `load_config`, `save_config`, `bot_token`, `allowed_chat_id` | config.py — aiwbot's own Telegram config dir (separate token/storage from the old workspace bot). |
-| [`inbox.py`](inbox.py) | [`inbox.pyi`](inbox.pyi) | `CaptureLost`, `append_entry`, `build_entry`, `save_media` | inbox.py — capture plain text/media into brain/INBOX.md ($0, no backend call). |
-| [`phrases.py`](phrases.py) | [`phrases.pyi`](phrases.pyi) | `pick`, `pin` | phrases.py — phrase banks (natural-language variants, picked at random per message) + help text. |
-| [`reply.py`](reply.py) | [`reply.pyi`](reply.pyi) | `safe_reply`, `send_typing`, `edit_text`, `send_voice`, `drop` | reply.py — Telegram send primitives: safe reply, chunking, edit-in-place delivery. |
+| File | API | Description |
+|------|-----|-------------|
+| `__init__.py` | — | **facade** — facade: Telegram frontend on the AgentBackend boundary. Import frontend only through here. |
+| `SPECS.md` | — | SPEC: frontend — audio-in-out voice pipeline |
+| `bot.py` | `main` | PTB wiring: allowlist, /new + reply-to-continue dispatch, plain text/media -> INBOX. |
+| `config.py` | `config_dir`, `load_config`, `save_config`, `bot_token`, `allowed_chat_id` | aiwbot's own Telegram config dir (separate token/storage from the old workspace bot). |
+| `inbox.py` | `CaptureLost`, `append_entry`, `build_entry`, `save_media` | capture plain text/media into brain/INBOX.md ($0, no backend call). |
+| `phrases.py` | `pick`, `pin` | phrase banks (natural-language variants, picked at random per message) + help text. |
+| `reply.py` | `safe_reply`, `send_typing`, `edit_text`, `send_voice`, `drop` | Telegram send primitives: safe reply, chunking, edit-in-place delivery. |
 <!-- routing:end -->

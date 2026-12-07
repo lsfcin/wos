@@ -37,7 +37,7 @@ from entropy_list import (duplicate_ids, finished_work_hits,  # noqa: E402
                             unanswered_placeholders, wiki_link_hits)
 from entropy_naming import (check_dirs, check_placement,  # noqa: E402
                             check_shape, untracked_routing_targets)
-from entropy_size import size_signals, stub_signals  # noqa: E402
+from entropy_size import size_signals  # noqa: E402
 from entropy_report import SECTIONS, render  # noqa: E402
 from entropy_trend import baseline, format_trend, record  # noqa: E402
 from entropy_stores import experiment_hits, ref_level_hits  # noqa: E402
@@ -118,7 +118,6 @@ def collect(files: list, repo: Path = WORKSPACE_ROOT) -> dict:
                                   LISTS if repo == WORKSPACE_ROOT else {}).items()]
     findings['routing'] = untracked_routing_targets(files, repo)
     findings['size'] = size_signals(files)
-    findings['stubs'] = stub_signals(files)
     findings['crowding'] = crowding_signals(files, WORKSPACE_ROOT)
     findings['branches'] = unmerged_branches(repo)
     findings['unpushed'] = unpushed_work(repo)

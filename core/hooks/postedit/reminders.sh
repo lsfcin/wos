@@ -1,6 +1,6 @@
 # Reminders, never blocks: first-line description, facade boundary, CONTEXT.md line 2 and goal link.
 # Sourced by core/hooks/post-edit.sh — a FRAGMENT, not a standalone script:
-# it relies on $file, $dir, $TSC and find_tsconfig from the caller.
+# it relies on $file, $dir, $RUN, and $PY from the caller.
 
 # ── First-line description reminder ────────────────────────────────────────────
 if [ "$CLAUDE_TOOL_NAME" = "Edit" ]; then

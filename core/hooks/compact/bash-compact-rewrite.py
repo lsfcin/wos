@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # PreToolUse: Bash — send every line of a multi-line command through rtk, not just the first.
+#
 # rtk parses line 1 only, so `cd x\ngit status` reaches the context uncompacted; measured at
 # 23.4% of Bash calls (first line is `cd`) plus 1,249 rewritable commands stranded on lines 2+.
 # Delegates verbatim to `rtk hook claude` for every shape it cannot split safely.
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -18,10 +20,44 @@ from platform_law import session_state  # noqa: E402
 
 # Bound the subprocess fan-out: one rtk call per line, so a huge payload delegates instead.
 MAX_LINES = 30
-# A line that opens a block, continues onto the next, or feeds a heredoc is not a standalone
-# command, and splitting the payload around it would change what the shell runs.
 BLOCK_KEYWORD = re.compile(r'^\s*(if|then|else|elif|fi|for|while|until|do|done|case|esac|select|function|\{|\}|\(|\))\b')
 CONTINUES = re.compile(r'(\\|\||&&|;)\s*$')
+ASSIGNMENT = re.compile(r'^[A-Za-z_]\w*=')
+WRAPPERS = {'command', 'env', 'sudo', 'time', 'nice', 'nohup'}
+GIT_VALUE_FLAGS = {'-C', '-c', '--git-dir', '--work-tree', '--namespace', '--super-prefix', '--exec-path', '--config-env', '--list-cmds'}
+
+
+def has_git_commit(command: str) -> bool:
+	"""True when any shell segment invokes `git ... commit` (b20260924-rtk-commit-false-ok)."""
+	if ('$(' in command or '`' in command) and 'commit' in command:
+		return True
+	try:
+		lexer = shlex.shlex(command, posix=True, punctuation_chars=';&|')
+		lexer.whitespace, lexer.whitespace_split = ' \t\r', True
+		tokens = list(lexer)
+	except ValueError:
+		return 'commit' in command
+	segments, cur = [], []
+	for tok in tokens + [';']:
+		if tok in (';', '&', '|', '&&', '||', '\n'):
+			if cur:
+				segments.append(cur)
+				cur = []
+		else:
+			cur.append(tok)
+	for seg in segments:
+		i = 0
+		while i < len(seg) and (ASSIGNMENT.match(seg[i]) or seg[i] in WRAPPERS
+		                        or (seg[i].startswith('-') and i > 0 and seg[i - 1] in WRAPPERS)):
+			i += 2 if (seg[i] == 'env' and i + 1 < len(seg) and seg[i + 1] in ('-u', '-C', '-S')) else 1
+		if i >= len(seg) or Path(seg[i]).name != 'git':
+			continue
+		j = i + 1
+		while j < len(seg) and (seg[j] in GIT_VALUE_FLAGS or seg[j].startswith('-')):
+			j += 2 if seg[j] in GIT_VALUE_FLAGS else 1
+		if j < len(seg) and seg[j] == 'commit':
+			return True
+	return False
 
 
 def ask_rtk(command: str) -> str | None:
@@ -64,6 +100,8 @@ def rtk_rewrite(command: str) -> str | None:
 
 def delegate(command: str) -> str:
 	"""Hand the payload to rtk untouched and pass its verdict through. Returns the counter's label."""
+	if has_git_commit(command):
+		return 'delegated-noop'
 	out = ask_rtk(command)
 	if out is None:
 		return 'no-rtk'
@@ -130,7 +168,7 @@ def main() -> int:
 	changed = False
 	for line in lines:
 		stripped = line.strip()
-		if not stripped or stripped.startswith('#'):
+		if not stripped or stripped.startswith('#') or has_git_commit(stripped):
 			rewritten.append(line)
 			continue
 		got = rtk_rewrite(stripped)

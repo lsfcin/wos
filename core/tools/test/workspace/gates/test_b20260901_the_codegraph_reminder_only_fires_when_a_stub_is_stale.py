@@ -58,23 +58,12 @@ def _read(path, session: str) -> subprocess.CompletedProcess:
 	                      encoding='utf-8', errors='replace')
 
 
-def _stub(project, mtime: str) -> None:
-	stub = project / 'mod.pyi'
-	stub.write_text('def g() -> int: ...\n', encoding='utf-8', newline='\n')
-	if mtime == 'stale':
-		import os
-		os.utime(stub, (0, 0))
-
-
-@pytest.mark.parametrize('state', ['absent', 'stale'])
-def test_the_reminder_fires_on_every_state_that_lets_the_read_through(indexed_project, state) -> None:
-	if state == 'stale':
-		_stub(indexed_project, 'stale')
+def test_the_reminder_fires_when_a_read_rewrites_through(indexed_project) -> None:
 	result = _read(indexed_project / 'mod.py', f'test-{uuid.uuid4()}')
 
 	assert result.returncode == 0
 	assert MARKER in result.stdout, (
-		f'the project is indexed and the read was allowed in state {state!r}, and the suggestion '
+		f'the project is indexed and the read was allowed, and the suggestion '
 		f'was not made:\n{result.stdout!r}')
 
 
@@ -96,15 +85,16 @@ def test_it_is_said_once_per_project_per_session(indexed_project) -> None:
 	assert MARKER not in second.stdout, 'a per-project reminder repeated for a second file'
 
 
-def test_a_blocked_read_does_not_spend_the_reminder(indexed_project) -> None:
+def test_a_blocked_read_does_not_spend_the_reminder(indexed_project, monkeypatch) -> None:
 	"""Exit 2 shows stderr, so a stdout reminder there is marked said and never seen. The next read
 	that actually goes through is the one that must carry it."""
-	_stub(indexed_project, 'current')
 	session = f'test-{uuid.uuid4()}'
+	monkeypatch.setenv('WOS_NO_READ_REWRITE', '1')
 	blocked = _read(indexed_project / 'mod.py', session)
 	assert blocked.returncode == 2
 	assert MARKER not in blocked.stdout
 
+	monkeypatch.delenv('WOS_NO_READ_REWRITE')
 	(indexed_project / 'plain.py').write_text('def k():\n    return 4\n',
 	                                          encoding='utf-8', newline='\n')
 	assert MARKER in _read(indexed_project / 'plain.py', session).stdout

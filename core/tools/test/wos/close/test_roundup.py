@@ -1,4 +1,5 @@
-# T1 roundup tool (core/hooks/git/SPECS.md § Close): every repo this session holds goes back to develop.
+# T1 roundup tool (core/hooks/git/SPECS.md § Close): every repo this session holds merges back to develop.
+#
 # Zero-token, no network — each case builds a throwaway repo with a bare origin, held through the
 # real lock, and runs the real script on it.
 import os

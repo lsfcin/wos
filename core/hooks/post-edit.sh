@@ -41,25 +41,8 @@ file=$(printf '%s' "$meta" | sed -n 2p)
 
 dir=$(dirname "$file")
 
-# Locate tsc (PATH or ~/.local/bin fallback)
-TSC=""; command -v tsc &>/dev/null && TSC="tsc"
-[ -z "$TSC" ] && [ -x "$HOME/.local/bin/tsc" ] && TSC="$HOME/.local/bin/tsc"
-
-# Walk up to nearest tsconfig.json, stopping at git root
-find_tsconfig() {
-	local d="$1"
-	while [ "$d" != "/" ]; do
-		[ -f "$d/tsconfig.json" ] && echo "$d/tsconfig.json" && return
-		{ [ -f "$d/.git" ] || [ -d "$d/.git" ]; } && return
-		d=$(dirname "$d")
-	done
-}
-
-# Split 2026-07-31 at 208 lines (the cap is 200). It was never blocked because the
-# line-count gate could not see .sh files until file_law.py landed. Parts are SOURCED —
-# they share $file, $dir, $TSC, $RUN, $PY and find_tsconfig. Order preserved: lint runs
-# last, after interfaces.sh has written the .d.ts it needs.
-for part in interfaces reminders sync lint; do
+# Sourced parts share $file, $dir, $RUN, and $PY. Order preserved: lint runs last.
+for part in reminders sync lint; do
   # shellcheck source=/dev/null
   source "$HOOKS_DIR/postedit/$part.sh"
 done

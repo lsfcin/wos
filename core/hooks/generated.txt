@@ -1,5 +1,4 @@
-# Files this workspace GENERATES, each entry naming its generator. Exempt from every authoring
-# rule; what the exemption covers and why it is safe: core/hooks/SPECS.md § Generated artifacts.
+# Generated files (each naming its generator), exempt from authoring rules (`core/hooks/SPECS.md`).
 #
 # NOT vendored.txt, and the difference is the whole reason this file exists: that list means
 # "third party, not ours to split", this one means "ours, but written by a tool". Filing our own

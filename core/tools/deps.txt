@@ -1,5 +1,4 @@
-# Every external dependency the core/tools surface needs, declared: what installs it, what checks it, and what its absence breaks. Read by core/tools/wos/deps
-# (the check runner) and by core/tools/test/wos/test_deps.py (the class check).
+# External `core/tools` deps (installer, check, feature, symptom); checked by `tools/wos/deps` and `test_deps.py`.
 #
 # WHY THIS FILE EXISTS: four features were installed straight into .venv to unblock a tool and
 # never written down, so a fresh clone lost them SILENTLY — the tool did not crash, it returned a
@@ -48,7 +47,6 @@
 name	kind	import	check	feature	floor	breaks
 pytest	pip	pytest	import:pytest	verify-suite	-	verify.py cannot run the suite at all, so the pre-commit gate has nothing to check
 pytest-xdist	pip	xdist	import:xdist	verify-suite	-	verify.py fast falls over on the -n auto it passes; without it the suite is serial and a commit costs 167 s instead of 45 s
-mypy	pip	-	venv-script:stubgen	interface-stubs	-	interface stubs stop regenerating on save; the .pyi files go stale without anything saying so
 pyyaml	pip	yaml	import:yaml	latex	-	core/tools/paper/terms dies on import, so the pre-commit term-consistency gate silently skips every paper
 requests	pip	requests	import:requests	notes-notion	-	core/tools/notes/notion cannot reach the API
 anthropic	pip	anthropic	import:anthropic	mail	-	gmail attachment + triage paths lose their model calls
@@ -83,7 +81,6 @@ adb	binary	-	cmd:adb version	phone	-	core/run tools/phone/adb stops on its first
 tesseract-ocr	apt	-	cmd:tesseract --version	video-text	-	pytesseract imports fine and then fails at call time — the module is the wrapper, this is the engine
 ddgr	apt	-	cmd:ddgr --version	web-search	-	the fallback backend is gone, so a missing or rate-limited Exa key leaves no search at all
 nodejs	binary	-	cmd:node --version	opencode-plugin	-	the opencode policy plugin cannot load, and every npm/npx-backed gate below loses its runtime
-typescript	npm	-	cmd:tsc --version	interface-stubs	-	.d.ts stubs stop regenerating for TypeScript projects
 jscpd	npx	-	cmd:npx --yes jscpd --version	duplication-gate	-	the copy-paste gate SKIPS instead of blocking, printing one warning line that is easy to miss — a gate that silently stops gating
 rtk	binary	-	cmd:rtk --version	rtk-compaction	-	tool output reaches the context raw; nothing breaks, the session just costs 60-90% more
 gh	system	-	cmd:gh auth status	github-auth	-	auto-push fails on every feature/* commit, /roundup cannot promote, and the agent loses PRs and issues

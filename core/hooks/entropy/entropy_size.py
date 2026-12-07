@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# How big a file got, and whether anything can read its interface. Zero-token, deterministic.
+# How big a file got. Zero-token, deterministic.
 #
 # Moved out of dashboard/entropy-dashboard.py 2026-08-20, when that file hit the 200-line block.
 # The gate was right and the boundary was already written down: dashboard/CONTEXT.md says the checks
@@ -13,13 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from entropy_corpus import is_generated_mirror  # noqa: E402
-from file_law import (FACADES, authored_text, is_authored, is_authored_prose,  # noqa: E402
-                      is_generated_artifact, is_vendored, load_limits)
+from file_law import authored_text, is_authored, is_authored_prose, load_limits  # noqa: E402
 from platform_law import is_repo, rel  # noqa: E402
 from schema_law import WORKSPACE_ROOT  # noqa: E402
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'stubgen'))
-from stubs import STUB_FOR, interface_for  # noqa: E402
 
 
 def _rel(path) -> str:
@@ -66,25 +62,4 @@ def size_signals(files: list) -> list:
                            f'introduced by {_added_by(path)}')
         if len(text) > chars:
             signals.append(f'{_rel(path)} — {len(text)} characters, over the {chars} cap')
-    return signals
-
-
-def stub_signals(files: list) -> list:
-    """Source files with no interface stub beside them.
-
-    The read gate only fires when a stub EXISTS, so a missing one does not break —
-    it silently switches the interface-first discipline off for that file, and nothing
-    said so. The commit hook stubs what a commit stages; a file that arrived any other
-    way was never stubbed and was never counted. This is the counting.
-    """
-    signals = []
-    for path in files:
-        stub = interface_for(path)
-        if not stub or is_vendored(path, WORKSPACE_ROOT) or \
-                is_generated_artifact(path, WORKSPACE_ROOT):
-            continue
-        if path.name.endswith('.d.ts') or '__pycache__' in path.parts or path.name in FACADES:
-            continue
-        if not stub.exists():
-            signals.append(f'{_rel(path)} — no {STUB_FOR[path.suffix]}')
     return signals

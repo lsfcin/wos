@@ -34,8 +34,9 @@ def repo(tmp_path):
 
 def test_agora_checks_each_pointer(repo):
     roadmap = repo / 'ROADMAP.md'
-    roadmap.write_text(roadmap.read_text(encoding='utf-8').replace(
-        POINTER, '- [unknown] — missing\n\n- no pointer'), encoding='utf-8', newline='\n')
+    with roadmap.open(encoding='utf-8', newline='\n') as stream:
+        text = stream.read().replace(POINTER, '- [unknown] — missing\n\n- no pointer')
+    roadmap.write_text(text, encoding='utf-8', newline='\n')
     errors = agora.problems(repo)
     assert len(errors) == 2
     assert any('[unknown]' in error for error in errors)
@@ -45,8 +46,9 @@ def test_agora_checks_each_pointer(repo):
 
 def test_agora_refuses_more_than_three_lines(repo):
     roadmap = repo / 'ROADMAP.md'
-    roadmap.write_text(roadmap.read_text(encoding='utf-8').replace(
-        POINTER, '\n'.join([POINTER] * 4)), encoding='utf-8', newline='\n')
+    with roadmap.open(encoding='utf-8', newline='\n') as stream:
+        text = stream.read().replace(POINTER, '\n'.join([POINTER] * 4))
+    roadmap.write_text(text, encoding='utf-8', newline='\n')
     assert len(agora.problems(repo)) == 1
     assert 'maximum 3' in agora.problems(repo)[0]
 
@@ -68,6 +70,37 @@ def test_only_tracked_roadmaps_in_this_repo_define_items(repo):
     assert agora.defined(repo) == {'now': BLOCK, 'later': '**🟢 [later] Second item**\nBody.'}
     assert agora.item(repo, 'now') == BLOCK
     assert agora.item(repo, 'unknown') is None
+
+
+def test_bold_roadmap_bullets_have_their_own_blocks_inside_the_parent(repo):
+    deep = '  - **[deep-tag] (S3) Nested item**\n    Nested body.'
+    sub = f'- **[sub-tag] First sub-item**\n  Body.\n{deep}\n  - Notes.'
+    sibling = '* **🟡 [sibling-tag] Second sub-item**\n  More detail.'
+    parent = f'**🟡 [parent] Parent item**\nIntro.\n{sub}\n{sibling}'
+    last = '- **[last-tag] Another sub-item**\n  Until the next heading.'
+    (repo / 'ROADMAP.md').write_text(
+        f'## Agora\n{POINTER}\n\n## Work\n{parent}\n\n{BLOCK}\n{last}\n\n## Later\nLater prose.\n',
+        encoding='utf-8', newline='\n')
+
+    assert agora.defined(repo) == {
+        'parent': parent, 'sub-tag': sub, 'deep-tag': deep, 'sibling-tag': sibling,
+        'now': f'{BLOCK}\n{last}', 'last-tag': last,
+    }
+    assert agora.item(repo, 'parent') == parent
+    assert agora.item(repo, 'sub-tag') == sub
+    assert agora.item(repo, 'deep-tag') == deep
+    assert agora.handoff_problems(NEXT + 'Continue [sub-tag].', repo) == []
+
+
+def test_roadmap_ignores_prose_and_definitions_in_agora_or_rejected(repo):
+    (repo / 'ROADMAP.md').write_text(
+        '## Agora\n- **[agora-tag] Pointer only**\n'
+        f'## Work\n{BLOCK}\nSee [prose-tag].\n- Plain [plain-tag].\n'
+        '- **Note** about [outside-tag] and **more**.\n'
+        '## Rejected\n- **[rejected-tag] Rejected bullet**\n**🟡 [rejected-item] Rejected item**\n',
+        encoding='utf-8', newline='\n')
+
+    assert agora.defined(repo).keys() == {'now'}
 
 
 @pytest.mark.parametrize('action', ['Continue [now].', f'Check `{ISSUE}`.', 'none'])

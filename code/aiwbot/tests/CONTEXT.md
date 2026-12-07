@@ -27,12 +27,12 @@ A subdirectory under `WARN_FILES` folds back into this table unless it carries i
 | [`turn/`](turn/CONTEXT.md) | One message in, one answer out: triggers, directives, delivery, and INBOX capture. |
 | [`voice/`](voice/CONTEXT.md) | The audio-in-out pipeline: transcribe in, speak out, and what the chat says while it listens. |
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`__init__.py`](__init__.py) | [`__init__.pyi`](__init__.pyi) | — | **facade** — __init__.py — marks tests as a package. |
-| [`chatkit.py`](chatkit.py) | [`chatkit.pyi`](chatkit.pyi) | `Bubble`, `Chat`, `FakeReplyAnchor`, `FakeMsg`, `Origin` | chatkit.py — shared Telegram fakes: a chat that records every write, its bubbles, and the origin message replies hang off. Extracted from the Stage 3 sealing tests when Stage 4 needed the same three objects — the ask bubbles are sent through exactly the same reply primitives. |
-| [`conftest.py`](conftest.py) | [`conftest.pyi`](conftest.pyi) | `store` | conftest.py — fixtures shared by the panel tests: an in-memory config and a fake backend. |
-| [`fixtures/claude_pong.json`](fixtures/claude_pong.json) | — | — | One recorded `claude -p --output-format json` answer — the fixture the boundary's parser tests read. |
-| [`panelkit.py`](panelkit.py) | [`panelkit.pyi`](panelkit.pyi) | `Fake`, `labels`, `texts`, `data`, `capabilities` | panelkit.py — shared panel-test kit: a fake backend plus keyboard readers. |
-| [`streamkit.py`](streamkit.py) | [`streamkit.pyi`](streamkit.pyi) | `deltas`, `result`, `FakeStream`, `Clock`, `send` | streamkit.py — shared streaming-test kit: an async-generator fake backend and a clock. The suite had no async-generator fake at all before F4 — every backend was faked at the pure parser boundary or by monkeypatching `dispatch.turn` as a plain coroutine, neither of which can exercise "events arrive over time". This is that missing boundary. |
+| File | API | Description |
+|------|-----|-------------|
+| `__init__.py` | — | **facade** — marks tests as a package. |
+| `chatkit.py` | `Bubble`, `Chat`, `FakeReplyAnchor`, `FakeMsg`, `Origin` | shared Telegram fakes: a chat recording every write, its bubbles, and origin messages. |
+| `conftest.py` | `store` | fixtures shared by the panel tests: an in-memory config and a fake backend. |
+| `fixtures/claude_pong.json` | — | One recorded `claude -p --output-format json` answer — the fixture the boundary's parser tests read. |
+| `panelkit.py` | `Fake`, `labels`, `texts`, `data`, `capabilities` | shared panel-test kit: a fake backend plus keyboard readers. |
+| `streamkit.py` | `deltas`, `result`, `FakeStream`, `Clock`, `send` | shared streaming-test kit: an async-generator fake backend and a clock. |
 <!-- routing:end -->

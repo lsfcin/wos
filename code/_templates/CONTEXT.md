@@ -22,10 +22,10 @@
 
 | File | Description |
 |------|-------------|
-| [`ISSUES.md`](ISSUES.md) | [Project Name] — Issues |
-| [`README.md`](README.md) | [One-line tagline — what it is and why it matters.] |
-| [`ROADMAP.md`](ROADMAP.md) | [Project Name] — Roadmap |
-| [`SETUP.md`](SETUP.md) | Everything needed to run this project locally from scratch. |
-| [`SPECS-module.md`](SPECS-module.md) | SPEC: [module name] |
-| [`SPECS.md`](SPECS.md) | Design decisions, algorithms, conventions, and architecture rationale. |
+| `ISSUES.md` | [Project Name] — Issues |
+| `README.md` | [One-line tagline — what it is and why it matters.] |
+| `ROADMAP.md` | [Project Name] — Roadmap |
+| `SETUP.md` | Everything needed to run this project locally from scratch. |
+| `SPECS-module.md` | SPEC: [module name] |
+| `SPECS.md` | Design decisions, algorithms, conventions, and architecture rationale. |
 <!-- routing:end -->

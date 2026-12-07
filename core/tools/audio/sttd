@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import ctypes
 import gc
 import json
 import os
@@ -21,36 +20,14 @@ if str(_HERE) not in sys.path:
 
 import stt as shared_stt  # noqa: E402
 
-_CUDA_LIBS = (
-    "nvidia/cu13/lib/libcublas.so.13", "nvidia/cu13/lib/libcublasLt.so.13",
-    "nvidia/cudnn/lib/libcudnn.so.9", "nvidia/cudnn/lib/libcudnn_ops.so.9",
-    "nvidia/cudnn/lib/libcudnn_cnn.so.9", "nvidia/cudnn/lib/libcudnn_graph.so.9",
-    "nvidia/cudnn/lib/libcudnn_heuristic.so.9",
-)
 
-
-def _preload_cuda_libs() -> None:
-    site = _ROOT / ".venv" / "lib" / f"python{sys.version_info.major}.{sys.version_info.minor}" / "site-packages"
-    for rel in _CUDA_LIBS:
-        lib = site / rel
-        if lib.is_file():
-            try:
-                ctypes.CDLL(str(lib), mode=ctypes.RTLD_GLOBAL)
-            except OSError:
-                pass
-
-
-def _load_whisper() -> tuple[object, str]:
-    models_hf = _ROOT / "models" / "hf"
-    if models_hf.is_dir():
-        os.environ.setdefault("HF_HOME", str(models_hf))
-    _preload_cuda_libs()
-    from faster_whisper import WhisperModel
-    local_only = (models_hf / "hub").is_dir()
-    try:
-        return WhisperModel(shared_stt._MODEL_NAME, device="cuda", compute_type="int8_float16", local_files_only=local_only), "cuda:int8_float16"
-    except Exception:
-        return WhisperModel(shared_stt._MODEL_NAME, device="cpu", compute_type="int8", local_files_only=local_only), "cpu:int8"
+def _req_kwargs(fn, req: dict) -> dict:
+    return shared_stt.transcribe_kwargs(
+        fn, lang=str(req.get("lang") or "pt"), prompt=req.get("prompt") or None,
+        vad_filter=bool(req.get("vad_filter", True)), hotwords=req.get("hotwords") or None,
+        condition_on_previous_text=bool(req.get("condition_on_previous_text", True)),
+        vad_parameters=req.get("vad_parameters") or None,
+    )
 
 
 class SttEngine:
@@ -145,30 +122,32 @@ class SttEngine:
         path = str(req.get("path", ""))
         if not path:
             return {"ok": False, "error": "missing path"}
-        lang, prompt, vad = str(req.get("lang") or "pt"), req.get("prompt"), bool(req.get("vad_filter", True))
+        payload = {"op": "transcribe", "path": path, "lang": str(req.get("lang") or "pt"),
+                   "prompt": req.get("prompt") or "", "vad_filter": bool(req.get("vad_filter", True)),
+                   "hotwords": req.get("hotwords") or "",
+                   "condition_on_previous_text": bool(req.get("condition_on_previous_text", True)),
+                   "vad_parameters": req.get("vad_parameters") or dict(shared_stt._DEFAULT_VAD)}
         with self._lock:
             if self._loader is None:
-                return self._transcribe_worker({"op": "transcribe", "path": path, "lang": lang,
-                                                "prompt": prompt or "", "vad_filter": vad})
+                return self._transcribe_worker(payload)
             if self._model is None:
                 self._model, self._device = self._loader()
             self._last_used = self._clock()
-            segments, _info = self._model.transcribe(path, language=lang, initial_prompt=prompt or None, vad_filter=vad)
-            out = [{"text": s.text, "avg_logprob": float(s.avg_logprob)} for s in segments]
+            segments, _info = self._model.transcribe(path, **_req_kwargs(self._model.transcribe, req))
+            out = [shared_stt.serialize_segment(s) for s in segments]
             self._last_used = self._clock()
         return {"ok": True, "segments": out, "device": self._device}
 
 
 def _worker_main() -> int:
-    model, device = _load_whisper()
+    model, device = shared_stt.load_cuda_whisper(_ROOT)
     for line in sys.stdin:
         if not line.strip():
             continue
         try:
             req = json.loads(line)
-            segs, _ = model.transcribe(str(req.get("path", "")), language=str(req.get("lang") or "pt"),
-                                       initial_prompt=req.get("prompt") or None, vad_filter=bool(req.get("vad_filter", True)))
-            resp = {"ok": True, "segments": [{"text": s.text, "avg_logprob": float(s.avg_logprob)} for s in segs], "device": device}
+            segs, _ = model.transcribe(str(req.get("path", "")), **_req_kwargs(model.transcribe, req))
+            resp = {"ok": True, "segments": [shared_stt.serialize_segment(s) for s in segs], "device": device}
         except Exception as exc:
             resp = {"ok": False, "error": str(exc)}
         sys.stdout.write(json.dumps(resp, ensure_ascii=False) + "\n")

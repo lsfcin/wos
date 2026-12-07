@@ -1,6 +1,4 @@
-# Frontmatter validation for every layer of the agent library — skills, flows, the flow
-# composition DAG, and agents. The law is core/SCHEMA.md and core/SCHEMA-layers.md; this only
-# enforces it. A LIBRARY, not an entrypoint — core/tools/wos/sync-skills owns the CLI.
+# Frontmatter and `uses:` DAG validator for skills, flows, and agents (`core/SCHEMA-layers.md`; driven by `sync-skills`).
 #
 # Every function takes its root as an ARGUMENT and returns what it found. The bash read $WORKSPACE
 # from whoever sourced it and printed as it went, so testing one rule meant spawning a

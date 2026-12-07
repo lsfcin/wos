@@ -11,7 +11,7 @@ from file_law import FACADES, is_code_file, load_limits  # noqa: E402
 from hoist import hoist, md_blurb  # noqa: E402
 from part_table import EMPTY_CELL, render_table  # noqa: E402
 from workspace_meta import (  # noqa: E402
-    ALL_EXTS, PLACEHOLDER, extract_api, file_description, interface_for,
+    ALL_EXTS, PLACEHOLDER, extract_api, file_description,
 )
 
 # The number lives in limits.env, never here — this file held the only copy for months
@@ -142,9 +142,17 @@ def build_sub_rows(link_list: list, preserved_subs: dict) -> str:
         rows.append(f'| [`{sub.name}/`]({link}) | {desc} |')
     return '\n'.join(rows)
 
-HEADERS   = ('File', 'Interface', 'API', 'Description')
-ALWAYS    = (0, 3)          # File and Description are the table; the rest earn their place
+HEADERS   = ('File', 'API', 'Description')
+ALWAYS    = (0, 2)          # File and Description are the table; API earns its place when populated
 FACADE_PREFIX = '**facade** — '
+
+
+def _strip_name_prefix(rel: str, desc: str) -> str:
+    """Drop redundant `<filename> — ` / `<stem>: ` lead-in already shown in column 1."""
+    for tok in (rel, Path(rel).name, Path(rel).stem):
+        if m := re.match(r'^(?:`)?' + re.escape(tok) + r'(?:`)?\s*(?:—|–|-|:)\s+', desc, re.I):
+            return desc[m.end():].strip() or desc
+    return desc
 
 
 def _strip_facade(desc: str) -> str:
@@ -160,30 +168,19 @@ def _strip_facade(desc: str) -> str:
     return desc
 
 def build_file_rows(files_with_rel: list, preserved: dict, ctx_dir: Path) -> str:
-    """The routing table, minus any generated column that is empty on every row.
-
-    Measured 2026-07-30: 773 of 1242 rows workspace-wide carried an em-dash Interface,
-    paying table width in every read to say "nothing here". A column that says nothing
-    for every file in a directory is not information about that directory.
-    """
+    """The routing table, minus any generated column that is empty on every row."""
     rows = []
     for f, rel in sorted(files_with_rel, key=lambda x: (x[0].name not in FACADES, x[1])):
         pre  = FACADE_PREFIX if f.name in FACADES else ''
         kept = _strip_facade(preserved.get(rel, preserved.get(f.name, PLACEHOLDER)))
         found = file_description(f)
-        # Every description here is hoisted text and takes the same bound. A `.md`'s is its own
-        # file's blurb, written under its own H1 in its own directory, so it is rebased too. A
-        # code file's has nothing to rebase — but it is not the one-liner this used to assume:
-        # `comment_paragraph` reads a whole PARAGRAPH for every `#`-commented language, so an
-        # author explaining themselves at length published the explanation into a table one
-        # directory up. The row that taught this was 1,300 characters of two bugs' history
-        # (2026-09-11), in a CONTEXT.md the context gate makes mandatory.
         if found:
+            found = _strip_name_prefix(rel, found)
             folded = Path(rel).parent
             rebase = f.suffix == '.md' and str(folded) != '.'
             found = hoist(found, f'{folded}/' if rebase else '')
-        desc = pre + (found or kept)
-        rows.append((f'[`{rel}`]({rel})', interface_for(f, ctx_dir), extract_api(f), desc))
+        desc = pre + (found or _strip_name_prefix(rel, kept))
+        rows.append((f'`{rel}`', extract_api(f), desc))
     return render_table(HEADERS, rows, ALWAYS)
 
 def build_routing_block(sub_content: str, file_content: str, rs: str, re_end: str) -> str:

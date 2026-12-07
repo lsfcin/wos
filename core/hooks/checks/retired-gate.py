@@ -58,8 +58,7 @@ def main() -> int:
     scoreboard.record('retired-tokens', 'found')
     print(json.dumps({'hookSpecificOutput': {
         'hookEventName': 'PostToolUse',
-        'additionalContext': '⚠ RETIRED TOKEN — this rename was finished; the spelling was not.\n'
-                             + '\n'.join(hits),
+        'additionalContext': '⚠ RETIRED TOKEN — replace dead spelling:\n' + '\n'.join(hits),
     }}))
     return 0
 

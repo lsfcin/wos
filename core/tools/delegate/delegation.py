@@ -40,8 +40,9 @@ Never rate your own confidence.'''
 WRITE = '''## Write
 Edit files in this directory, and only these (a path ending in / is a directory):
 {paths}
-These checks run after you, from this directory; make them pass, never edit what they run:
+The wrapper runs these checks after you exit, from this directory; make them pass, never edit what they run:
 {checks}
+Do NOT return status: blocked just because your sandbox lacks loopback, a browser, or external services — edit the files so the wrapper's checks pass, and list any checks you could not run locally under ## Unverified.
 Your ## Answer says what you changed and why, in a few lines; never paste the files.'''
 # Only the contract's own headings split a text: a worker's `## Finding 1` stays inside its Answer (argon, 2026-11-26).
 HEADINGS = ('Context', 'Last Failure', 'Answer', *LISTS, 'Questions', 'Subtasks')
@@ -105,10 +106,13 @@ def bundle(paths: list, root: pathlib.Path, budget: int = CONTEXT_TOKENS * CHARS
     return '\n\n'.join(inline), by_path
 
 
-def prompt(c: dict, inline: str, by_path: list) -> str:
+def prompt(c: dict, inline: str, by_path: list, timeout: int | None = None) -> str:
     """The return format, then the task: the caller puts the role's pre-prompt before it."""
     s = c['sections']
-    task = [f'# Task\ngoal: {c["goal"]}\nwork: {c["work"]}  (attempt {c["attempt"][0]} of {c["attempt"][1]})']
+    head = f'# Task\ngoal: {c["goal"]}\nwork: {c["work"]}  (attempt {c["attempt"][0]} of {c["attempt"][1]})'
+    if timeout is not None:
+        head += f'\ndeadline: {timeout}s'
+    task = [head]
     task += [f'## {k}\n{s[k]}' for k in ('Context', 'Last Failure') if k in s]
     task += [f'## Files\n{inline}'] if inline else []
     task += [f'## Files to read yourself\n' + '\n'.join(by_path)] if by_path else []

@@ -1,4 +1,5 @@
 # test_directives.py — F3a: read leading harness/model words off a bot-prefixed message, $0.
+#
 # The index is fixed here so the test neither shells opencode nor reads its sqlite — it pins
 # the PARSING, and backend_names() (used for harness self-aliases) is pure, no I/O.
 import pytest

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# WHEN it fires. The fourth law module: file_law.py says what a file IS, schema_law.py what a name
-# MAY BE, feature_law.py which features are LIVE — this one says at which moment a live feature
-# runs. Like the other three it reads its answer out of declared files rather than holding one.
+# WHEN it fires — fourth law module: reads declared registrations to say when each live feature runs.
+#
+# Sibling of file_law.py (what a file IS), schema_law.py (what a name MAY BE), and feature_law.py (what is LIVE).
 #
 # Why it exists (2026-08-18): the picture of this workspace had no machine-readable answer and used
 # a 13-entry dict keyed on DIRECTORY CONVENTION instead, which every consumer had to label

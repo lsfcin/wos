@@ -1,9 +1,0 @@
-from _typeshed import Incomplete
-from pathlib import Path
-
-HARNESS_MANDATED: Incomplete
-UPPERCASE_MD: Incomplete
-
-def check_name(path: Path, allowed: set, exempt: set) -> str | None: ...
-def failures_for(path: Path, allowed: set, exempt: set, scopes: dict, vocabulary: set, enforced: set | None = None) -> list: ...
-def main() -> int: ...

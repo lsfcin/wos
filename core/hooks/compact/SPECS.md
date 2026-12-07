@@ -26,11 +26,8 @@ rtk parses the **first line** of a Bash payload and nothing else, and when that 
 
 ## Where the shim is registered, and why exactly once
 
-**`~/.claude/settings.json`, never the project file.** Claude Code merges hooks across settings scopes and runs *all* matches, so a project entry does not replace a global one — it runs beside it.
-For weeks both `rtk hook claude` (global) and this shim (project) fired on every Bash call, returning two competing `updatedInput` values for a payload both could rewrite, with no documented precedence.
-
-Registering globally also covers sessions started **inside nested `code/*` repos**, which carry no project settings of their own and would otherwise get line-1-only compaction. The one-line registration and the check that verifies it: [`SETUP-compaction.md`](../../../SETUP-compaction.md)
-§ RTK — Claude Code registration.
+- **Claude Code & ZCode**: registered once at user scope (`~/.claude/settings.json`, `~/.zcode/cli/config.json`) — running both `rtk hook claude` and this shim produces competing `updatedInput` values. Global registration also covers nested `code/*` repos. See [`SETUP-compaction.md`](../../../SETUP-compaction.md).
+- **Codex, Antigravity, opencode & Copilot**: their workspace shims (`core/hooks/codex/policy.py`, `core/hooks/antigravity/antigravity_policy.py`, `.opencode/plugins/workspace-policy.js`, `core/hooks/copilot/copilot-pre-tool.py`) call `bash-compact-rewrite.py` directly after `dispatch.py` allows, mapping `updatedInput.command` to each harness's rewrite channel (`updatedInput`, `overwrite.CommandLine`, `args.command`/`cmd`, or `modifiedArgs`). Because `rtk` reports success after a `pre-commit` refusal on `git commit` (`b20260924-rtk-commit-false-ok`), `has_git_commit()` keeps every `git ... commit` segment untouched across all harnesses.
 
 ## Three undocumented harness facts this rests on
 

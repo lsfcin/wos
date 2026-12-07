@@ -1,4 +1,4 @@
-# workers.py — the one way a tool calls an outside worker (another harness's model): find it, call it, classify what came back, and log who answered.
+# workers.py — unified outside-worker runner (`core/workers.txt` + `core/models.txt`): resolve, call, classify, log.
 #
 # WHY ONE MODULE. delegate/ask and describe.py each built their own vendor call — two ideas of where
 # a binary lives, of what a spent quota looks like, of what a timeout leaves running.
@@ -87,14 +87,12 @@ def cooling(worker: str, now: str = '') -> str:
             last, run = (f[0], run + 1) if f[4] == 'quota' else ('', 0)
     stamp = lambda s: time.mktime(time.strptime(s, '%Y-%m-%dT%H:%M'))  # noqa: E731
     hours = COOLDOWNS_H[min(run, len(COOLDOWNS_H)) - 1] if run else 0
-    if last and stamp(now or time.strftime('%Y-%m-%dT%H:%M')) - stamp(last) < hours * 3600:
-        return last
-    return ''
+    return last if last and stamp(now or time.strftime('%Y-%m-%dT%H:%M')) - stamp(last) < hours * 3600 else ''
 
 
-def deadline(worker: str) -> int:
-    """min(ceiling, max(floor, 3 × p90)) of the worker's ok calls; the ceiling under MIN_OK of them."""
-    oks = [float(f[5]) for f in calls() if f[1] == worker and f[4] == 'ok']
+def deadline(worker: str, role: str = '-') -> int:
+    """min(ceiling, max(floor, 3 × p90)) of ok calls in this role (a draft outlasts a verdict); the ceiling under MIN_OK."""
+    oks = [float(f[5]) for f in calls() if f[1] == worker and f[3] == role and f[4] == 'ok']
     return TIMEOUT if len(oks) < MIN_OK else int(min(TIMEOUT, max(FLOOR_S, 3 * statistics.quantiles(oks, n=10)[-1])))
 
 
@@ -144,7 +142,9 @@ def _codex(exe, model, prompt, cwd, timeout, write=False):
 
 def _opencode(exe, model, prompt, cwd, timeout, write=False):
     """--format json: the answer is the text parts of the event stream, never the pretty print."""
-    code, raw = run([exe, 'run', '--pure', '--format', 'json', *['--auto'][:write], '-m', model, prompt], cwd=cwd, timeout=timeout)
+    perms = json.dumps({'external_directory': 'deny', **({} if write else {'edit': 'deny'})})
+    code, raw = run(['env', f'OPENCODE_PERMISSION={perms}', exe, 'run', '--pure', '--format', 'json',
+                     *['--auto'][:write], *(['--dir', cwd] if cwd else []), '-m', model, prompt], cwd=cwd, timeout=timeout)
     parts = []
     for line in raw.splitlines():
         try:
@@ -178,7 +178,7 @@ def call(worker: str, prompt: str, role: str = '-', cwd: str | None = None, judg
     elif not exe:
         code, text = 127, f'{row["harness"]} not found (${PLACES[row["harness"]][0]}, PATH, app place)'
     else:
-        code, text = ADAPTERS[row['harness']](exe, model, prompt, cwd or str(ROOT), deadline(worker), write)
+        code, text = ADAPTERS[row['harness']](exe, model, prompt, cwd or str(ROOT), deadline(worker, role), write)
     result = Result(worker, model, classify(code, text), text.strip(), round(time.monotonic() - start, 1))
     record(result, role, judge(result.text) if judge and result.status == 'ok' else '')
     return result

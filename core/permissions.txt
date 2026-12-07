@@ -1,4 +1,5 @@
 # Neutral permission levels: what an agent may do without asking.
+#
 # Tab-separated columns:
 #   kind   level | rule
 #   level   guarded | standard | open

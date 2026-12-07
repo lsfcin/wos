@@ -1,4 +1,5 @@
-# Usage: core/run tools/pdf/bench/relevance_train.py <out-dir> [--recall 0.98] [--write <profile-dir>] — fit pdf_relevance's weights on <out-dir>/signals.tsv and labels.tsv, leaving one document out at a time, and print what the bar would skip and miss
+# Fit `pdf_relevance` L1 weights on `signals.tsv` + `labels.tsv` with leave-one-document-out CV.
+# Usage: core/run tools/pdf/bench/relevance_train.py <out-dir> [--recall 0.98] [--write <profile-dir>]
 #
 # The model half of the relevance bench (the panel, 2026-11-25): an L1 logistic regression, because
 # 50 documents are too few for a tree and a person must be able to read why a figure was skipped.

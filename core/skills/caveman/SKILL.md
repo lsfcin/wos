@@ -1,10 +1,8 @@
 ---
 name: caveman
 description: >
-  Ultra-compressed communication mode — router. Cuts token usage ~75% by speaking like a smart
-  caveman while keeping full technical accuracy, across six intensity levels and six sub-commands.
-  Use when the user says "caveman mode", "talk like caveman", "less tokens",
-  "be brief", or invokes /caveman. Also auto-triggers when token efficiency is requested.
+  Ultra-compressed communication mode — router (~75% token cut, full technical accuracy, six levels).
+  Use on "caveman mode", "talk like caveman", "less tokens", "be brief", or /caveman.
 ---
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.

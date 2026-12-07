@@ -102,6 +102,9 @@ export function buildPayloads(args, toolName) {
   const fp = normalizePath(firstString(args, PATH_KEYS))
   if (!fp) return []
   const payload = { file_path: fp, session_id: SESSION_ID }
+  for (const k of ["offset", "limit", "startLine", "endLine"]) {
+    if (args[k] !== undefined && args[k] !== null && args[k] !== "") payload[k] = args[k]
+  }
   for (const [key, keys] of [["content", CONTENT_KEYS], ["old_string", OLD_KEYS],
                              ["new_string", NEW_KEYS]]) {
     const value = firstString(args, keys)
@@ -141,6 +144,7 @@ export function run(script, payload, canonical, { stdin } = {}) {
   if (!py) return { status: 1, stdout: "", stderr: "workspace-policy: no venv interpreter — run /install" }
   const argv = script.endsWith(".sh") ? ["bash", script] : [py, script]
   if (stdin) {
+    delete env.CLAUDE_TOOL_INPUT
     return spawnSync(argv[0], argv.slice(1), {
       input: json, env, cwd: WORKSPACE, encoding: "utf8",
     })
@@ -165,8 +169,11 @@ export async function warn(client, msg) {
   let text = (msg || "").trim()
   if (!text) return
   try {
-    const said = JSON.parse(text)?.hookSpecificOutput?.additionalContext
-    if (typeof said === "string" && said.trim()) text = said.trim()
+    const hso = JSON.parse(text)?.hookSpecificOutput
+    if (hso && typeof hso === "object") {
+      text = typeof hso.additionalContext === "string" ? hso.additionalContext.trim() : ""
+      if (!text) return
+    }
   } catch {}
   try {
     await client.app.log({ body: { service: "workspace-policy", level: "warn", message: text } })

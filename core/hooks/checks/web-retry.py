@@ -34,13 +34,9 @@ STATUS = re.compile(r'HTTP/[\d.]+ (403|429|5\d\d)\b|ERROR (403|429|5\d\d)\b')
 WCODE = re.compile(r'^\s*(?:\S+\s)?(000|403|429|5\d\d)\b', re.M)
 
 HINTS = {
-	'cert': 'the server may omit its intermediate: read the AIA URL '
-	        '(openssl s_client -connect HOST:443 | openssl x509 -noout -ext authorityInfoAccess), '
-	        'add that certificate to a --cacert bundle. Never -k.',
-	'filtered': 'the server may be filtering the client: retry with a browser User-Agent (-A) and '
-	            'Accept headers, then a longer --max-time, -4 or -6, --http1.1.',
-	'unreachable': 'try another host (www., ww2.), an official mirror, the Wayback copy '
-	               '(web.archive.org/web/2026/URL) or another network before concluding.',
+	'cert': 'missing intermediate: read AIA (openssl s_client -connect HOST:443 | openssl x509 -noout -ext authorityInfoAccess) + --cacert. Never -k.',
+	'filtered': 'client-filtered: retry with browser User-Agent (-A) + Accept, --max-time, -4/-6, --http1.1.',
+	'unreachable': 'try www./ww2., mirror, or Wayback (web.archive.org/web/2026/URL) before concluding.',
 }
 KIND_OF_CODE = {'6': 'unreachable', '7': 'unreachable', '28': 'filtered', '35': 'cert',
                 '52': 'filtered', '56': 'filtered', '60': 'cert'}
@@ -82,9 +78,7 @@ def main() -> int:
 	if not fresh:
 		return 0
 	scoreboard.record('web-retry', 'found')
-	lines = [f'⚠ WEB FETCH FAILED ({hosts[0]}): a first failure is not proof the site is down.']
-	lines += [f'- {HINTS[k]}' for k in fresh]
-	lines.append('- Say what you tried before you call it unreachable or hand it to Lucas.')
+	lines = [f'⚠ WEB FETCH FAILED ({hosts[0]}): ' + ' '.join(HINTS[k] for k in fresh)]
 	event = str(raw.get('hook_event_name') or 'PostToolUse')
 	print(json.dumps({'hookSpecificOutput': {'hookEventName': event,
 	                                         'additionalContext': '\n'.join(lines)}}))

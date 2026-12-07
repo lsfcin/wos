@@ -1,4 +1,4 @@
-# Every worker a session can hand work to, declared by hand: one model reached through one harness, with the id that harness resolves, its cost, and when its call was last proven. Read by core/tools/workers.py.
+# Outside workers (one model per harness route, pinned id, cost, last proof); model traits live in `core/models.txt` (`core/tools/workers.py`).
 #
 # What the model itself is good and bad at, and its vendor, is core/models.txt, joined by `model`.
 # id: pinned, not an alias — codex, agy and opencode take no level alias, so a retired id is a

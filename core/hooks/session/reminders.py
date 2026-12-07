@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# SessionStart — the soft reminders, in one voice: what has piled up, what has gone unreviewed, what
-# has not reached the public repo, a disk filling up, and the PRs waiting on a watched repo. One file,
-# switches per reminder, and at most one message.
+# SessionStart — emit soft reminders in one voice (inbox, compass, publish, memory, outbox).
+#
+# One file, switches per reminder, and at most one combined message.
 #
 # THREE FILES BECAME ONE ON 2026-09-17: each asked the model to "fold both into one gentle line", a
 # structural problem solved by asking nicely. Here the folding is the code: main() prints ONCE.
 #
 # TONE IS LOAD-BEARING AND LIVES IN brain/FOUNDATIONS.md — *what has good wind*, never guilt. A
-# reminder is ignorable by design: it says the number, offers the command, and never asks twice.
+# reminder is ignorable by design: it says the number, offers the action, and never asks twice.
 import json
 import os
 import re
@@ -65,7 +65,7 @@ def inbox() -> str:
     age = (time.time() - os.path.getmtime(INBOX)) / 86400
     level = 'LOUD' if n >= INBOX_LOUD else 'warn'
     return (f'INBOX [{level}]: {n} untriaged entries in brain/INBOX.md '
-            f'(threshold {INBOX_WARN}; last touched {age:.0f}d ago) — offer /inbox.')
+            f'(threshold {INBOX_WARN}; last touched {age:.0f}d ago) — offer to triage with the WOS inbox skill.')
 
 
 def compass() -> str:
@@ -79,7 +79,7 @@ def compass() -> str:
     days = (date.today() - last).days
     if days < COMPASS_STALE_DAYS:
         return ''
-    return f'COMPASS: last review was {days}d ago — offer /compass when it feels right.'
+    return f'COMPASS: last review was {days}d ago — offer a review with the WOS compass skill.'
 
 
 def roadmap() -> str:
@@ -97,29 +97,29 @@ def _git(*args, cwd=WORKSPACE_ROOT) -> str:
     return done.stdout.strip() if done.returncode == 0 else ''
 
 
-def publish() -> str:
-    """Work that landed here and has not reached the repo his students clone.
-
-    ASKED OF GIT, NOT OF THE SYNC: `publish/repo --check` takes 3.1 s and every session pays a
-    SessionStart (core/experiments/hook-latency.md); two `git log` calls take 16 ms and say whether
-    work COULD have crossed. The target is rebuilt, never edited, so its history IS the publish log.
-    """
+def publish_status(count_orphans: bool = False) -> tuple[int, int | None]:
+    """Count changes with two git logs and audit unclaimed files only on request."""
     sys.path.insert(0, str(WORKSPACE_ROOT / 'core/tools/wos/publish'))
     import crossing  # noqa: PLC0415 — only reached when the switch is on
     floor = crossing.floor()
     if not floor.target.is_dir():
-        return ''
+        return 0, None
     last = _git('log', '-1', '--format=%cI', cwd=floor.target)
     if not last:
-        return ''
+        return 0, None
     log = _git('log', f'--since={last}', '--format=%h', '--',
                *(floor.roots + floor.files + floor.trees))
     behind = len(log.split('\n')) if log else 0
+    orphans = len(crossing.report().orphans) if count_orphans else None
+    return behind, orphans
+
+
+def publish() -> str:
+    behind, _ = publish_status(count_orphans=False)
     if behind < PUBLISH_WARN:
         return ''
-    return (f'PUBLISH: {behind} commits have touched trees that cross since the public repo was '
-            f'last rebuilt — the improvements are written but have not reached the clone. '
-            f'Offer /publish.')
+    return (f'PUBLISH: {behind} commits with public changes since the last rebuild '
+            f'— offer to rebuild with the WOS publish skill.')
 
 
 def disk() -> str:

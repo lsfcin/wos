@@ -1,7 +1,5 @@
 # Setup — a working clone
-> What must exist before anything else in this workspace runs: the permission level the installing
-> agent works under, the interpreter every tool is spawned with, and the gates that fire on commit.
-> Run these in order and stop at the first check that will not pass.
+> Prerequisites before anything else runs: agent permission level, shared Python venv interpreter, and commit-time git hooks. Run in order and stop at the first failing check.
 > feature: permissions, declared-deps, github-auth, brain-dashboard, git-hooks, branch-lock, skill-mirrors
 > enforced-by: core/tools/test/workspace/test_setup_executable.py
 

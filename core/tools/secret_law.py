@@ -1,5 +1,4 @@
-# secret_law.py — the one definition of what counts as a secret: the patterns, the redaction a
-# transcript needs, and the scan that REFUSES a file rather than cleaning it.
+# secret_law.py — shared secret patterns: transcript `redact()` and file-blocking `scan()`.
 #
 # Two families need these patterns now, so core/tools/SPECS.md § Naming puts them at this root:
 # chat/ redacts a transcript it is about to write, wos/publish refuses a file it is about to copy.

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-# Level 0 gate (core/SCHEMA.md § The .md type system): a staged file must be a known .md type or a
-# well-shaped instance, must sit where its type is allowed to live, must give the routing table
-# something to write about it, and a CONTEXT.md must not hand-list files. Zero-token, no LLM.
+# Level 0 gate (core/SCHEMA.md § The .md type system): staged files must match a known .md type/shape,
+# sit where allowed, carry a routing description, and never hand-list files in CONTEXT.md. Zero-token.
 #
 # The law is PARSED from core/SCHEMA.md by schema_law.py, never restated here. It was
 # already duplicated across three files before this gate existed, which is the exact drift

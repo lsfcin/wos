@@ -1,5 +1,4 @@
-# Mirror generation for the skill library: listing, copy mirrors, command-file copies, and orphan
-# pruning. A LIBRARY, not an entrypoint — core/tools/wos/sync-skills drives it and owns the CLI.
+# Skill/command mirror generator and orphan pruner (library driven by `core/tools/wos/sync-skills`).
 #
 # PORTED FROM BASH 2026-09-01. The bash spent ~300 forks per run (a `basename` per skill per
 # mirror, a `cmp` per copy, and one whole Python interpreter per command file inside

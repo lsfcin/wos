@@ -1,5 +1,5 @@
 # Usage: core/tools/wos/session/reads [--project <name>] [--session <id>] [--top N | --all]
-# [--sort weight|reads|chars] [--span DAYS] — which files a session reads, how often, and how much
+# [--sort weight|reads|chars] [--span DAYS] [--lod] — which files a session reads, how often, and how much
 # each re-read cost. Reads the local transcripts; no network. `--span` reads the matrix instead,
 # which is recorded at the read and therefore answers for every harness and across sessions.
 #
@@ -11,6 +11,7 @@
 #
 # Zero-token and no new capture: every Read is already in the transcript with its arguments, and its
 # result is the tool_result that follows. Same population as `usage` and `context`.
+import os
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -58,7 +59,41 @@ def _span(days: int) -> int:
 	return 0
 
 
+def _lod() -> int:
+	log = Path(os.environ.get('WOS_LOD_LOG') or platform_law.session_state('lod-events.tsv'))
+	if not log.is_file():
+		print('\n  no LOD events recorded yet\n')
+		return 1
+	by_lvl: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0, 0])
+	depth: dict[tuple[str, str, str], set[str]] = defaultdict(set)
+	for line in log.read_text(encoding='utf-8', errors='replace').splitlines():
+		parts = line.split('\t')
+		if len(parts) != 7:
+			continue
+		_day, sid, kind, lvl, path, orig, srv = parts
+		row = by_lvl[(kind, lvl)]
+		row[0] += 1
+		row[1] += int(orig)
+		row[2] += int(srv)
+		depth[(sid, kind, path)].add(lvl)
+	print(f'\n  {"kind/level":<18}{"events":>8}{"orig KB":>10}{"served KB":>11}')
+	for (kind, lvl), (n, orig, srv) in sorted(by_lvl.items()):
+		print(f'  {f"{kind}/{lvl}":<18}{n:>8}{orig / 1024:>10.1f}{srv / 1024:>11.1f}')
+	rank = {'interface': 1, 'summary': 2, 'slice': 3, 'full': 4}
+	maxed: dict[tuple[str, str], int] = defaultdict(int)
+	for (_sid, kind, _p), lvls in depth.items():
+		top_lvl = max(lvls, key=lambda x: rank.get(x, 0))
+		maxed[(kind, top_lvl)] += 1
+	print('\n  max level reached per session×file:')
+	for (kind, lvl), n in sorted(maxed.items()):
+		print(f'  {f"{kind}/{lvl}":<18}{n:>8}')
+	print()
+	return 0
+
+
 def main() -> int:
+	if '--lod' in sys.argv:
+		return _lod()
 	if '--span' in sys.argv:
 		return _span(int(_arg('--span', '30')))
 	project = _arg('--project', PROJECT)

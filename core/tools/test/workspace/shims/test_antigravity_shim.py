@@ -1,11 +1,15 @@
 # T0: Antigravity provider shim unit test suite.
 import json
+import os
 import subprocess
 import uuid
 from pathlib import Path
 
+import pytest
+
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
 
 SHIM = WORKSPACE_ROOT / "core/hooks/antigravity/antigravity_policy.py"
 
@@ -41,6 +45,7 @@ def test_pre_tool_run_command_allowed():
     assert res.get("decision") == "allow"
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_pre_tool_run_command_blocked_context_gate():
     sid = str(uuid.uuid4())
     cmd = "wc -l core/hooks/brain/brain_attention.py"
@@ -52,6 +57,7 @@ def test_pre_tool_run_command_blocked_context_gate():
     assert "CONTEXT GATE" in res.get("reason", "")
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_pre_tool_run_command_warns_heredoc():
     sid = str(uuid.uuid4())
     cmd = "cat << 'EOF' > outputs/notes.md\nsome content\nEOF"
@@ -63,6 +69,7 @@ def test_pre_tool_run_command_warns_heredoc():
     assert "UNGATED WRITE" in res.get("reason", "")
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_pre_tool_view_file_unseen_subtree_blocked():
     sid = str(uuid.uuid4())
     target = WORKSPACE_ROOT / "core/hooks/brain/brain_attention.py"
@@ -74,6 +81,7 @@ def test_pre_tool_view_file_unseen_subtree_blocked():
     assert "CONTEXT GATE" in res.get("reason", "") or "READ INTERFACE FIRST" in res.get("reason", "")
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_pre_tool_grep_search_unseen_subtree_blocked():
     sid = str(uuid.uuid4())
     target = WORKSPACE_ROOT / "core/hooks/brain"
@@ -116,6 +124,19 @@ def test_pre_invocation_returns_dict():
     assert isinstance(res, dict)
 
 
+def test_pre_invocation_runs_session_start_once_per_conversation(tmp_path):
+    sid = str(uuid.uuid4())
+    env = {**os.environ, "WOS_SESSION_STATE": str(tmp_path)}
+    first = _run_shim("PreInvocation", {"conversationId": sid, "invocationNum": 1}, env=env)
+    second = _run_shim("PreInvocation", {"conversationId": sid, "invocationNum": 1}, env=env)
+    assert (tmp_path / f"agy_session_start_{sid}").exists()
+    # First turn may inject SessionStart reminders; second turn with invocationNum=1 must not repeat them.
+    second_text = "\n".join(s.get("ephemeralMessage", "") for s in second.get("injectSteps", []))
+    assert "REMINDER —" not in second_text
+    assert isinstance(first, dict)
+
+
+@pytest.mark.usefixtures('full_context_chain')
 def test_pre_tool_find_by_name_unseen_subtree_blocked():
     sid = str(uuid.uuid4())
     target = WORKSPACE_ROOT / "core/hooks/brain"
@@ -152,6 +173,7 @@ def test_agents_hooks_json_schema_valid():
                 assert "matcher" not in item, f"{event} must not specify matcher"
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_cli_read_file_and_bash_context_gate_integration():
     sid = str(uuid.uuid4())
     target = WORKSPACE_ROOT / "core/hooks/brain/brain_attention.py"

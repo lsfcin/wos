@@ -26,6 +26,6 @@ These were extracted from the craft monolith (2026-07-23) because they were neve
 
 | File | Description |
 |------|-------------|
-| [`_template.md`](_template.md) | One line — what durable artifact this flow produces. |
-| [`mechanism-search.md`](mechanism-search.md) | Systematic search for social mechanisms (individual motive → collective effect) against a quantified ralo — forced-diversity generation, deliberative human filter, output ready for a test-to-kill pilot. |
+| `_template.md` | One line — what durable artifact this flow produces. |
+| `mechanism-search.md` | Systematic search for social mechanisms (individual motive → collective effect) against a quantified ralo — forced-diversity generation, deliberative human filter, output ready for a test-to-kill pilot. |
 <!-- routing:end -->

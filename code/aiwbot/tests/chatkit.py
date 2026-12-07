@@ -1,6 +1,7 @@
-# chatkit.py — shared Telegram fakes: a chat that records every write, its bubbles, and the
-# origin message replies hang off. Extracted from the Stage 3 sealing tests when Stage 4 needed
-# the same three objects — the ask bubbles are sent through exactly the same reply primitives.
+# chatkit.py — shared Telegram fakes: a chat recording every write, its bubbles, and origin messages.
+#
+# Extracted from the Stage 3 sealing tests when Stage 4 needed the same three objects — the ask
+# bubbles are sent through exactly the same reply primitives.
 from __future__ import annotations
 
 

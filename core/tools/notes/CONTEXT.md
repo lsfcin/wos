@@ -31,13 +31,13 @@ capabilities are chosen when the integration is created, so one secret already c
 <!-- routing:start -->
 ## Routing
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`SPECS.md`](SPECS.md) | — | — | Notion API gotchas and the auth mechanics specific to this tool. |
-| [`notion`](notion) | — | — | Notion CLI: auth, whoami, list, search, read, apply, text |
-| [`notion_auth.py`](notion_auth.py) | [`notion_auth.pyi`](notion_auth.pyi) | `AuthMissing`, `NotShared`, `config_dir`, `token_path`, `save_token` | notion_auth.py — Notion's integration-token store, and the instructions a failure prints |
-| [`notion_core.py`](notion_core.py) | [`notion_core.pyi`](notion_core.pyi) | `ApiRefused`, `normalize_id`, `url`, `request`, `paged` | notion_core.py — Notion REST boundary (workspace-agnostic) for Core/tools/notes/notion |
-| [`notion_lines.py`](notion_lines.py) | [`notion_lines.pyi`](notion_lines.pyi) | `run`, `runs`, `paragraph` | notion_lines.py — compact text (**bold**, [label](url)) to the rich_text runs Notion stores |
-| [`notion_outline.py`](notion_outline.py) | [`notion_outline.pyi`](notion_outline.pyi) | `rich_text`, `block_text`, `marker`, `prop_value`, `title_of` | notion_outline.py — a page as navigable text: block ids, structure, and the words on them |
-| [`notion_write.py`](notion_write.py) | [`notion_write.pyi`](notion_write.pyi) | `OpRefused`, `plan`, `apply`, `load`, `text_op` | notion_write.py — the three writes the Notion API has, planned in full before any one is sent |
+| File | API | Description |
+|------|-----|-------------|
+| `SPECS.md` | — | Notion API gotchas and the auth mechanics specific to this tool. |
+| `notion` | — | Notion CLI: auth, whoami, list, search, read, apply, text |
+| `notion_auth.py` | `AuthMissing`, `NotShared`, `config_dir`, `token_path`, `save_token` | Notion's integration-token store, and the instructions a failure prints |
+| `notion_core.py` | `ApiRefused`, `normalize_id`, `url`, `request`, `paged` | Notion REST boundary (workspace-agnostic) for Core/tools/notes/notion |
+| `notion_lines.py` | `run`, `runs`, `paragraph` | compact text (**bold**, [label](url)) to the rich_text runs Notion stores |
+| `notion_outline.py` | `rich_text`, `block_text`, `marker`, `prop_value`, `title_of` | a page as navigable text: block ids, structure, and the words on them |
+| `notion_write.py` | `OpRefused`, `plan`, `apply`, `load`, `text_op` | the three writes the Notion API has, planned in full before any one is sent |
 <!-- routing:end -->

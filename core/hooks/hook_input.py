@@ -86,6 +86,13 @@ def command_only(command: str) -> str:
 	return ''.join(out)
 
 
+def is_bounded_read(tool_input: dict[str, Any]) -> bool:
+	"""True when a Read call already specifies a line or byte range."""
+	return any(tool_input.get(k) not in (None, '')
+	           for k in ('offset', 'limit', 'StartLine', 'EndLine', 'ByteOffset',
+	                     'start_line', 'end_line', 'startLine', 'endLine'))
+
+
 def is_subagent(raw: dict[str, Any]) -> bool:
 	"""True when this hook fired inside a worker rather than the main thread.
 
@@ -188,6 +195,27 @@ def load_facades(session_id: str) -> set[str]:
 
 def mark_facade(session_id: str, path: str) -> None:
 	_mark(session_id, 'facades', path)
+
+
+def load_md_lod_seen(session_id: str) -> set[str]:
+	return _load(session_id, 'md_lod_seen')
+
+
+def mark_md_lod_seen(session_id: str, path: str) -> None:
+	_mark(session_id, 'md_lod_seen', path)
+
+
+def mark_lod_pending(session_id: str, path: str) -> None:
+	_mark(session_id, 'lod_pending', path)
+
+
+def consume_lod_pending(session_id: str, path: str) -> bool:
+	entry = store(session_id, 'lod_pending') / hashlib.sha1(path.encode('utf-8')).hexdigest()[:16]
+	try:
+		entry.unlink()
+		return True
+	except OSError:
+		return False
 
 
 def announced(session_id: str, kind: str, key: str) -> bool:

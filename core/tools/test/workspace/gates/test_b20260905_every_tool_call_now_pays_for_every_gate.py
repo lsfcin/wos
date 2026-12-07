@@ -22,6 +22,7 @@ import pytest
 import dispatch
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter, posix
+from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
 
 DISPATCH = WORKSPACE_ROOT / 'core/hooks/dispatch.py'
 TABLE = WORKSPACE_ROOT / 'core/hooks/gates.txt'
@@ -101,6 +102,7 @@ def test_a_post_gate_does_not_run_at_pre() -> None:
 	assert post, 'gates.txt declares no post gates, so this case proves nothing'
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_a_gate_guarded_by_dunder_main_actually_runs():
 	"""The gate's own output, and its output through the dispatcher, say the same thing.
 
@@ -116,6 +118,7 @@ def test_a_gate_guarded_by_dunder_main_actually_runs():
 	assert 'UNGATED WRITE' in said
 
 
+@pytest.mark.usefixtures('full_context_chain')
 def test_a_block_keeps_its_own_words_and_its_own_exit_code():
 	"""Exit 2 and the gate's stderr, passed through with nothing added.
 

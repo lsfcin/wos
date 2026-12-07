@@ -36,15 +36,9 @@ lines, chars = size
 
 limits = load_limits()
 if lines >= limits['BLOCK_LINES']:
-    block(f"⛔ SIZE GATE — {file_path} would reach {lines} lines "
-          f"(limit: {limits['BLOCK_LINES']}).",
-          "   Extract shared logic into a new module and import it from existing callers.",
-          "   Do NOT copy existing functions into a new file — copies are blocked at commit.")
+    block(f"⛔ SIZE GATE — {file_path}: {lines} lines (limit: {limits['BLOCK_LINES']}). Extract/import; do not copy.")
 
 if chars >= limits['BLOCK_CHARS']:
-    block(f"⛔ SIZE GATE — {file_path} would reach {chars} characters "
-          f"(limit: {limits['BLOCK_CHARS']}).",
-          "   The document cap, which the line cap cannot be traded against: reflowing is not",
-          "   cutting. Delete what repeats or what nobody reads — core/norms/cap.md.")
+    block(f"⛔ SIZE GATE — {file_path}: {chars} characters (limit: {limits['BLOCK_CHARS']}). Cut repeats (core/norms/cap.md).")
 
 sys.exit(0)

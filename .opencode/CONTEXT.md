@@ -81,14 +81,14 @@ To validate inside a real opencode session, start opencode at the workspace root
 |--------------|-------------|
 | [`skills/`](skills/CONTEXT.md) | OpenCode's discovery point for the skill library: generated copies of core/skills, not tracked. |
 
-| File | Interface | API | Description |
-|------|-----------|-----|-------------|
-| [`index.js`](index.js) | [`index.d.ts`](index.d.ts) | — | **facade** — opencode config facade — public surface consumed by plugins/workspace-policy.js. |
-| [`agents/craft-high.md`](agents/craft-high.md) | — | — | Craft-flow executor, high level — planning, plan review, architecture, escalated coding. Spawned by the craft flow with a single loop file as input. |
-| [`agents/craft-low.md`](agents/craft-low.md) | — | — | Craft-flow executor, low level — mechanical steps (grounding, branch, ship). Spawned by the craft flow with a single loop file as input. |
-| [`agents/craft-medium.md`](agents/craft-medium.md) | — | — | Craft-flow executor, medium level — tests-first, code-until-green, user test. Spawned by the craft flow with a single loop file as input. |
-| [`jsconfig.json`](jsconfig.json) | — | — | ← add first-line comment |
-| [`plugins/jsconfig.json`](plugins/jsconfig.json) | — | — | ← add first-line comment |
-| [`plugins/workspace-policy.js`](plugins/workspace-policy.js) | [`plugins/workspace-policy.d.ts`](plugins/workspace-policy.d.ts) | `WorkspacePolicy`, `blockMsg` | Workspace policy plugin for opencode. |
-| [`wp-helpers.js`](wp-helpers.js) | [`wp-helpers.d.ts`](wp-helpers.d.ts) | `python`, `buildPayloads`, `buildGrepPayload`, `run`, `warn` | Helpers for the workspace-policy opencode plugin. |
+| File | API | Description |
+|------|-----|-------------|
+| `index.js` | — | **facade** — opencode config facade — public surface consumed by plugins/workspace-policy.js. |
+| `agents/craft-high.md` | — | Craft-flow executor, high level — planning, plan review, architecture, escalated coding. Spawned by the craft flow with a single loop file as input. |
+| `agents/craft-low.md` | — | Craft-flow executor, low level — mechanical steps (grounding, branch, ship). Spawned by the craft flow with a single loop file as input. |
+| `agents/craft-medium.md` | — | Craft-flow executor, medium level — tests-first, code-until-green, user test. Spawned by the craft flow with a single loop file as input. |
+| `jsconfig.json` | — | ← add first-line comment |
+| `plugins/jsconfig.json` | — | ← add first-line comment |
+| `plugins/workspace-policy.js` | `WorkspacePolicy`, `blockMsg` | Workspace policy plugin for opencode. |
+| `wp-helpers.js` | `python`, `buildPayloads`, `buildGrepPayload`, `run`, `warn` | Helpers for the workspace-policy opencode plugin. |
 <!-- routing:end -->

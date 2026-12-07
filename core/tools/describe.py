@@ -1,4 +1,4 @@
-# describe.py — the one image describer the tools share (pdf figures, video frames): which model looks, what the image's own text says, and whether the description can be trusted.
+# describe.py — shared image describer (`pdf` figures, `video` frames) with OCR overlap check.
 #
 # WHY ONE MODULE. pdf and video both turn an image into text; two describers would drift into two
 # prompts, two model choices and two ideas of "good enough". core/tools/SPECS.md: a module imported
