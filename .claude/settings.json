@@ -29,15 +29,6 @@
             "command": "sh ${CLAUDE_PROJECT_DIR}/core/run hooks/dispatch.py"
           }
         ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh ${CLAUDE_PROJECT_DIR}/core/run hooks/read/agent-context.py"
-          }
-        ]
       }
     ],
     "PostToolUse": [
@@ -122,17 +113,6 @@
           {
             "type": "command",
             "command": "sh ${CLAUDE_PROJECT_DIR}/core/run hooks/session/reminders.py"
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "sh ${CLAUDE_PROJECT_DIR}/core/run hooks/read/agent-context.py"
           }
         ]
       }

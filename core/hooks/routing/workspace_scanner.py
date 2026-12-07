@@ -74,7 +74,7 @@ def has_code_content(directory: Path) -> bool:
     return any(has_code_content(p) for p in directory.iterdir()
                if p.is_dir() and not p.name.startswith('.') and p.name not in _SKIP_DIRS)
 
-def subdir_scan(directory: Path, rs: str, re_end: str) -> tuple:
+def subdir_scan(directory: Path, rs: str, re_end: str, *, create_placeholders: bool = True) -> tuple:
     fold_list, link_list = [], []
     for sub in carried(sorted(p for p in directory.iterdir()
                               if p.is_dir() and not p.name.startswith('.')
@@ -86,6 +86,9 @@ def subdir_scan(directory: Path, rs: str, re_end: str) -> tuple:
                         if p.is_dir() and not p.name.startswith('.'))
         if has_ctx or len(files) >= SPLIT_THRESHOLD or is_branch:
             if not has_ctx:
+                if not create_placeholders or (sub / 'AGENTS.md').exists():
+                    link_list.append(sub)
+                    continue
                 placeholder = sub / 'CONTEXT.md'
                 placeholder.write_text(
                     f'# {sub.name}\n> ← add description\n\n{rs}\n## Routing\n\n{re_end}\n',
@@ -182,6 +185,22 @@ def build_file_rows(files_with_rel: list, preserved: dict, ctx_dir: Path) -> str
         desc = pre + (found or _strip_name_prefix(rel, kept))
         rows.append((f'`{rel}`', extract_api(f), desc))
     return render_table(HEADERS, rows, ALWAYS)
+
+def summarize_bulk_files(files_with_rel: list, preserved: dict, ctx_dir: Path) -> str:
+    """For `> routing: summary` catalog dirs: keep UPPERCASE .md docs and summarize bulk files by ext."""
+    docs, bulk = [], {}
+    for f, rel in files_with_rel:
+        if f.suffix == '.md' and f.stem.isupper() and '/' not in rel:
+            docs.append((f, rel))
+        else:
+            ext = f.suffix.lower() or '(no ext)'
+            bulk[ext] = bulk.get(ext, 0) + 1
+    parts = [build_file_rows(docs, preserved, ctx_dir)] if docs else []
+    if bulk:
+        counts = ', '.join(f'{n} `{ext}`' for ext, n in sorted(bulk.items(), key=lambda x: (-x[1], x[0])))
+        parts.append(f'_Catalog summarized (`> routing: summary`): {counts} — use index doc, glob, or `rg`._')
+    return '\n\n'.join(parts)
+
 
 def build_routing_block(sub_content: str, file_content: str, rs: str, re_end: str) -> str:
     parts = [rs, '## Routing', '']

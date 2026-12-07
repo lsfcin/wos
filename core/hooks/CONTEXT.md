@@ -21,7 +21,7 @@ Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims
 | [`facade/`](facade/CONTEXT.md) | The facade discipline: read the facade before editing, never import around it. |
 | [`git/`](git/CONTEXT.md) | Gates and self-heals about git state itself: branch shape, gitlinks, .gitignore. |
 | [`postedit/`](postedit/CONTEXT.md) | Sourced post-edit stages: regenerate interfaces, remind, sync, lint. |
-| [`read/`](read/CONTEXT.md) | Who must read what before touching a folder — and who gets handed it instead. |
+| [`read/`](read/CONTEXT.md) | Who must read what before touching a folder — and how CONTEXT.md / LOD interfaces are delivered transparently. |
 | [`routing/`](routing/CONTEXT.md) | The CONTEXT.md routing-table generator, and the delimited-block writer every generator shares. |
 | [`session/`](session/CONTEXT.md) | Session lifecycle: start, prune, precompact wipe, and the SessionStart reminders. |
 | [`stubgen/`](stubgen/CONTEXT.md) | Paper templates, LaTeX label/bib checks, and the LOD interface spec. |

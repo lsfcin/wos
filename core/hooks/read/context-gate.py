@@ -6,8 +6,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import feature_law  # noqa: E402
-from chain import EXEMPT_NAMES, SKIP_PARTS, context_chain, prerequisites
-from hook_input import capability, is_subagent, load_iface_seen, load_seen, parse_stdin
+from chain import (
+	EXEMPT_NAMES,
+	SKIP_PARTS,
+	claim_inject,
+	context_chain,
+	emit_block_with_context,
+	inject_pending_in_batch,
+	prerequisites,
+)
+from hook_input import capability, is_subagent, load_iface_seen, load_seen, normalise, parse_stdin
 from platform_law import WORKSPACE_ROOT  # noqa: E402
 
 # The keys a file-touching call names its target with, in the order a payload carries them. Asked
@@ -33,8 +41,7 @@ def main() -> int:
 	if is_subagent(raw):
 		return 0
 	nearest = feature_law.setting('context-chain-scope', 'full') == 'nearest'
-	if nearest and action == 'read':
-		return 0
+	inject_enabled = feature_law.setting('context-inject', 'on') != 'off'
 	raw = target_path(tool, tool_input)
 	if not raw:
 		return 0
@@ -47,6 +54,10 @@ def main() -> int:
 		return 0
 	if not target.is_relative_to(WORKSPACE_ROOT):
 		return 0
+	if action == 'read' and (nearest or inject_enabled):
+		if inject_enabled and target.name == 'CONTEXT.md' and target.is_file():
+			claim_inject(session_id, target, batch_guard=False)
+		return 0
 	if target.name in EXEMPT_NAMES or target.parent.name == 'wos-lod':
 		return 0
 	if SKIP_PARTS.intersection(target.parts):
@@ -57,17 +68,21 @@ def main() -> int:
 	# here rather than inside chain.py, so that module stays the definition and never the registry.
 	gate_interface = action == 'read' and feature_law.is_enabled('interface-first-reads')
 	seen = load_seen(session_id)
-	if nearest:
-		needed = [ctx for ctx in context_chain(target, nearest=True) if str(ctx) not in seen]
+	if nearest or inject_enabled:
+		chain = context_chain(target, nearest=nearest)
+		if not nearest:
+			chain = list(reversed(chain))
+		needed = [ctx for ctx in chain
+		          if normalise(str(ctx)) not in seen
+		          or (inject_enabled and inject_pending_in_batch(session_id, ctx))]
 	else:
 		needed = prerequisites(target, seen, load_iface_seen(session_id), gate_interface)
 	if not needed:
 		return 0
 
-	print('⛔ CONTEXT GATE — Read in 1 batch, then retry:', file=sys.stderr)
-	for path in needed:
-		note = '' if path.name in EXEMPT_NAMES else ' (interface)'
-		print(f'   {path}{note}', file=sys.stderr)
+	notes = {p: ('' if p.name in EXEMPT_NAMES else ' (interface)') for p in needed}
+	emit_block_with_context('⛔ CONTEXT GATE — Read in 1 batch, then retry:', needed, session_id,
+	                        nearest=nearest, inject_enabled=inject_enabled, notes=notes)
 	return 2
 
 

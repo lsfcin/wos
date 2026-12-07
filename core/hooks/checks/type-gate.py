@@ -21,9 +21,9 @@ sys.path.insert(0, str(_HOOKS))
 sys.path.insert(0, str(_HOOKS / 'entropy'))
 
 import feature_law  # noqa: E402
-from file_law import is_generated_artifact  # noqa: E402
+from file_law import is_generated_artifact, load_limits  # noqa: E402
 from entropy_context import (check_description, check_goal_link,  # noqa: E402
-                             check_inventory)
+                             check_head_cap, check_inventory)
 from entropy_corpus import enforcement_paths, staged_added_files  # noqa: E402
 from entropy_fields import field_hits  # noqa: E402
 from entropy_list import (finished_work_hits, goal_vocabulary,  # noqa: E402
@@ -55,8 +55,10 @@ def failures_for(path: Path, allowed: set, exempt: set, scopes: dict,
     # `enforced` walks the whole tree: main() asks once per commit, not twice per staged file —
     # a 687-file sync commit spent two minutes here and timed out the target's suite (2026-11-20).
     enforced = enforcement_paths(WORKSPACE_ROOT) if enforced is None else enforced
+    head_block = load_limits().get('CONTEXT_HEAD_BLOCK', 800)
     found = [f for f in (check_name(path, allowed, exempt),
                          check_inventory(path) if path.name == 'CONTEXT.md' else None,
+                         check_head_cap(path, head_block) if path.name == 'CONTEXT.md' else None,
                          check_description(path),
                          check_goal_link(path),
                          check_shape(path, allowed),

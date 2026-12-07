@@ -18,7 +18,7 @@ Attribution: [`../CONTEXT.md`](../CONTEXT.md). Wiring, and the local adaptations
 | `activate.js` | — | caveman — Claude Code SessionStart activation hook |
 | `config.js` | `getConfigDir`, `getConfigPath`, `featureOff`, `getDefaultMode`, `readFlag` | caveman — shared configuration resolver, and the façade the hooks import |
 | `flagfile.js` | `safeWriteFlag`, `readFlag`, `appendFlag`, `readHistory` | caveman — reads and writes of the mode flag and the lifetime history log |
-| `jsconfig.json` | — | Type-checking settings for the caveman hooks — tells tsc these are CommonJS Node scripts, so the generated .d.ts stubs are correct. |
+| `jsconfig.json` | — | Type-checking settings for the caveman hooks — tells tsc these are CommonJS Node scripts. |
 | `mode-tracker.js` | — | caveman — UserPromptSubmit hook to track which caveman mode is active |
 | `safepath.js` | `debugLog`, `resolveSafeDir`, `isWritableTarget`, `prepareTarget`, `withFd` | caveman — symlink-safe path resolution shared by every flag-file writer |
 | `stats-data.js` | `findRecentSession`, `parseSession`, `findCompressedPairs`, `summarizeCompressed`, `aggregateHistory` | caveman — collection: read session transcripts, the history log, and compressed |

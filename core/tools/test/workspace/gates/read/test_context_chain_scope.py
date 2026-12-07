@@ -18,13 +18,16 @@ NEW_FILE = f'{NEAREST.parent.relative_to(WORKSPACE_ROOT).as_posix()}/new report.
 COPY_SOURCE = 'core/hooks/file_law.py'
 
 
-def _select_scope(tmp_path, monkeypatch, scope):
+def _select_scope(tmp_path, monkeypatch, scope, inject=None):
     """Run child hooks against a private profile so scope pins also work in parallel."""
     profile = tmp_path / 'profile.txt'
     rows = (WORKSPACE_ROOT / 'core/profile.txt').read_text(encoding='utf-8').splitlines()
-    rows = [row for row in rows if not row.startswith('setting\tcontext-chain-scope\t')]
+    rows = [row for row in rows if not row.startswith(('setting\tcontext-chain-scope\t', 'setting\tcontext-inject\t'))]
     if scope is not None:
         rows.append(f'setting\tcontext-chain-scope\t{scope}')
+    # Classic blocking full-chain tests expect exit-2 Read gates; D3 full injection is tested separately.
+    eff_inject = inject if inject is not None else ('on' if scope == 'nearest' else 'off')
+    rows.append(f'setting\tcontext-inject\t{eff_inject}')
     profile.write_text('\n'.join(rows) + '\n', encoding='utf-8', newline='\n')
 
     (tmp_path / 'sitecustomize.py').write_text(
@@ -65,7 +68,12 @@ def _read(context, session):
 
 
 def _required(result):
-    return [line.strip() for line in result.stderr.splitlines()[1:]]
+    out = []
+    for line in result.stderr.splitlines()[1:]:
+        if line.strip() == '---':
+            break
+        out.append(line.strip())
+    return out
 
 
 @pytest.mark.parametrize('tool,tool_input', [

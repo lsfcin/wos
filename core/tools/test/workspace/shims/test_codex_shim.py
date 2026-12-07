@@ -110,8 +110,9 @@ def test_shell_read_is_recorded_only_after_success(tmp_path):
 def test_shell_context_read_does_not_deadlock_and_then_unlocks(tmp_path):
     core = tmp_path / 'core'
     core.mkdir()
-    (core / 'profile.local.txt').write_text('kind\tkey\tvalue\nsetting\tcontext-chain-scope\tfull\n',
-                                           encoding='utf-8', newline='\n')
+    (core / 'profile.local.txt').write_text(
+        'kind\tkey\tvalue\nsetting\tcontext-chain-scope\tfull\nsetting\tcontext-inject\toff\n',
+        encoding='utf-8', newline='\n')
     folder = tmp_path / 'module'
     folder.mkdir()
     context = folder / 'CONTEXT.md'
