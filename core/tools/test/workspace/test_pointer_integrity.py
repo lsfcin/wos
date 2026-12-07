@@ -6,16 +6,19 @@ import subprocess
 from pathlib import Path, PurePosixPath
 
 from conftest import WORKSPACE_ROOT, carries  # the depth lives in one file, not nine
-from entropy_corpus import LINK_RE  # one definition of what a link is, not two
+from entropy_corpus import LINK_RE, owning_repo  # one definition of what a link is, not two
 from platform_law import rel
 
 # Deleted content still on disk is not workspace structure. A file manager moves a
 # deleted project into .Trash-<uid>/, whose stale relative links then fail the check
 # and block every commit until the trash is emptied — a gate nobody can fix by editing
 # the workspace. Trash is excluded by prefix because the uid varies per machine.
-EXCLUDE_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".craft"}
+EXCLUDE_DIRS = {".git", "node_modules", ".venv", "__pycache__", ".craft", "outputs", "tmp"}
 EXCLUDE_PREFIXES = (".Trash",)
 STRUCTURAL_NAME = re.compile(r"^(CONTEXT|SCHEMA|AGENTS|ROADMAP|ROADMAP-.*)\.md$")
+TOP_TREES = ("core/", "academy/", "brain/", "branches/", "code/", "models/")
+ROOT_DOCS = {"SETUP.md", "ROADMAP.md", "ISSUES.md"}
+SKIP_CHARS = frozenset(" <>*{}$|…?:;\t")
 
 FENCE_RE = re.compile(r"^\s*```")
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
@@ -24,7 +27,7 @@ ROUTING_BLOCK_RE = re.compile(
 )
 
 
-def _strip_fences(text: str) -> str:
+def _strip_blocks(text: str) -> str:
     out, in_fence = [], False
     for line in text.splitlines():
         if FENCE_RE.match(line):
@@ -32,21 +35,32 @@ def _strip_fences(text: str) -> str:
             continue
         if not in_fence:
             out.append(line)
-    text = "\n".join(out)
-    # Auto-generated routing tables (AGENTS.md: "do not edit manually") hoist a
-    # child CONTEXT.md's line-2 description verbatim, links and all; staleness
-    # there is a sync-tool bug (dead pointer, or an unrewritten relative path
-    # one level up), not a hand-authored one — out of scope for this Level-0 gate.
-    text = ROUTING_BLOCK_RE.sub(" ", text)
-    # Inline single-backtick spans quote literal syntax for documentation
-    # (e.g. `` `[[name]]` `` describing the convention itself) — not real refs.
-    return INLINE_CODE_RE.sub(" ", text)
+    # Auto-generated routing tables hoist child blurbs; staleness there is a sync-tool bug.
+    return ROUTING_BLOCK_RE.sub(" ", "\n".join(out))
+
+
+def _strip_fences(text: str) -> str:
+    return INLINE_CODE_RE.sub(" ", _strip_blocks(text))
+
+
+def _backtick_paths(text: str, is_agents: bool) -> list[str]:
+    clean = LINK_RE.sub(" ", _strip_blocks(text))
+    found = []
+    for m in INLINE_CODE_RE.finditer(clean):
+        tok = m.group(0)[1:-1].strip()
+        if any(c in SKIP_CHARS for c in tok) or "..." in tok:
+            continue
+        if tok.startswith(TOP_TREES) or tok.startswith(("../", "./")) or (is_agents and tok in ROOT_DOCS):
+            t = tok.split("#", 1)[0].rstrip(".,;")
+            if t and t not in ("../", "./"):
+                found.append(t)
+    return found
 
 
 def _structural_files(root: Path):
     for path in root.rglob("*.md"):
         if any(part in EXCLUDE_DIRS or part.startswith(EXCLUDE_PREFIXES)
-               for part in path.parts):
+               for part in path.relative_to(root).parts):
             continue
         if STRUCTURAL_NAME.match(path.name):
             yield path
@@ -107,12 +121,12 @@ def check_separators(root: Path) -> list:
 def check_pointers(root: Path) -> list:
     """Return a list of human-readable broken-pointer messages (empty = clean)."""
     failures, missing = [], []
+    is_git_root = (root / ".git").exists()
+    root_res = root.resolve()
     for path in _structural_files(root):
-        text = _strip_fences(path.read_text(encoding="utf-8"))
-        for link in LINK_RE.findall(text):
-            if link.startswith(("http://", "https://", "mailto:")):
-                continue
-            if "<" in link:  # template placeholder, e.g. brain/goals/<name>.md
+        raw = path.read_text(encoding="utf-8")
+        for link in LINK_RE.findall(_strip_fences(raw)):
+            if link.startswith(("http://", "https://", "mailto:")) or "<" in link:
                 continue
             target = link.split("#", 1)[0]
             if not target:
@@ -120,6 +134,11 @@ def check_pointers(root: Path) -> list:
             resolved = (path.parent / target).resolve()
             if not resolved.exists():
                 missing.append((path, link, resolved))
+        if path.name in ("AGENTS.md", "CONTEXT.md") and (not is_git_root or owning_repo(path, root) == root_res):
+            for tok in _backtick_paths(raw, path.name == "AGENTS.md"):
+                resolved = (root / tok).resolve() if (tok.startswith(TOP_TREES) or tok in ROOT_DOCS) else (path.parent / tok).resolve()
+                if not resolved.exists():
+                    missing.append((path, tok, resolved))
     ignored = _deliberately_absent(root, [rel(r, root) for _p, _l, r in missing])
     for path, link, resolved in missing:
         if rel(resolved, root) not in ignored:
@@ -160,8 +179,15 @@ def test_a_pointer_into_a_tree_this_checkout_lacks_is_not_broken(tmp_path):
 
 def test_clean_fixture_has_no_failures(tmp_path):
     (tmp_path / "target.md").write_text("target\n", encoding="utf-8", newline='\n')
-    (tmp_path / "CONTEXT.md").write_text("see [target](target.md).\n", encoding="utf-8", newline='\n')
+    (tmp_path / "CONTEXT.md").write_text("see [target](target.md) and `./target.md`.\n", encoding="utf-8", newline='\n')
     assert check_pointers(tmp_path) == []
+
+
+def test_dangling_backtick_path_is_detected(tmp_path):
+    (tmp_path / "core").mkdir()
+    (tmp_path / "AGENTS.md").write_text("see `core/missing.md` and `SETUP.md`.\n", encoding="utf-8", newline='\n')
+    failures = check_pointers(tmp_path)
+    assert any("core/missing.md" in f for f in failures) and any("SETUP.md" in f for f in failures)
 
 
 def test_no_committed_symlink_carries_an_absolute_path():

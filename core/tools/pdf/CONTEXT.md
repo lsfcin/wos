@@ -1,17 +1,14 @@
 # pdf
 > A PDF becomes its twin: a sibling folder whose .md holds all the text, every figure described, and the hash that says when it went stale. Provider leaves: `docling`, `pymupdf`.
 
+```bash
+core/run tools/pdf/docling <pdf>... [--describer agy|local|claude|none] [--relevance <dir>] [--origin <url>] [--force]
+core/run tools/pdf/docling <pdf> --review | --reviewed-by <who>
 ```
-core/run tools/pdf/docling <pdf>... [--from <file>] [--describer agy|local|claude|none] [--relevance <dir>] [--origin <url>] [--description <text>] [--force]
-core/run tools/pdf/docling <pdf> --review          # render the flagged pages for an agent to compare
-core/run tools/pdf/docling <pdf> --reviewed-by <who>
-```
 
-`docling` (GPU, reads Portuguese scans and tables) is the default; `pymupdf` is the CPU path, seconds to a minute per PDF, with fewer tables. `res.pdf` gets `res/res.md`: frontmatter with the hash that marks it stale, `<!-- page N -->` anchors, and one block per figure — described by [`../describe.py`](../describe.py), checked against the figure's own OCR, every one that is not decorative, unless `--relevance <dir>` names a collection's profile: then only those [`pdf_relevance.py`](pdf_relevance.py) judges worth the call. A profile is a folder of weights, crest hashes and letterhead words that a collection trains with [`bench/`](bench/CONTEXT.md); the tool ships none, because weights from one collection say nothing about another. The rest keep image and OCR under `described_by: none`, or vanish when they are letterhead. Answers are cached by look and OCR (`.cache/describe.jsonl`), so a dead run resumes and a crest is described once across PDFs; three calls run at once. Why these engines and describers: [`pdf-engine.md`](../../experiments/pdf-engine.md), [`vlm-describe.md`](../../experiments/vlm-describe.md).
-
-The `.md` is versioned; the PNG originals are gitignored; JPEG previews are versioned unless `--origin` names a live URL. A secret in the text gitignores the whole twin. The engines run in their own venv, `.venv-pdf`, through [`pdf_engine.py`](pdf_engine.py).
-
-**One door.** A PDF is opened raw only by [`pdf_meta.py`](pdf_meta.py) (poppler) and `pdf_engine.py` (the engines); `test_pdf_boundary.py` refuses the rest of `core/`. Another family asks `core/run tools/pdf/poppler text|render`, as slides does. An agent reads the twin: [`pdf-gate.py`](../../hooks/read/pdf-gate.py) refuses a Read or a raw shell reader of a PDF until it has.
+- `docling` (GPU, PT-BR scans/tables) is default; `pymupdf` is CPU fallback. Engines run in `.venv-pdf` (`pdf_engine.py`). Cache: `.cache/describe.jsonl`.
+- Output `res/res.md` is versioned; PNGs are gitignored; JPEGs versioned unless `--origin` URL; any secret gitignores the twin.
+- **Boundary:** only `pdf_meta.py` / `pdf_engine.py` touch raw PDFs (enforced by `test_pdf_boundary.py`); other tools call `core/run tools/pdf/poppler text|render`. Benchmarks: `core/experiments/pdf-engine.md`, `core/experiments/vlm-describe.md`.
 
 ## Install
 > feature: pdf
@@ -25,7 +22,7 @@ The `.md` is versioned; the PNG originals are gitignored; JPEG previews are vers
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`bench/`](bench/CONTEXT.md) | The two bake-offs behind the PDF twin, re-runnable: which engine converts, and which describer reads figures. Results live in core/experiments/. |
+| `bench/` | The two bake-offs behind the PDF twin, re-runnable: which engine converts, and which describer reads figures. Results live in core/experiments/. |
 
 | File | API | Description |
 |------|-----|-------------|

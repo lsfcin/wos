@@ -6,8 +6,8 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`prepare/`](prepare/CONTEXT.md) | — |
-| [`slides/`](slides/CONTEXT.md) | — |
+| `prepare/` | — |
+| `slides/` | — |
 
 | File | Description |
 |------|-------------|

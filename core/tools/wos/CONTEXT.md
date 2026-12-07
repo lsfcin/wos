@@ -6,11 +6,11 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`close/`](close/CONTEXT.md) | What a session close writes, and what it does with each artifact afterwards. |
-| [`diagram/`](diagram/CONTEXT.md) | The workspace drawn from its own declarations: one generated HTML picture, zero tokens, no model. |
-| [`publish/`](publish/CONTEXT.md) | What crosses into the public repo his students clone, what no feature claims, and the refusal that runs before the first byte is copied. |
-| [`session/`](session/CONTEXT.md) | What a session costs and what fills it, read from the local transcripts. No network, no model. |
-| [`spec/`](spec/CONTEXT.md) | Whether a module under `code/` has a contract, and whether that contract is complete. |
+| `close/` | What a session close writes, and what it does with each artifact afterwards. |
+| `diagram/` | The workspace drawn from its own declarations: one generated HTML picture, zero tokens, no model. |
+| `publish/` | What crosses into the public repo his students clone, what no feature claims, and the refusal that runs before the first byte is copied. |
+| `session/` | What a session costs and what fills it, read from the local transcripts. No network, no model. |
+| `spec/` | Whether a module under `code/` has a contract, and whether that contract is complete. |
 
 | File | API | Description |
 |------|-----|-------------|

@@ -1,15 +1,8 @@
 # files
 > Remote file storage: list, search, download, upload. Provider leaves: `gdrive`, `onedrive` (rclone).
 
-`onedrive put deck.pptx --to slides` prints the private web link that opens the deck in PowerPoint online; `onedrive pdf slides/deck.pptx --out d.pdf` is Office's own render of it (the fonts online really has); `link` is the PUBLIC one, and `rclone link --unlink` does NOT revoke it on a personal drive: DELETE the anonymous permission through Graph. Login lives in `~/.config/workspace-onedrive/`.
-
-Auth is two tokens, not one: reads use the `drive` token (`drive.readonly`), and `mkdir` / `put` use a separate `drive-write` one. A read re-consent therefore leaves the write token dead —
-`gdrive auth <alias> --write --reauth` is a different command, and the recovery message says so.
-Downloads land in `Downloads/workspace-drive` at the workspace root. The workspace's Google account is `personal`: every one-account command (gdrive, gdocs, gslides, gforms) without `--account` goes there — `gauth.home_alias()`, the first in `accounts.json`. Never ask which.
-
-`put --sheet` imports a CSV in the account's locale: `personal` is pt-BR, so write `"414,36"`, not `414.36` — a dot decimal lands as text and every `=formula` over it reads `#VALUE!`.
-
-`drive_migrate.py` is not part of the CLI — it is a standing account-to-account copy (`cin` → `personal`), idempotent, run by path.
+- **Google:** default account is `personal` (`gauth.home_alias()` — never ask). Two tokens: `drive` (read) and `drive-write` (`mkdir`/`put`; reauth separately via `gdrive auth <alias> --write --reauth`). Downloads → `Downloads/workspace-drive`. `put --sheet` uses account locale (`personal` is pt-BR: `"414,36"`, not `414.36`). `drive_migrate.py` is standalone (`cin` → `personal`).
+- **OneDrive:** `onedrive put deck.pptx --to slides` (private web link), `onedrive pdf slides/deck.pptx --out d.pdf` (Office render). `rclone link --unlink` does NOT revoke personal public links (delete anonymous permission via Graph). Config: `~/.config/workspace-onedrive/`.
 
 <!-- routing:start -->
 ## Routing

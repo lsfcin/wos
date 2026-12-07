@@ -3,14 +3,14 @@
 
 Project-level plugin (`.opencode/plugins/workspace-policy.js`) translates opencode lifecycle events onto `core/hooks/dispatch.py`, trackers, `post-edit.sh`, and `precompact-wipe.py` (using `opencode${process.pid}` and `core/run --python`).
 
-Plugin internals, event/tool mapping, and warning surfacing: [`SPECS.md`](SPECS.md). Canonical gate contract: [`core/hooks/SPECS.md`](../core/hooks/SPECS.md). Install check: [`SETUP.md`](../SETUP.md) § Already wired.
+Plugin internals, event/tool mapping, and warning surfacing: `SPECS.md`. Canonical gate contract: `core/hooks/SPECS.md`. Install check: `SETUP.md` § Already wired.
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`skills/`](skills/CONTEXT.md) | OpenCode's discovery point for the skill library: generated copies of core/skills, not tracked. |
+| `skills/` | OpenCode's discovery point for the skill library: generated copies of core/skills, not tracked. |
 
 | File | API | Description |
 |------|-----|-------------|

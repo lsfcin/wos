@@ -1,25 +1,17 @@
 # wos
 > What the workspace declares about itself, and what the session-close ritual really does.
 
-Two responsibilities, after the instruments moved to [`session/`](session/CONTEXT.md) in 2026-08-17's crowding split.
-
-**Declaration** — three files that must agree, checked against each other and never trusted.
-[`test_deps.py`](test_deps.py) on `core/tools/deps.txt`, and the feature registry split in two:
-[`test_features.py`](test_features.py) asks whether the declaration is complete and inside its closed sets, [`test_features_wiring.py`](test_features_wiring.py) asks whether a row claiming a switch has one. Data and behaviour are different questions with different failure modes — a row can be perfectly well-formed and still name a file that never reads the law, which is the failure that cost the first ablation run its entire signal ([`core/SPECS.md`](../../../SPECS.md) § AD-14).
-
-**The ritual** moved into [`close/`](close/CONTEXT.md) 2026-08-25, at the crowding signal: what a session close does is a different question from what the workspace declares about itself, and [`core/SPECS.md`](../../../SPECS.md) § AD-09 governs it alone.
-
-Zero-token, no network. Each test builds its own repo and bare origin; **nothing touches the real workspace** — a law that went unchecked and was broken three times (b20260902), and is now enforced for the whole suite by the autouse tree guard in [`../conftest.py`](../conftest.py). A case with no boundary declares `serial` and gets a pass of its own; three do.
+Zero-token, no network; autouse guard in `../conftest.py` keeps tests off the real workspace (unbounded cases carry `@pytest.mark.serial`). Declaration law: `core/SPECS.md` § AD-14 · Close ritual: § AD-09.
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| [`close/`](close/CONTEXT.md) | Coverage for the session-close ritual: what the script really does, and what the skills claim. |
-| [`diagram/`](diagram/CONTEXT.md) | Coverage for the workspace picture, split the way its source is: what it draws, and what it claims. |
-| [`publish/`](publish/CONTEXT.md) | Coverage for the one-way sync: what the floor refuses, and what the destination is left holding. |
-| [`session/`](session/CONTEXT.md) | The instruments: what a session costs, what fills its window, and what a read was served. |
+| `close/` | Coverage for the session-close ritual: what the script really does, and what the skills claim. |
+| `diagram/` | Coverage for the workspace picture, split the way its source is: what it draws, and what it claims. |
+| `publish/` | Coverage for the one-way sync: what the floor refuses, and what the destination is left holding. |
+| `session/` | The instruments: what a session costs, what fills its window, and what a read was served. |
 
 | File | API | Description |
 |------|-----|-------------|

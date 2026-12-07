@@ -1,6 +1,6 @@
 ---
 name: reduce
-description: Increasing workspace size is only allowed by Lucas, reducing is the way even when improving/extending.
+description: Growing needs Lucas's OK; edit over create, cut over keep, and delete done or weak work because git is history.
 ---
 
-REDUCING IS THE WAY: improve by cutting; growing needs Lucas's OK. Cut where lines are READ (`core/run tools/wos/session/reads`). Delete weak features whole (+1 rejection note in `SPECS.md`); keep open variants until Lucas picks.
+**REDUCE, EDIT, DELETE**: growing needs Lucas's OK; improve by cutting. Edit over create; preserve others' docs unless Lucas authorizes. Done work is deleted (git is history — no strikethrough); delete weak features whole (+1 rejected line in `ROADMAP.md`).

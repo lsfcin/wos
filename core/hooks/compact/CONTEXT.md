@@ -1,11 +1,7 @@
 # compact
 > Shrink tool output before it reaches the context — the input-side twin of caveman.
 
-Caveman compresses what the agent *writes*; this directory compresses what the agent *reads back*.
-The compaction itself is [rtk](https://github.com/rtk-ai/rtk)'s job (`SETUP-compaction.md` § RTK installs it);
-what lives here is the wiring that decides which commands reach it.
-
-The shim exists because rtk reads the first line of a Bash payload and nothing else, which left every multi-line call uncompacted — 23.4% of them open with a `cd`. What it may split, what it hands back untouched, and the two undocumented harness facts it rests on: [`SPECS.md`](SPECS.md).
+Wires [rtk](https://github.com/rtk-ai/rtk) (`SETUP-compaction.md` § RTK) onto Bash payloads, splitting multi-line commands (e.g. leading `cd`) that rtk otherwise skips. Rules & harness caveats: `SPECS.md`.
 
 <!-- routing:start -->
 ## Routing
