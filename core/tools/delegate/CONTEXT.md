@@ -1,7 +1,8 @@
 # delegate
-> Hand a task to another vendor's model through one contract: `return: answer` reads, `return: artifact` writes in an isolated copy held to checks. Leaf: `ask`; routes from `core/workers.txt`.
+> Cross-vendor delegation through answer and artifact contracts.
 
-`core/run tools/delegate/ask <contract.md>` (YAML frontmatter: `goal, work, role, read_paths, write_paths, checks, attempt, return` + `## Context`). Free routes first; `--score` shows history; `--rate -1` logs failures. Panel: `ask --out outputs/<topic>-panel.md prompt.md`. Artifact mode runs `checks` in an isolated copy (`sandbox.py`), brings back only `write_paths`, and returns a report (`produce.py`; failed runs name `kept:` copy to inspect/delete). Log: `core/state/delegations.tsv`. Traps: `core/agents/SPECS.md`.
+Use `return: answer` for reads and `return: artifact` for writes. The isolated copy runs `checks` and returns only `write_paths` on success. On failure inspect the reported `kept:` copy.
+Try free routes first. `--score` reads history and `--rate ROW -1` records failure. See [the harness spec](../../agents/SPECS.md) for panel usage and traps. Run `core/tools/test/delegate/` for contract changes.
 
 <!-- routing:start -->
 ## Routing

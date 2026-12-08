@@ -1,8 +1,7 @@
 # Tools
-> CLI tools callable via bash, one directory per family; routing block auto-synced on save.
+> Command-line tools grouped by capability.
 
-Directory = feature, file = provider (`mail/gmail`). Rules & auth protocol: `SPECS.md`.
-Run: `core/run tools/<family>/<provider> <args>` (e.g. `core/run tools/files/gdrive search --account personal "aula"`).
+Read [SPECS.md](SPECS.md) before adding a leaf or reusing an auth grant. Tests live in `core/tools/test/google/` and `core/tools/test/workspace/shims/`.
 
 <!-- routing:start -->
 ## Routing
@@ -12,24 +11,24 @@ Run: `core/run tools/<family>/<provider> <args>` (e.g. `core/run tools/files/gdr
 | `assets/` | Interface stubs for non-code assets (.imgif / .csvif), one file or a whole paper. |
 | `audio/` | Speech to text. Backend leaf: `faster-whisper large-v3-turbo`, local, no network. |
 | `calendar/` | Read what is scheduled. Provider leaf: `gcalendar`. Auth: `core/tools/auth/gauth.py`. |
-| `chat/` | Exported conversation to navigable text — voice notes transcribed inline, bot noise dropped, secrets redacted. Provider leaf: `wazip` (WhatsApp). |
-| `delegate/` | Hand a task to another vendor's model through one contract: `return: answer` reads, `return: artifact` writes in an isolated copy held to checks. Leaf: `ask`; routes from `core/workers.txt`. |
+| `chat/` | Turn WhatsApp exports into navigable text with voice transcripts and redaction. |
+| `delegate/` | Cross-vendor delegation through answer and artifact contracts. |
 | `disk/` | Where the disk went, and the safe half of getting it back. Provider leaf: `ubuntu` (apt, snap, flatpak). |
-| `docs/` | Long-form documents, read and edited in place. Provider leaves: `gdocs` (Google Docs API), `docx` (local .docx form tables). |
-| `files/` | Remote file storage: list, search, download, upload. Provider leaves: `gdrive`, `onedrive` (rclone). |
+| `docs/` | Edit live Google Docs and fill local Word forms. |
+| `files/` | Remote file storage through Google Drive and OneDrive. |
 | `forms/` | Surveys and their answers: a form written as a versioned spec, applied in one call. Provider leaf: `gforms`. |
 | `links/` | A link gets a name a room can be told out loud. Provider leaf: `cfpages` (Cloudflare Pages). |
 | `mail/` | Read a mailbox and triage it. Provider leaf: `gmail`. Auth: `core/tools/auth/gauth.py`. |
-| `notes/` | Pages and note databases, read as navigable text. Provider leaf: `notion` (Notion REST API). |
+| `notes/` | Read and edit Notion pages and databases by block. |
 | `paper/` | Academic sources and text: search papers, extract text, annotate, check terminology. |
-| `pdf/` | A PDF becomes its twin: a sibling folder whose .md holds all the text, every figure described, and the hash that says when it went stale. Provider leaves: `docling`, `pymupdf`. |
+| `pdf/` | Convert PDFs into searchable twins with source hashes. |
 | `sheets/` | Spreadsheets, read and edited in place. Provider leaf: `gsheets` (Google Sheets API). |
-| `slides/` | Presentations, read and edited in place. Provider leaf: `gslides` (Google Slides API); `pptx` builds the masters and layouts the API cannot. |
+| `slides/` | Edit live Google Slides decks and build PowerPoint templates. |
 | `test/` | The verify-fast suite: every Level 0 check plus the tool unit tests. Zero-token, no network. |
 | `verify/` | Verification contract + patterns for all code projects: levels T0-T3, script names, dump-oracle rules. Reference |
 | `video/` | Link to navigable text — metadata, captions, transcript, OCR, VLM caption. |
 | `web/` | Reach the open web: search, fetch a page as text, browse and search code hosts, render a page as PNG. |
-| `wos/` | Tools that act on the workspace itself: spec list, contract check, skill mirrors. |
+| `wos/` | Workspace maintenance and inspection tools. |
 
 | File | API | Description |
 |------|-----|-------------|

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd ~/workspace && sh core/run hooks/antigravity/antigravity_policy.py PreToolUse",
+            "command": "wos_hook_root=\"$PWD\"; while [ ! -f \"$wos_hook_root/core/run\" ]; do [ \"$wos_hook_root\" != / ] || exit 1; wos_hook_root=$(dirname \"$wos_hook_root\"); done; cd \"$wos_hook_root\" && sh core/run hooks/antigravity/antigravity_policy.py PreToolUse",
             "timeout": 30
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd ~/workspace && sh core/run hooks/antigravity/antigravity_policy.py PostToolUse",
+            "command": "wos_hook_root=\"$PWD\"; while [ ! -f \"$wos_hook_root/core/run\" ]; do [ \"$wos_hook_root\" != / ] || exit 1; wos_hook_root=$(dirname \"$wos_hook_root\"); done; cd \"$wos_hook_root\" && sh core/run hooks/antigravity/antigravity_policy.py PostToolUse",
             "timeout": 30
           }
         ]
@@ -27,7 +27,7 @@
     "PreInvocation": [
       {
         "type": "command",
-        "command": "cd ~/workspace && sh core/run hooks/antigravity/antigravity_policy.py PreInvocation",
+        "command": "wos_hook_root=\"$PWD\"; while [ ! -f \"$wos_hook_root/core/run\" ]; do [ \"$wos_hook_root\" != / ] || exit 1; wos_hook_root=$(dirname \"$wos_hook_root\"); done; cd \"$wos_hook_root\" && sh core/run hooks/antigravity/antigravity_policy.py PreInvocation",
         "timeout": 30
       }
     ]

@@ -1,14 +1,8 @@
 # Flows
-> Workflow protocols; each names the agents and steps to execute.
+> Workflow protocols that name the agents and steps to execute.
 
-Frontmatter/DAG contract: `core/SCHEMA.md` · Template: `_template.md`.
-
-## Rules that hold for every flow
-- **Artifact is memory:** durable output goes on disk, never chat-only.
-- **Delegate gathering, never synthesis:** subagents collect; the owning flow writes.
-- **Fresh session reads one file:** relay step + single input artifact, never chat history.
-- **Size is a signal:** split oversized steps; never raise the cap.
-- **Loops are bounded:** require exit condition, numeric cap, and state change (`_template.md` § Execution Loops).
+Keep synthesis with the owning flow and artifacts on disk. A fresh session reads the relay step and a single input artifact. Split oversized steps within the cap.
+Use [the flow contract](../SCHEMA-layers.md#composition-and-cycles) and [the template](./_template.md#execution-loops) for DAGs and loop guards. Check with `core/run tools/wos/sync-skills --check`.
 
 <!-- routing:start -->
 ## Routing

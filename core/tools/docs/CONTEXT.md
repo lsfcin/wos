@@ -1,13 +1,8 @@
 # docs
-> Long-form documents, read and edited in place. Provider leaves: `gdocs` (Google Docs API), `docx` (local .docx form tables).
+> Edit live Google Docs and fill local Word forms.
 
-```bash
-core/run tools/docs/gdocs list|read|new|push|apply|comments --account personal ...
-core/run tools/docs/docx fill|read|text ...
-```
-
-- **Whole-doc (`read`/`push`)** round-trips Markdown keeping id/URL/sharing. **Surgical (`read --outline` + `apply`)** uses body indices: build batches **highest index first** (indices shift on insert/delete; `apply` rejects wrong order) and pass revision id to catch concurrent edits.
-- Details, Markdown losses, comment-orphaning on `push`, and auth split (`core/tools/files/`): `SPECS.md`.
+Read [SPECS.md](SPECS.md) before choosing a Markdown round trip or an indexed batch. It covers comment anchors, safe edit ordering, revisions, auth, and Word form traps.
+Test Google Docs changes with `core/tools/test/google/test_docs.py`.
 
 <!-- routing:start -->
 ## Routing

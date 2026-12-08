@@ -184,14 +184,21 @@ def test_a_failed_patch_does_not_run_the_post_edit_pipeline(tmp_path):
     assert done.returncode == 0 and not done.stderr and not done.stdout
 
 
-def test_ambiguous_shell_results_do_not_record_reads(tmp_path):
-    context = tmp_path / 'CONTEXT.md'
-    context.write_text('# Context\n> Test\n', encoding='utf-8', newline='\n')
+def test_shell_observes_compound_reads_without_rewriting_operators(tmp_path):
+    files = ['a.py', 'b.py', 'a|b.py']
+    for name in files:
+        (tmp_path / name).write_text('# Test\n', encoding='utf-8', newline='\n')
     policy = module('policy')
-    for command in (f'cat {context}; true', f'cat {context} || true',
-                    f'cat {context} | head', f'cat {context} &'):
-        assert policy.shell_reads(command, str(tmp_path)) == []
-    assert policy.shell_reads(f'cat {context} && cat {context}', str(tmp_path))
+    cwd, rewrites = str(tmp_path), {str(tmp_path / 'a.py'): 'lod.py'}
+    for joiner in (' | head -n 20', ' 2>/dev/null', ' 2>&1', '; cat b.py', ' || cat b.py'):
+        command = 'cat a.py' + joiner
+        assert policy.shell_reads(command, cwd)[0]['file_path'] == str(tmp_path / 'a.py')
+        assert policy.rewrite_shell_reads(command, cwd, rewrites) is None
+    for suffix in (' &', ' >b.py', ' <b.py', '\ncat b.py', ' $(cat b.py)', ' `cat b.py`'):
+        assert policy.shell_reads('cat a.py' + suffix, cwd) == []
+    assert len(policy.shell_reads('cat a.py && cat b.py', cwd)) == 2
+    assert policy.rewrite_shell_reads('cat a.py && cat b.py', cwd, rewrites) == 'cat lod.py && cat b.py'
+    assert policy.shell_reads("cat 'a|b.py'", cwd) == [{'file_path': str(tmp_path / 'a|b.py')}]
 
 
 @pytest.mark.parametrize('command', ['cat CONTEXT.md', 'rtk read CONTEXT.md', 'rtk proxy cat CONTEXT.md'])
@@ -232,17 +239,8 @@ def test_generator_progress_does_not_enter_model_context(tmp_path, monkeypatch, 
     monkeypatch.setattr(policy.dispatch, 'run_gate', lambda _: (0, '', ''))
     monkeypatch.setattr(policy.subprocess, 'run', lambda *a, **k:
                         subprocess.CompletedProcess([], 0, 'Interface regenerated\n', ''))
-    monkeypatch.delenv('CLAUDE_TOOL_INPUT', raising=False)
-    monkeypatch.delenv('CLAUDE_TOOL_NAME', raising=False)
-    orig_input = os.environ.get('CLAUDE_TOOL_INPUT')
-    orig_name = os.environ.get('CLAUDE_TOOL_NAME')
-    try:
-        assert policy.main() == 0
-    finally:
-        for k, v in (('CLAUDE_TOOL_INPUT', orig_input), ('CLAUDE_TOOL_NAME', orig_name)):
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
+    monkeypatch.setenv('CLAUDE_TOOL_INPUT', '')
+    monkeypatch.setenv('CLAUDE_TOOL_NAME', '')
+    assert policy.main() == 0
     output = json.loads(capsys.readouterr().out)
     assert output == {'systemMessage': 'Interface regenerated'}

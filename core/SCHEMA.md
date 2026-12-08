@@ -28,8 +28,7 @@
 | `STATUS.md` | Is this craft chain still running, and where did it stop? (`.craft/<name>/` only) |
 | `SCHEMA.md` | This file: the law about types. |
 
-Anything else is rejected: *"add it to the allowlist if you mean it."* `STATUS.md` must stay one line of present-tense state. **There is no memory type**: what an agent learns goes to the norm, SPECS, list or CONTEXT.md that owns it (ruled 2026-09-15). **Where types nearly touch:** `CONTEXT.md` **never hand-lists files** —
-but ask why a hand list was written before deleting it, since it may point at what the generator cannot reach. Rules that *constrain code* go to `SPECS.md`, what the directory *is* stays in `CONTEXT.md`. `ISSUES.md` owns the issue text and `ROADMAP.md` cites it by id. Inside `ISSUES.md` the hand-written issues come first and every measurement sits in its own block — **never hand-edit inside a block, never write a measured number outside one.**
+Anything else is rejected: *"add it to the allowlist if you mean it."* `STATUS.md` must stay one line of present-tense state. **There is no memory type**: what an agent learns goes to the norm, SPECS, list or CONTEXT.md that owns it (ruled 2026-09-15). **Where types nearly touch:** `SPECS.md` owns the contract and rationale. `CONTEXT.md` carries the local head and generated catalog. `ISSUES.md` owns the issue text and `ROADMAP.md` cites it by id. Inside `ISSUES.md` the hand-written issues come first and every measurement sits in its own block — **never hand-edit inside a block, never write a measured number outside one.**
 
 ### The one exception: transient initiative docs
 
@@ -48,9 +47,17 @@ The first test is **is it still true?** — against code, tests and `git log`, n
 Read-frequency is **measured**, not guessed (`core/run tools/wos/session/reads`): **HOT** = top-served files on the reads ranking (`AGENTS.md`, the `CONTEXT.md` chain, `ROADMAP.md`, `ISSUES.md`, `GOALS.md`, plus whatever the instrument surfaces); **COLD** = everything else; **MACHINE-READ** = `SCHEMA.md`.
 Where the axes meet: hot+essential **KEEP** · cold+essential **PROMOTE**, it is arriving too late to prevent the error · hot+important **REDIRECT** behind one pointer line · cold+important **KEEP** · desirable **CUT**. **A provider's own directory is not a placement, it is an escape** — no type owns it, no check reads it, and it dies with the harness; symlink it in and it is an instance again.
 
-**The REDIRECT recipe, in order**, and the order is what pays: (1) delete what a hook already enforces — except a number that changes how you write *before* the hook can speak, so the size caps stay;
-(2) move constraints to a sibling `SPECS.md`; (3) move data out; (4) delete stale claims; (5) keep identity and navigation only. **Open the child `CONTEXT.md` and the file's own routing block first** —
-most of what looks movable is already written better elsewhere. What replaces a moved section is one thin pointer line, never an instruction; the check fires on an over-size head *and* a modal. **A constraint sitting in a `CONTEXT.md` head is the standard defect.** Compression is last and measured worthless — placement beats phrasing.
+**REDIRECT:** Read the child head and the generated catalog before cutting. Drop stale claims and redundant enforcement prose. Move detailed contracts and data to their owning documents and leave one pointer.
+
+### Micro-ICM for `CONTEXT.md`
+
+**The catalog holds no books.** Keep the generated block between the `routing:start` and `routing:end` comments untouched on disk for explicit discovery. D3's head-only delivery omits that block. `type-gate.py` forbids hand-listed files in the head.
+
+After the title, one-line blurb, and applicable header fields such as `> spec:` and `> goal:`, keep **1–3 dense lines**. Carry only mandatory invariants an agent cannot infer, failure modes that have actually occurred, and how to check the work. Give each fact one home. Link to a parent or child head or sibling `SPECS.md` instead of repeating it. Keep the file’s language and follow § Retired tokens. Follow [the text-write rule](hooks/CONTEXT.md).
+
+WOS applies ICM's separation of contract and catalog without `01_`/`02_` stage numbering because it spans multiple code and research domains.
+
+See [ICM Architect](https://github.com/RinDig/icm-architect), [Van Clief and McDermott](https://arxiv.org/abs/2603.16021), [Gloaguen et al.](https://arxiv.org/abs/2602.11988).
 
 ## No archive types
 
@@ -85,7 +92,7 @@ An off-allowlist `UPPERCASE.md` is *unclassified*, not wrong. **Ask *is this sti
 
 ### A type that outgrows the cap is cut
 
-**Cutting is the rule; a sibling file is the exception and needs Lucas's explicit OK** — enforced by `size-gate.py` / `line_counts.py`, stated once here for every type. Delete what repeats, what nobody reads, and what a generator already derives: a split preserves the mass across more files, which is how this workspace reached nine roadmaps. Two traps: a deleted file's row in the transient table keeps its exemption alive, and the document you are deleting can be the sole record of something live. **An approved sibling is `TYPE-<name>.md` with the unsuffixed file as the index**, name lowercase kebab-case — `type-gate.py`, `entropy_naming.TYPE_SLUG` and `citation-gate.LIST_NAMES` each read that shape and none of them states it. The index keeps what is true of every sibling, any list the type's rule says lives in one place, and the generated routing table. The check that makes "as small as possible" checkable: **a reader who has read only the index names the sibling that answers their question, and is never wrong.**
+**Cutting is the rule; a sibling file is the exception and needs Lucas's explicit OK** — enforced by `size-gate.py` / `line_counts.py`, stated once here for every type. Delete what repeats, what nobody reads, and what a generator already derives: a split preserves the mass across more files, which is how this workspace reached nine roadmaps. Two traps: a deleted file's row in the transient table keeps its exemption alive, and the document you are deleting can be the sole record of something live. **An approved sibling is `TYPE-<name>.md` with the unsuffixed file as the index**, name lowercase kebab-case — `type-gate.py`, `entropy_naming.TYPE_NAME` and `citation-gate.LIST_NAMES` each read that shape and none of them states it. The index keeps what is true of every sibling, any list the type's rule says lives in one place, and the generated routing table. The check that makes "as small as possible" checkable: **a reader who has read only the index names the sibling that answers their question, and is never wrong.**
 
 ### What a part publishes about itself
 
@@ -99,7 +106,7 @@ A part's header exists for one reader — the index's generated table — and ev
 ### What a description must say
 
 Three rules: **name the question the file answers, not its topic** — a topic makes the open-or-skip decision a coin flip; **add the discriminator**, what is in here as opposed to the file next door;
-**two to three sentences**, bounded by `hoist.DESC_LIMIT`, prose first and `key:` fields after. **A truncated description is a finding, not a rendering** — fix the source, never the cut. **Everything countable is counted, never declared**, because a hand-kept count in `ROADMAP.md` went stale four times. And **the table names the marker in words, not the emoji.**
+**one line for `CONTEXT.md` and two to three sentences elsewhere**, bounded by `hoist.DESC_LIMIT`, prose first and `key:` fields after. **A truncated description is a finding, not a rendering** — fix the source, never the cut. **Everything countable is counted, never declared**, because a hand-kept count in `ROADMAP.md` went stale four times. And **the table names the marker in words, not the emoji.**
 
 ### Long Markdown (`>=150L` or `>=6 KB`)
 

@@ -1,5 +1,8 @@
 # checks
-> Standalone blocking checks the commit and edit hooks run.
+> Standalone blocking checks for commits and edits.
+
+Parse write-gate stdin only via `write_payload.py`. Read numeric caps with `../file_law.py`'s `load_limits()` from `../limits.env`.
+Tests live in `core/tools/test/workspace/gates/checks/` and `core/tools/test/law/`.
 
 <!-- routing:start -->
 ## Routing

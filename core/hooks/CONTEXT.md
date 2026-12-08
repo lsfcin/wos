@@ -1,7 +1,9 @@
 # hooks
-> The enforcement layer: git hooks, agent lifecycle hooks, and the Level 0 checks they run.
+> Enforcement for commits and agent tool calls.
 
-Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims (`dispatch.py` = Pre/PostToolUse). **Law lives in root `*_law.py` + data files, never restated in checkers** (`SPECS.md`). Triggers: `trigger/` · `code/` verify rationale: `code/ROADMAP-verify.md` · Toolchain: `SETUP.md`.
+Never hardcode checker thresholds or extensions. Use root `*_law.py` and `limits.env` ([SPECS.md](SPECS.md)).
+Always set `encoding='utf-8', newline='\n'` on text writes for Windows/WSL2.
+Tests live in `core/tools/test/workspace/gates/` and `core/tools/test/law/`. See `SETUP.md` and `code/ROADMAP-verify.md`.
 
 <!-- routing:start -->
 ## Routing
@@ -10,7 +12,7 @@ Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims
 |--------------|-------------|
 | `antigravity/` | Provider shim: translates Antigravity lifecycle events to canonical WOS gates. |
 | `brain/` | brain/ attention stats and the GOALS.md dashboard. |
-| `checks/` | Standalone blocking checks the commit and edit hooks run. |
+| `checks/` | Standalone blocking checks for commits and edits. |
 | `codex/` | Translate Codex lifecycle events and patches into the canonical workspace hook protocol. |
 | `commit/` | The git pre-commit and post-commit pipeline: what runs on every commit, in what order, and the one place a commit is refused. |
 | `compact/` | Shrink tool output before it reaches the context — the input-side twin of caveman. |
@@ -20,7 +22,7 @@ Wired via `core.hooksPath` (`pre-commit` across all repos) and per-harness shims
 | `git/` | Gates and self-heals about git state itself: branch shape, gitlinks, .gitignore. |
 | `postedit/` | Sourced post-edit stages: regenerate interfaces, remind, sync, lint. |
 | `read/` | Who must read what before touching a folder — and how CONTEXT.md / LOD interfaces are delivered transparently. |
-| `routing/` | The CONTEXT.md routing-table generator, and the delimited-block writer every generator shares. |
+| `routing/` | Routing-table generator and shared delimited-block writer. |
 | `session/` | Session lifecycle: start, prune, precompact wipe, and the SessionStart reminders. |
 | `stubgen/` | Paper templates, LaTeX label/bib checks, and the LOD interface spec. |
 | `trigger/` | When a feature fires, read from the registrations rather than from where its file sits. |

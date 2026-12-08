@@ -49,7 +49,7 @@ never, once per feature, or as a periodic sweep? (default never)"; (3) if arch-r
 **Level:** high. **Input:** `0-clarify.md`. **Output:** `1-plan.md`.
 
 Plan, then **adversarially review your own plan assuming smaller models will execute it**: every task row must be executable by its assigned level from the row text + Carry block alone — no implied context, no "as discussed".
-Ambiguity that a medium-level model would trip on is a FATAL. Fix or escalate row levels, then re-review — **exit when a pass leaves zero unresolved FATALs; iteration cap: at most 3 passes.** At the cap, stop and carry the surviving FATALs into `## Plan Review` as `verdict: FAIL` with each one named — an adversary can always find something, so the bound is what keeps this a review instead of a hang (`core/flows/CONTEXT.md` § Rules that hold for every flow). Copy the final task rows into the Carry `tasks:` digest (later loops read only one file — this is how they see the plan). Add a line referencing this plan to the project's `ROADMAP.md` (workspace policy).
+Ambiguity that a medium-level model would trip on is a FATAL. Fix or escalate row levels, then re-review — **exit when a pass leaves zero unresolved FATALs; iteration cap: at most 3 passes.** At the cap, stop and carry the surviving FATALs into `## Plan Review` as `verdict: FAIL` with each one named — an adversary can always find something, so the bound is what keeps this a review instead of a hang (`core/flows/CONTEXT.md`). Copy the final task rows into the Carry `tasks:` digest (later loops read only one file — this is how they see the plan). Add a line referencing this plan to the project's `ROADMAP.md` (workspace policy).
 
 ```markdown
 ## Carry
