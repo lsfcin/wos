@@ -1,12 +1,9 @@
 # session
-> What a session costs and what fills it, read from the local transcripts. No network, no model.
+> Cost and context accounting from local transcripts.
 
-Default: Claude logs (`usage`/`context` accept `--provider codex --session <id>`). Recorded input includes cache; cumulative usage ≠ current context; native prices are API-equivalent.
-
-**Attribution invariants:**
-1. **Per-turn chars/token ratio is measured, not `/4`**: well under ~3.5 means unlogged tokens entered.
-2. **Blocking gates are failed `tool_result`s**, not attachments.
-3. **Worker transcripts mark every record `isSidechain: true`**: `session_log.walk` and `session_turns.responses` parameterize this so workers aren't emptied.
+`usage` and `context` default to Claude. For Codex pass `--provider codex --session <id>`. Recorded input includes cache, cumulative usage differs from current context, and native prices are API equivalents.
+Use measured chars/token. A ratio well below 3.5 signals unlogged input. Count blocks only as failed `tool_result` records.
+Keep `isSidechain: true` records in worker mode in `session_log.walk` and `session_turns.responses`. Check `core/tools/test/wos/session/`.
 
 <!-- routing:start -->
 ## Routing

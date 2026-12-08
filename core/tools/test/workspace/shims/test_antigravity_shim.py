@@ -3,13 +3,12 @@ import json
 import os
 import subprocess
 import uuid
-from pathlib import Path
 
 import pytest
 
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter
-from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
+from test_context_chain_scope import context_chain_scope, full_context_chain  # noqa: F401 — registers the fixture
 
 SHIM = WORKSPACE_ROOT / "core/hooks/antigravity/antigravity_policy.py"
 
@@ -226,3 +225,19 @@ def test_cli_write_file_and_edit_file_reach_gates():
         }},
     }) == {}
 
+
+def test_post_tool_run_command_spools_context_until_next_invocation(context_chain_scope):
+    context_chain_scope('nearest')
+    sid = str(uuid.uuid4())
+    assert _run_shim("PostToolUse", {
+        "conversationId": sid,
+        "toolCall": {"name": "run_command", "args": {
+            "CommandLine": "cat brain_attention.py", "Cwd": str(WORKSPACE_ROOT / "core/hooks/brain"),
+        }},
+    }) == {}
+    payload = {"conversationId": sid, "invocationNum": 2}
+    first = _run_shim("PreInvocation", payload)
+    text = "\n".join(step["ephemeralMessage"] for step in first["injectSteps"])
+    assert "[WOS context — core/hooks/brain/CONTEXT.md" in text
+    second = _run_shim("PreInvocation", {**payload, "invocationNum": 3})
+    assert "[WOS context —" not in json.dumps(second, ensure_ascii=False)

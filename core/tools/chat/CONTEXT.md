@@ -1,13 +1,8 @@
 # chat
-> Exported conversation to navigable text — voice notes transcribed inline, bot noise dropped,
-> secrets redacted. Provider leaf: `wazip` (WhatsApp).
+> Turn WhatsApp exports into navigable text with voice transcripts and redaction.
 
-```bash
-core/run tools/chat/wazip <export.zip>... --out <dir> [--prompt-file <carrier.txt>] [--keep-media <dir>]
-```
-
-- **Priming trap:** `--prompt-file` must embed domain jargon inside natural sentences (e.g. `code/obra/hotwords_obra.py`); a bare word list suppresses punctuation.
-- Engine: `core/tools/audio/stt.py` (local `large-v3-turbo`). Illegible audio emits an explicit marker, never silence. Media stays in the zip (not git) by default.
+In `wazip --prompt-file`, put jargon in natural sentences. Bare word lists suppress punctuation.
+Keep media in the archive by default. Emit a marker for unreadable audio via `core/tools/audio/stt.py` (local `large-v3-turbo`). Tests live in `core/tools/test/chat/`.
 
 <!-- routing:start -->
 ## Routing

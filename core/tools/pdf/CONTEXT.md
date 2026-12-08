@@ -1,21 +1,9 @@
 # pdf
-> A PDF becomes its twin: a sibling folder whose .md holds all the text, every figure described, and the hash that says when it went stale. Provider leaves: `docling`, `pymupdf`.
+> Convert PDFs into searchable twins with source hashes.
 
-```bash
-core/run tools/pdf/docling <pdf>... [--describer agy|local|claude|none] [--relevance <dir>] [--origin <url>] [--force]
-core/run tools/pdf/docling <pdf> --review | --reviewed-by <who>
-```
-
-- `docling` (GPU, PT-BR scans/tables) is default; `pymupdf` is CPU fallback. Engines run in `.venv-pdf` (`pdf_engine.py`). Cache: `.cache/describe.jsonl`.
-- Output `res/res.md` is versioned; PNGs are gitignored; JPEGs versioned unless `--origin` URL; any secret gitignores the twin.
-- **Boundary:** only `pdf_meta.py` / `pdf_engine.py` touch raw PDFs (enforced by `test_pdf_boundary.py`); other tools call `core/run tools/pdf/poppler text|render`. Benchmarks: `core/experiments/pdf-engine.md`, `core/experiments/vlm-describe.md`.
-
-## Install
-> feature: pdf
-
-- **Precondition:** `core/run tools/wos/deps --feature pdf`
-- **Install:** `uv venv -p 3.12 .venv-pdf && uv pip install --python .venv-pdf/bin/python -r core/tools/pdf/requirements-pdf.txt` (Windows: `.venv-pdf\Scripts\python.exe`), then `sudo apt-get install -y tesseract-ocr-por poppler-utils`
-- **Verify:** the precondition passes
+Raw PDFs belong to `pdf_meta.py` and `pdf_engine.py`. Other tools use `core/run tools/pdf/poppler text|render`. Check `core/tools/test/pdf/test_pdf_boundary.py`.
+Docling handles PT-BR OCR and tables on GPU. PyMuPDF is the CPU fallback. Ignore PNGs, live-URL JPEGs, secret twins, and the OCR cache `.cache/describe.jsonl`.
+**Install:** Python 3.12 engines from `core/tools/pdf/requirements-pdf.txt` in `.venv-pdf`, plus Poppler and `tesseract-ocr-por`. Run `core/run tools/wos/deps --check --feature pdf`. Benchmarks live in `core/experiments/{pdf-engine,vlm-describe}.md`.
 
 <!-- routing:start -->
 ## Routing

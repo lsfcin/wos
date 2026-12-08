@@ -1,8 +1,8 @@
 # files
-> Remote file storage: list, search, download, upload. Provider leaves: `gdrive`, `onedrive` (rclone).
+> Remote file storage through Google Drive and OneDrive.
 
-- **Google:** default account is `personal` (`gauth.home_alias()` — never ask). Two tokens: `drive` (read) and `drive-write` (`mkdir`/`put`; reauth separately via `gdrive auth <alias> --write --reauth`). Downloads → `Downloads/workspace-drive`. `put --sheet` uses account locale (`personal` is pt-BR: `"414,36"`, not `414.36`). `drive_migrate.py` is standalone (`cin` → `personal`).
-- **OneDrive:** `onedrive put deck.pptx --to slides` (private web link), `onedrive pdf slides/deck.pptx --out d.pdf` (Office render). `rclone link --unlink` does NOT revoke personal public links (delete anonymous permission via Graph). Config: `~/.config/workspace-onedrive/`.
+Use `gauth.home_alias()` (normally `personal`). Reads use `drive` and writes use `drive-write`. Reauth writes with `gdrive auth <alias> --write --reauth`. `put --sheet` uses account locale (pt-BR `414,36`). Downloads go to `Downloads/workspace-drive`. Run `drive_migrate.py` standalone for cin → personal.
+On OneDrive, `put` returns a private web URL and `pdf` uses Office rendering. `rclone link --unlink` leaves personal public links alive. Delete the anonymous permission through Graph. Config lives in `~/.config/workspace-onedrive/`. Tests live in `core/tools/test/files/`.
 
 <!-- routing:start -->
 ## Routing

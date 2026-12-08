@@ -18,6 +18,6 @@ Intent: `ROADMAP.md` · Known defects/checks: `ISSUES.md`
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `code/` | Software projects developed under this workspace |
-| `core/` | Agent library: skills, agents, prompts, flows, tools. Provider-agnostic. |
+| `code/` | Software projects developed under this workspace. |
+| `core/` | Provider-agnostic agent library. |
 <!-- routing:end -->

@@ -1,6 +1,9 @@
 # providers
-> One class per coding-agent CLI, plus the records that CLI keeps: its parser, its store, its catalogue.
+> One CLI adapter per provider, with its parsers, stores, and catalogs.
 > spec: none
+
+Register adapters in `../__init__.py`. Keep aliases aligned with installed CLIs. OpenCode catalogs reconcile `opencode models` with `~/.cache/opencode/models.json`. Open its SQLite store read-only.
+Run `../../tests/select/` and `../../tests/store/` for catalog and store changes.
 
 <!-- routing:start -->
 ## Routing

@@ -26,6 +26,9 @@ def run_gate(script: str, payload: dict[str, Any], tool: str, extra_args: list[s
     env = {**os.environ, "CLAUDE_TOOL_NAME": tool, "CLAUDE_TOOL_INPUT": data, **(extra_env or {})}
     proc = subprocess.run(cmd, input=data, text=True, capture_output=True, cwd=str(WORKSPACE_ROOT),
                           env=env, check=False, encoding="utf-8")
+    if payload.get("hook_event_name") == "PostToolUse" and proc.returncode == 0:
+        sys.stderr.write(proc.stderr)
+        return 0, proc.stdout.strip()
     return proc.returncode, (proc.stderr or proc.stdout).strip()
 
 
@@ -48,7 +51,7 @@ def _read_rewrite(msg: str) -> str:
         return ""
 
 
-def _file_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
+def _tool_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """Translate IDE (`view_file`, `write_to_file`, `replace_file_content`) and CLI
     (`read_file`, `write_file`, `edit_file`) file tool calls to canonical payloads."""
     if name in ("view_file", "read_file"):
@@ -68,6 +71,8 @@ def _file_payload(name: str, args: dict[str, Any]) -> tuple[dict[str, Any] | Non
     if name in ("write_to_file", "write_file"):
         k = ("TargetFile", "CodeContent") if name == "write_to_file" else ("Path", "Content")
         return {"file_path": args.get(k[0], ""), "content": args.get(k[1], "")}, "Write"
+    if name == "run_command":
+        return {"command": args.get("CommandLine", ""), "cwd": args.get("Cwd")}, "Bash"
     return None, ""
 
 
@@ -88,11 +93,9 @@ def _compact_command(cmd: str, sid: str) -> str:
 
 def pre_tool(call: dict[str, Any], sid: str) -> dict[str, Any]:
     name, args = call.get("name", ""), call.get("args") or {}
-    payload, tool = _file_payload(name, args)
+    payload, tool = _tool_payload(name, args)
     if payload is None:
-        if name == "run_command":
-            payload, tool = {"command": args.get("CommandLine", "")}, "Bash"
-        elif name == "grep_search":
+        if name == "grep_search":
             payload, tool = {"path": args.get("SearchPath", "")}, "Grep"
         elif name == "find_by_name":
             payload, tool = {"path": args.get("SearchDirectory", "")}, "Glob"
@@ -155,19 +158,16 @@ def _drain_post_ctx(sid: str) -> list[str]:
 # + post-edit.sh rather than naming tracker scripts directly.
 def post_tool(call: dict[str, Any], sid: str) -> dict[str, Any]:
     name, args = call.get("name", ""), call.get("args") or {}
-    payload, tool = _file_payload(name, args)
-    if tool == "Read" and payload is not None:
+    payload, tool = _tool_payload(name, args)
+    if tool in ("Read", "Bash") and payload is not None:
         rc, msg = run_gate("dispatch.py", {**payload, "session_id": sid, "hook_event_name": "PostToolUse"},
-                           "Read", extra_env={"WOS_DEFER_INJECT_SEEN": "1"})
+                           tool, extra_env={"WOS_DEFER_INJECT_SEEN": "1"})
         if rc == 0 and msg and (prose := said(msg)):
             _spool_post_ctx(sid, prose)
     elif tool in ("Write", "Edit") and payload is not None:
         p = {**payload, "session_id": sid}
         run_gate("post-edit.sh", p, tool)
         run_gate("dispatch.py", {**p, "hook_event_name": "PostToolUse"}, tool)
-    elif name == "run_command":
-        run_gate("dispatch.py", {"command": args.get("CommandLine", ""), "session_id": sid,
-                                 "hook_event_name": "PostToolUse"}, "Bash")
     return {}
 
 

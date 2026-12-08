@@ -9,5 +9,5 @@
 | File | API | Description |
 |------|-----|-------------|
 | `patch.py` | `locate`, `updated`, `changes` | Translate Codex apply_patch into complete file contents without writing anything. |
-| `policy.py` | `shell_commands`, `read_command`, `shell_reads`, `succeeded`, `invoke` | Codex lifecycle adapter: translate tool payloads and reuse the canonical WOS dispatcher. |
+| `policy.py` | `shell_commands`, `rewritable`, `read_command`, `shell_reads`, `rewrite_shell_reads` | Codex lifecycle adapter: translate tool payloads and reuse the canonical WOS dispatcher. |
 <!-- routing:end -->

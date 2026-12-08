@@ -1,13 +1,8 @@
 # notes
-> Pages and note databases, read as navigable text. Provider leaf: `notion` (Notion REST API).
+> Read and edit Notion pages and databases by block.
 
-```bash
-core/run tools/notes/notion auth|whoami|list|read|search|apply|text --account personal ...
-```
-
-- **`apply` is atomic-validated** (builds all calls before sending); **`text`** rewrites one block from `**bold**` / `[label](url)` (use named links, never bare `mention/link_preview`).
-- **`read` prints block ids** (stable handles — no index shifting like `gdocs`; order matters only between `append`s).
-- **Traps:** 404 usually means page not shared with the integration ([my-integrations](https://www.notion.so/my-integrations)); Notion has no read/write token split; `VERSION` in `notion_core.py` pins the API contract. Auth/family protocol: `../SPECS.md`.
+`apply` validates all calls before sending. Use stable block IDs from `read`, preserve append order, and use named Markdown links in `text`.
+See [SPECS.md](SPECS.md) for misleading 404s, grants, and API version pinning. Check `core/tools/test/test_notion_write.py`.
 
 <!-- routing:start -->
 ## Routing

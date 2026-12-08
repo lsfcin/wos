@@ -193,7 +193,7 @@ def test_dispatch_and_all_four_shims_propagate_read_rewrites_and_bounds(tmp_path
     oc_fp = Path(json.loads(oc.stdout)['filePath'])
     assert oc_fp.parent.name == 'wos-lod' and 'def f(x: int) -> int: ...' in oc_fp.read_text(encoding='utf-8')
 
-    # Codex: native Read rewrites updatedInput; shell `cat` sets WOS_NO_READ_REWRITE=1 and blocks.
+    # Codex: native Read rewrites updatedInput.file_path; shell `cat` rewrites updatedInput.command to LOD.
     codex = WORKSPACE_ROOT / 'core/hooks/codex/policy.py'
     cdx_rw = subprocess.run(
         [interpreter(), str(codex)],
@@ -211,4 +211,6 @@ def test_dispatch_and_all_four_shims_propagate_read_rewrites_and_bounds(tmp_path
                           'tool_input': {'command': f'cat {src}'}}),
         capture_output=True, text=True, cwd=str(WORKSPACE_ROOT), env=env, encoding='utf-8',
     )
-    assert cdx_cat.returncode == 2 and 'READ INTERFACE FIRST' in cdx_cat.stderr
+    assert cdx_cat.returncode == 0 and cdx_cat.stderr == ''
+    cdx_cmd = json.loads(cdx_cat.stdout)['hookSpecificOutput']['updatedInput']['command']
+    assert 'wos-lod/' in cdx_cmd and cdx_cmd.startswith('cat ')

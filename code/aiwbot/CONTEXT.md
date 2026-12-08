@@ -1,16 +1,17 @@
 # aiwbot
-> Provider-agnostic bot: control swappable coding agents (claude·opencode·copilot) from chat.
+> Control swappable coding agents from chat.
 > goal: [workspace-os](../../brain/goals/workspace-os.md)
 > spec: none
 
-One `AgentBackend` interface normalizes every coding-agent CLI into `AgentEvent`s so Telegram never knows the provider. Commands: `make test` (free fixtures), `make smoke` (~$0.20 live). Service/auth: `SETUP-telegram.md`. Governed by registry feature `bot` (checked at `main()` and INBOX write); only `code/` project crossing to public repo.
+Require the registry feature `bot` at startup and on INBOX writes. This project crosses to the public repo.
+Run `make test` for free fixtures. See [SPECS.md](SPECS.md) for live smoke and Telegram behavior. Auth config lives in `frontend/config.py`.
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `backend/` | Provider-agnostic boundary: each coding-agent CLI → normalized AgentEvent stream; one class per provider. |
+| `backend/` | Shared boundary that normalizes coding-agent output. |
 | `frontend/` | Telegram frontend on the AgentBackend boundary — /new + reply-to-continue + INBOX capture. |
 | `tests/` | Free unit tests — pure-logic fixtures/parsers/formatting, no network or cost. |
 

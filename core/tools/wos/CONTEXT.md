@@ -1,5 +1,7 @@
 # wos
-> Tools that act on the workspace itself: spec list, contract check, skill mirrors.
+> Workspace maintenance and inspection tools.
+
+Guard each CLI with its registry switch through `../tool_law.py`. Default to offline, zero-token work. Tests live in `core/tools/test/wos/`.
 
 <!-- routing:start -->
 ## Routing
@@ -9,7 +11,7 @@
 | `close/` | What a session close writes, and what it does with each artifact afterwards. |
 | `diagram/` | The workspace drawn from its own declarations: one generated HTML picture, zero tokens, no model. |
 | `publish/` | What crosses into the public repo his students clone, what no feature claims, and the refusal that runs before the first byte is copied. |
-| `session/` | What a session costs and what fills it, read from the local transcripts. No network, no model. |
+| `session/` | Cost and context accounting from local transcripts. |
 | `spec/` | Whether a module under `code/` has a contract, and whether that contract is complete. |
 
 | File | API | Description |

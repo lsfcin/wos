@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-# PostToolUse: Read — record CONTEXT.md, SPEC.md, interface, and PDF-twin reads (ROADMAP-verify.md W1).
+# PostToolUse: Read and Bash — record CONTEXT.md, SPEC.md, interface, and PDF-twin reads (ROADMAP-verify.md W1).
 #
 # Consumed by context-gate.py, bash-context-gate.py, spec-read-gate.py, pre-read.py, and pdf-gate.py.
+import ast
 import json
 import os
+import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -17,11 +20,15 @@ from chain import (  # noqa: E402
 	clear_inject_grace,
 	context_chain,
 	format_context_inject,
+	has_inject_claim,
+	is_mirror_path,
+	paths_in,
 )
 from code_lod import source_from_lod  # noqa: E402
 from hook_input import (  # noqa: E402
 	_mark,
 	capability,
+	command_only,
 	consume_lod_pending,
 	is_subagent,
 	load_seen,
@@ -45,105 +52,194 @@ def _is_twin(path: Path) -> bool:
 	return pdf_meta.source_of(path) is not None
 
 
-def _maybe_inject_context(session_id: str, source: Path, raw_payload: dict) -> None:
-	"""D1: transparently deliver unseen CONTEXT.md (nearest or full chain) on first Read in a subtree."""
-	if is_subagent(raw_payload):
-		return
-	if not feature_law.is_enabled('context-chain'):
+SHELL_READERS = {
+	'cat', 'head', 'tail', 'sed', 'nl', 'awk', 'grep', 'rg', 'bat', 'less', 'more',
+	'python', 'python3', 'node', 'jq', 'wc', 'cut', 'sort', 'uniq',
+}
+SHELL_PREFIXES = {'command', 'env', 'rtk', 'proxy', 'then', 'else', 'do', 'if', '!'}
+SHELL_QUOTED = r"""'[^']*'|"(?:\\.|[^"\\])*"|\\."""
+SHELL_WORD = rf"""(?:{SHELL_QUOTED}|[^\s;&|<>()'"\\])+"""
+SHELL_SYNTAX = re.compile(
+	rf"""(?P<redirect>(?:(?<![^\s;&|()])\d+)?(?:&>>?|[<>][<>]?-?)[ \t]*(?:&\d+|{SHELL_WORD}))"""
+	rf"""|{SHELL_QUOTED}|(?P<comment>(?<![^\s;&|()])\#[^\n]*)|(?P<sep>&&|\|\||[;&|()\n])""",
+)
+
+
+def _shell_segments(command: str):
+	"""Split at unquoted operators and discard redirection operands."""
+	start, parts = 0, []
+	for match in SHELL_SYNTAX.finditer(command):
+		if not match.lastgroup:
+			continue
+		parts.append(command[start:match.start()])
+		start = match.end()
+		if match.lastgroup == 'sep':
+			yield ' '.join(parts), match.group()
+			parts.clear()
+	yield ' '.join([*parts, command[start:]]), ''
+
+
+def _python_literals(code: str) -> list[str]:
+	"""Collect inline path candidates, excluding literal filenames opened for writing."""
+	try:
+		nodes = list(ast.walk(ast.parse(code)))
+	except (SyntaxError, ValueError):
+		return []
+	writes = set()
+	for node in nodes:
+		if not isinstance(node, ast.Call) or not node.args:
+			continue
+		if isinstance(node.func, ast.Name) and node.func.id == 'open':
+			mode = next((kw.value for kw in node.keywords if kw.arg == 'mode'), None)
+			if mode is None and len(node.args) > 1:
+				mode = node.args[1]
+			if isinstance(mode, ast.Constant) and isinstance(mode.value, str) and any(ch in mode.value for ch in 'wax'):
+				writes.add(node.args[0])
+		elif (isinstance(node.func, ast.Attribute) and node.func.attr in ('write_text', 'write_bytes')
+				and isinstance(node.func.value, ast.Call) and node.func.value.args):
+			writes.add(node.func.value.args[0])
+	return [node.value for node in nodes
+	        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node not in writes]
+
+
+def _shell_targets(command: str, cwd: str) -> set[Path]:
+	found: set[Path] = set()
+	for segment, separator in _shell_segments(command_only(command)):
+		try:
+			words = shlex.split(segment)
+		except ValueError:
+			continue
+		rtk_read = words[:2] == ['rtk', 'read']
+		while words and (words[0] in SHELL_PREFIXES or re.match(r'^[A-Za-z_]\w*=', words[0])):
+			words.pop(0)
+		if not words:
+			continue
+		command_name, *args = words
+		name = Path(command_name).name
+		if name == 'cd' and separator in ('&&', ';', '\n') and len(args) == 1:
+			directory = Path(cwd) / args[0]
+			if directory.is_dir():
+				cwd = str(directory)
+		if name not in SHELL_READERS and not rtk_read:
+			continue
+		if name in ('python', 'python3') and args[:2] == ['-m', 'pytest']:
+			continue
+		if name == 'sed' and any(arg.startswith(('-i', '--in-place')) for arg in args):
+			continue
+		if name in ('python', 'python3') and len(args) >= 2 and args[0] == '-c':
+			args = _python_literals(args[1]) + args[2:]
+		else:
+			found.update(paths_in(segment, cwd, files_only=True))
+		if name == 'node' and len(args) >= 2 and args[0] == '-e':
+			args += [literal for _, literal in re.findall(r'''(['"])([^'"\n]+)\1''', args[1])]
+		# Handle plain names and quoted paths with spaces, which paths_in tokenizes.
+		for arg in args:
+			if not arg or arg.startswith('-') or any(ch in arg for ch in '$`'):
+				continue
+			try:
+				candidate = Path(cwd) / arg
+				if candidate.is_file():
+					found.add(candidate.resolve())
+			except (OSError, RuntimeError, ValueError):
+				continue
+	return found
+
+
+def _maybe_inject_context(session_id: str, sources: list[Path], raw_payload: dict, source_kind: str) -> None:
+	if not sources or is_subagent(raw_payload) or not feature_law.is_enabled('context-chain'):
 		return
 	if feature_law.setting('context-inject', 'on') == 'off':
 		return
 	nearest = feature_law.setting('context-chain-scope', 'full') == 'nearest'
-	try:
-		target = source.resolve()
-	except OSError:
-		return
-	if not target.is_relative_to(WORKSPACE_ROOT):
-		return
-	if target.name in EXEMPT_NAMES or target.parent.name == 'wos-lod' or SKIP_PARTS.intersection(target.parts):
-		return
 	seen = load_seen(session_id)
 	defer = os.environ.get('WOS_DEFER_INJECT_SEEN') == '1'
-	chain = context_chain(target, nearest=nearest)
-	if not nearest:
-		chain = list(reversed(chain))  # general -> specific hierarchy
-	chunks: list[str] = []
-	for ctx in chain:
-		norm = normalise(str(ctx))
-		if norm in seen:
+	chunks, injected_rel_paths = [], []
+	for target in sources:
+		if not target.is_relative_to(WORKSPACE_ROOT):
 			continue
-		body = format_context_inject(ctx)
-		if not body or not claim_inject(session_id, ctx):
+		if (target.name in EXEMPT_NAMES or target.parent.name == 'wos-lod'
+				or SKIP_PARTS.intersection(target.parts) or is_mirror_path(target)):
 			continue
-		if defer:
-			_mark(session_id, 'agy_post_seen', norm)
-		else:
-			mark_seen(session_id, norm)
-		chunks.append(body)
+		chain = list(reversed(context_chain(target, nearest=nearest)))
+		for idx, ctx in enumerate(chain):
+			norm = normalise(str(ctx))
+			if norm in seen or has_inject_claim(session_id, ctx):
+				continue
+			body = format_context_inject(ctx, head_only=idx < len(chain) - 1)
+			if not claim_inject(session_id, ctx):
+				continue
+			seen.add(norm)
+			if defer:
+				_mark(session_id, 'agy_post_seen', norm)
+			else:
+				mark_seen(session_id, norm)
+			if body:
+				chunks.append(body)
+				injected_rel_paths.append(ctx.relative_to(WORKSPACE_ROOT).as_posix())
 	if chunks:
-		print(json.dumps({
-			'hookSpecificOutput': {
-				'hookEventName': 'PostToolUse',
-				'additionalContext': '\n\n'.join(chunks),
-			}
-		}, ensure_ascii=False))
+		body = '\n\n'.join(chunks)
+		_log_inject(session_id, source_kind, injected_rel_paths, body)
+		print(json.dumps({'hookSpecificOutput': {
+			'hookEventName': 'PostToolUse', 'additionalContext': body,
+		}}, ensure_ascii=False))
+
+
+def _log_inject(session_id: str, source_kind: str, paths: list[str], body: str) -> None:
+	log_path = os.environ.get('WOS_CTX_LOG')
+	if not log_path or os.environ.get('WOS_CTX_LOG_SESSION', session_id) != session_id:
+		return
+	if os.environ.get('PYTEST_CURRENT_TEST') and os.environ.get('WOS_CTX_LOG_ALLOW_PYTEST') != '1':
+		return
+	entry = {'session_id': session_id, 'source': source_kind, 'paths': paths,
+	         'count': len(paths), 'bytes': len(body.encode('utf-8'))}
+	try:
+		with open(log_path, 'a', encoding='utf-8', newline='\n') as fh:
+			fh.write(json.dumps(entry) + '\n')
+	except OSError:
+		pass
+
+
+def _read_target(session_id: str, raw: str, tracking: bool) -> Path | None:
+	if not raw:
+		return None
+	path = Path(normalise(raw))
+	if consume_lod_pending(session_id, str(path)):
+		return path if tracking else None
+	if path.parent.name == 'wos-lod':
+		if tracking and (info := source_from_lod(path)):
+			if info[0] == 'interface':
+				mark_iface_seen(session_id, normalise(str(info[1])))
+			return Path(normalise(str(info[1])))
+		return None
+	# Read measurement has its own feature switch.
+	if path.is_relative_to(WORKSPACE_ROOT):
+		read_matrix.record(str(path))
+	if not tracking:
+		return None
+	name = Path(raw).name
+	if name == 'CONTEXT.md' or name.startswith('SPEC'):
+		mark_seen(session_id, str(path))
+		if name == 'CONTEXT.md':
+			clear_inject_grace(session_id, path)
+			return None
+	elif raw.endswith(IFACE_SUFFIXES) or _is_twin(Path(raw)):
+		mark_iface_seen(session_id, str(path))
+	return path
 
 
 def main() -> int:
-	# THE `--seen` QUERY ARM IS GONE, and so is the `was_read()` it wrapped. Both existed for one
-	# caller -- the interface gate, back when it was shell and could not import a module whose name
-	# has a hyphen in it. That gate is Python now and asks hook_input directly, which also ends the
-	# defect the arm was built to work around: shell compared three spellings of one file with
-	# `grep -qxF` (`C:\\Users\\...` from Path.resolve, `c:\\Users\\...` from the payload, `c:/Users/...`
-	# from a readlink), none ever matched, and the gate blocked every source read while promising
-	# that reading the interface would unlock it. A comparison belongs to the side that owns the
-	# marker; both sides are now that side.
-	# THE SWITCH IS ASKED BEFORE ANYTHING RETURNS, which is a contract and not a style: a hook that
-	# reaches its own switch only on some payloads reads exactly like one that has no switch, and
-	# test_features_wiring observes the consultation by RUNNING the hook rather than by reading it.
-	# The matrix owns the other switch and asks it itself, so this returns early for neither.
+	# The dispatcher wiring test observes this consultation even for empty payloads.
 	tracking = feature_law.is_enabled('subtree-read-tracking')
-	raw_payload, tool, tool_input, session_id, _ = parse_stdin()
-	if capability(tool, tool_input) != 'read':
-		return 0
-	raw = str(tool_input.get('file_path', ''))
-	if not raw:
-		return 0
-	path = normalise(raw)
-	if consume_lod_pending(session_id, path):
-		if tracking:
-			_maybe_inject_context(session_id, Path(path), raw_payload)
-		return 0
-	if Path(path).parent.name == 'wos-lod':
-		if tracking and (info := source_from_lod(Path(path))):
-			if info[0] == 'interface':
-				mark_iface_seen(session_id, normalise(str(info[1])))
-			_maybe_inject_context(session_id, info[1], raw_payload)
-		return 0
-	# COUNTED FOR EVERY FILE, not only the three shapes below: this hook is the one place every
-	# harness passes through on a read, which is what makes the count travel where
-	# core/tools/wos/session/reads cannot — that family replays a transcript one vendor writes.
-	# Two features, and the chain gate being off must not stop the workspace measuring what reading
-	# costs it: that is the ablation's whole question, and record() asks its own switch.
-	if path.startswith(str(WORKSPACE_ROOT)):
-		read_matrix.record(path)
-	if not tracking:
-		return 0  # switched off: nothing is recorded, so the chain gate fires per file again
-	# A spec is recorded by SHAPE, never by one filename. spec-read-gate.py resolves whatever the
-	# module's CONTEXT.md names in `> spec:`, so a module whose spec is called SPECS.md — the only
-	# spelling core/SCHEMA.md's type allowlist actually permits — read its spec, got no marker, and
-	# was refused forever. Found 2026-09-12 renaming code/aiwbot/frontend/SPEC.md to the legal name.
-	if Path(raw).name == 'CONTEXT.md' or Path(raw).name.startswith('SPEC'):
-		mark_seen(session_id, path)  # idempotent: one file per entry, named for the path
-		if Path(raw).name == 'CONTEXT.md':
-			clear_inject_grace(session_id, path)
-		else:
-			_maybe_inject_context(session_id, Path(path), raw_payload)
-	elif raw.endswith(IFACE_SUFFIXES) or _is_twin(Path(raw)):
-		mark_iface_seen(session_id, path)
-		_maybe_inject_context(session_id, Path(path), raw_payload)
-	else:
-		_maybe_inject_context(session_id, Path(path), raw_payload)
+	raw, tool, data, session_id, cwd = parse_stdin()
+	action = capability(tool, data)
+	if action == 'read':
+		if target := _read_target(session_id, str(data.get('file_path', '')), tracking):
+			_maybe_inject_context(session_id, [target], raw, action)
+	elif action == 'shell' and tracking and not is_subagent(raw):
+		if (raw.get('hook_event_name') or raw.get('hookEventName')) == 'PostToolUseFailure':
+			return 0
+		if command := str(data.get('command', '')).strip():
+			_maybe_inject_context(session_id, sorted(_shell_targets(command, cwd)), raw, action)
 	return 0
 
 

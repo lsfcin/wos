@@ -5,7 +5,6 @@ import subprocess
 import sys
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pytest
 
@@ -15,7 +14,7 @@ from platform_law import interpreter
 from test_context_chain_scope import context_chain_scope  # noqa: F401 — registers fixture
 
 sys.path.insert(0, str(WORKSPACE_ROOT / 'core/hooks/read'))
-from chain import INJECT_MAX_BYTES, format_context_inject  # noqa: E402
+from chain import format_context_inject  # noqa: E402
 from code_lod import write_code_lod  # noqa: E402
 from md_lod import write_lod_file  # noqa: E402
 
@@ -114,13 +113,17 @@ def test_d2_cold_write_delivers_once_guards_batch_and_unlocks_retry(context_chai
 	assert _run_hook('read/context-gate.py', edit, extra_env={'WOS_CONTEXT_INJECT_GRACE': '0'}).returncode == 0
 
 
-def test_oversize_context_sends_head_and_routing_line_pointer(tmp_path):
-	big = tmp_path / 'CONTEXT.md'
-	rows = '\n'.join(f'| `f{i}.md` | {"x" * 120} |' for i in range(80))
-	big.write_text(f'# Big\n> Curated rules.\n\nKeep invariants.\n\n<!-- routing:start -->\n{rows}\n<!-- routing:end -->\n', encoding='utf-8', newline='\n')
-	out = format_context_inject(big, cap=INJECT_MAX_BYTES)
-	assert 'Curated rules.' in out and 'routing table omitted' in out and 'from line 6' in out
-	assert len(out.encode('utf-8')) < INJECT_MAX_BYTES
+def test_context_injection_omits_even_small_routing_tables(tmp_path):
+	ctx = tmp_path / 'CONTEXT.md'
+	head = '# Dir\n> Curated rules.'
+	routing = '<!-- routing:start -->\n## Routing\n| File |\n| --- |\n| target.py |\n'
+	ctx.write_text(f'{head}\n\n{routing}<!-- routing:end -->\n', encoding='utf-8', newline='\n')
+	assert format_context_inject(ctx).splitlines()[1:] == [
+		*head.splitlines(), '', f'_(routing omitted — Read `{ctx}` from line 4 if needed)_',
+	]
+	assert routing in ctx.read_text(encoding='utf-8')
+	ctx.write_text(head, encoding='utf-8', newline='\n')
+	assert format_context_inject(ctx).endswith('\n' + head)
 
 
 def test_antigravity_spool_defers_seen_until_pre_invocation(context_chain_scope):
@@ -175,21 +178,35 @@ def test_context_inject_off_restores_classic_block(context_chain_scope, tmp_path
 	assert blk.returncode == 2 and '[WOS context —' not in blk.stderr and 'Read in 1 batch' in blk.stderr
 
 
-def test_d3_full_scope_injects_chain_root_down_and_dedups_ancestors(context_chain_scope):
+def test_d3_full_scope_delivers_each_head_once(context_chain_scope):
 	context_chain_scope('full', inject='on')
 	sid = f'test-{uuid.uuid4()}'
 	# PreToolUse Read passes transparently even in full+D3 mode
 	assert _run_hook('read/context-gate.py', {'session_id': sid, 'tool_name': 'Read', 'tool_input': {'file_path': str(TARGET)}}).returncode == 0
-	# PostToolUse Read delivers entire unseen chain root-down (core -> hooks -> entropy -> dashboard)
+	# PostToolUse delivers heads root-down, including the closest context.
 	inj1 = _additional(_run_hook('read/context-tracker.py', {'session_id': sid, 'tool_name': 'Read', 'tool_input': {'file_path': str(TARGET)}}))
-	assert '[WOS context — core/CONTEXT.md' in inj1 and TAG in inj1
+	assert '[WOS context — core/CONTEXT.md (ancestor head; loaded)]' in inj1 and TAG in inj1
+	assert '_(routing omitted — Read `core/CONTEXT.md` from line ' in inj1
+	assert '## Routing' not in inj1 and '<!-- routing:start -->' not in inj1
 	assert inj1.index('core/CONTEXT.md') < inj1.index('core/hooks/entropy/dashboard/CONTEXT.md')
 	# Reading a sibling subtree delivers ONLY the unseen leaf, not shared ancestors
 	other = WORKSPACE_ROOT / 'core/hooks/routing/hoist.py'
 	inj2 = _additional(_run_hook('read/context-tracker.py', {'session_id': sid, 'tool_name': 'Read', 'tool_input': {'file_path': str(other)}}))
-	assert '[WOS context — core/hooks/routing/CONTEXT.md' in inj2
+	assert '[WOS context — core/hooks/routing/CONTEXT.md (loaded;' in inj2
 	assert '[WOS context — core/CONTEXT.md' not in inj2
 	assert '[WOS context — core/hooks/CONTEXT.md' not in inj2
+	# Visiting a former ancestor directly adds nothing.
+	payload = {'session_id': sid, 'tool_name': 'Read',
+	           'tool_input': {'file_path': str(WORKSPACE_ROOT / 'core/hooks/file_law.py')}}
+	assert _additional(_run_hook('read/context-tracker.py', payload)) == ''
+
+
+def test_d1_skips_untracked_skill_mirror_context(context_chain_scope):
+	context_chain_scope('full', inject='on')
+	sid = f'test-{uuid.uuid4()}'
+	mirror_skill = WORKSPACE_ROOT / '.agents/skills/inbox/SKILL.md'
+	out = _additional(_run_hook('read/context-tracker.py', {'session_id': sid, 'tool_name': 'Read', 'tool_input': {'file_path': str(mirror_skill)}}))
+	assert out == ''
 
 
 def test_d2_full_scope_cold_write_embeds_full_chain(context_chain_scope):
@@ -201,16 +218,32 @@ def test_d2_full_scope_cold_write_embeds_full_chain(context_chain_scope):
 	assert ok.returncode == 0
 
 
-def test_ranked_routing_trims_to_top_by_access_with_pointer(tmp_path):
-	ctx = tmp_path / 'CONTEXT.md'
-	rows = '\n'.join(f'| `f{i:02d}.py` | Desc for f{i:02d}. |' for i in range(30))
-	ctx.write_text(
-		f'# Dir\n> Summary.\n\n<!-- routing:start -->\n## Routing\n\n| File | Description |\n|------|-------------|\n{rows}\n<!-- routing:end -->\n',
-		encoding='utf-8', newline='\n',
-	)
-	base = str(ctx.parent).replace('\\', '/')
-	scores = {f'{base}/f27.py': 50, f'{base}/f19.py': 20}
-	out = format_context_inject(ctx, cap=6000, max_rows=5, scores=scores)
-	assert 'showing top 5/30 routing rows by access' in out and '+25 more' in out and 'from line 4' in out
-	assert out.index('`f27.py`') < out.index('`f19.py`') < out.index('`f00.py`')
+@pytest.mark.parametrize('allowed,session_matches', [(False, True), (True, False), (True, True)])
+def test_context_log_guards_and_fields(context_chain_scope, tmp_path, allowed, session_matches):
+	context_chain_scope('nearest')
+	sid, log = f'test-{uuid.uuid4()}', tmp_path / 'ctx.jsonl'
+	proc = _run_hook('read/context-tracker.py', {
+		'session_id': sid, 'tool_name': 'Read', 'tool_input': {'file_path': str(TARGET)},
+	}, {'WOS_CTX_LOG': str(log), 'PYTEST_CURRENT_TEST': 'context logger regression',
+	    'WOS_CTX_LOG_ALLOW_PYTEST': str(int(allowed)),
+	    'WOS_CTX_LOG_SESSION': sid if session_matches else 'another-session'})
+	body = _additional(proc)
+	assert proc.returncode == 0 and TAG in body
+	if allowed and session_matches:
+		assert [json.loads(line) for line in log.read_text(encoding='utf-8').splitlines()] == [{
+			'session_id': sid, 'source': 'read', 'paths': [NEAREST.relative_to(WORKSPACE_ROOT).as_posix()],
+			'count': 1, 'bytes': len(body.encode('utf-8')),
+		}]
+	else:
+		assert not log.exists()
 
+
+def test_nearest_head_is_also_claimed_as_ancestor(context_chain_scope):
+	context_chain_scope('full', inject='on')
+	payload = {'session_id': f'test-{uuid.uuid4()}', 'tool_name': 'Read'}
+	payload['tool_input'] = {'file_path': str(WORKSPACE_ROOT / 'core/hooks/file_law.py')}
+	first = _additional(_run_hook('read/context-tracker.py', payload))
+	assert '[WOS context — core/hooks/CONTEXT.md (loaded;' in first
+	payload['tool_input'] = {'file_path': str(TARGET)}
+	second = _additional(_run_hook('read/context-tracker.py', payload))
+	assert TAG in second and '[WOS context — core/hooks/CONTEXT.md' not in second
