@@ -1,8 +1,7 @@
 # scripts
-> Compression CLI behind `/caveman compress <file>` — detect file type, call the model, validate, retry. Upstream-synced
-> (adapted, not verbatim).
+> Compression CLI behind `/caveman compress <file>` — detect, call model, validate, retry (upstream-adapted).
 
-Run from parent dir: `python3 -m scripts <abs-path>`. Upstream-adapted (`core/skills/caveman/CONTEXT.md`) with **no `.vendor` exemption** — complies with size gate (record re-splits in `../SPECS.md` § Local adaptations). Layering in `__init__.py` (nothing imports upward): detect → compress → validate (≤2 retries).
+Run from parent: `python3 -m scripts <abs-path>`. No `.vendor` exemption — obeys size gate (log re-splits in `../SPECS.md` § Local adaptations). Strict `__init__.py` pipeline (no upward imports): detect → compress → validate (≤2 retries).
 
 <!-- routing:start -->
 ## Routing

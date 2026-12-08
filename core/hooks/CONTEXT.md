@@ -14,10 +14,10 @@ Tests live in `core/tools/test/workspace/gates/` and `core/tools/test/law/`. See
 | `brain/` | brain/ attention stats and the GOALS.md dashboard. |
 | `checks/` | Standalone blocking checks for commits and edits. |
 | `codex/` | Translate Codex lifecycle events and patches into the canonical workspace hook protocol. |
-| `commit/` | The git pre-commit and post-commit pipeline: what runs on every commit, in what order, and the one place a commit is refused. |
+| `commit/` | Git pre-commit and post-commit pipeline: stage order, generators, and the one refusal boundary. |
 | `compact/` | Shrink tool output before it reaches the context — the input-side twin of caveman. |
 | `copilot/` | Provider shim: translates Copilot hook payloads onto the canonical gates. |
-| `entropy/` | The Level 0 checks that count what the tree has drifted into. One question each. |
+| `entropy/` | Level 0 checks that count tree drift — one question per checker. |
 | `facade/` | The facade discipline: read the facade before editing, never import around it. |
 | `git/` | Gates and self-heals about git state itself: branch shape, gitlinks, .gitignore. |
 | `postedit/` | Sourced post-edit stages: regenerate interfaces, remind, sync, lint. |

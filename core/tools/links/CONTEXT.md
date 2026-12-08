@@ -1,11 +1,8 @@
 # links
-> A link gets a name a room can be told out loud. Provider leaf: `cfpages` (Cloudflare Pages).
+> Sayable short links for a room. Provider leaf: `cfpages` (Cloudflare Pages).
 
-```bash
-core/run tools/links/cfpages add|find|rm|build|check|publish|pull|secrets ...
-```
-
-Use sayable short names (`ai4good/setup`, `rva-chico`), never random codes. Query `links.txt` with `find` (never read whole). `gforms`/`gslides`/`gdocs new` and `gdrive share` accept `--short-name` (`../short_name.py`). Grammar & refusal rules: `SPECS.md`.
+CLI: `core/run tools/links/cfpages add|find|rm|build|check|publish|pull|secrets ...`
+Use sayable names (`ai4good/setup`), never random codes. Query `links.txt` via `find` (never read whole). `gforms`/`gslides`/`gdocs new` and `gdrive share` support `--short-name` (`../short_name.py`). Grammar & refusals: `SPECS.md`.
 
 <!-- routing:start -->
 ## Routing

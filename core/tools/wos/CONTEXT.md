@@ -9,8 +9,8 @@ Guard each CLI with its registry switch through `../tool_law.py`. Default to off
 | Subdirectory | Description |
 |--------------|-------------|
 | `close/` | What a session close writes, and what it does with each artifact afterwards. |
-| `diagram/` | The workspace drawn from its own declarations: one generated HTML picture, zero tokens, no model. |
-| `publish/` | What crosses into the public repo his students clone, what no feature claims, and the refusal that runs before the first byte is copied. |
+| `diagram/` | Workspace drawn from its own declarations: one generated HTML picture, zero tokens, no model. |
+| `publish/` | What crosses into the public clone, unclaimed orphans, and pre-copy credential refusals. |
 | `session/` | Cost and context accounting from local transcripts. |
 | `spec/` | Whether a module under `code/` has a contract, and whether that contract is complete. |
 

@@ -8,8 +8,8 @@ Upstream: [JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman) (ven
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `hooks/` | Claude Code lifecycle hooks for the caveman suite — activation, mode tracking, stats, statusline. |
-| `scripts/` | Compression CLI behind `/caveman compress <file>` — detect file type, call the model, validate, retry. Upstream-synced (adapted, not verbatim). |
+| `hooks/` | Claude Code lifecycle hooks for caveman — activation, mode tracking, stats, statusline. |
+| `scripts/` | Compression CLI behind `/caveman compress <file>` — detect, call model, validate, retry (upstream-adapted). |
 
 | File | Description |
 |------|-------------|

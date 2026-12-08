@@ -1,8 +1,7 @@
 # Commit
-> The git pre-commit and post-commit pipeline: what runs on every commit, in what order, and the
-> one place a commit is refused.
+> Git pre-commit and post-commit pipeline: stage order, generators, and the one refusal boundary.
 
-Contract: `../SPECS.md` § Git pre-commit. Fired globally via `core.hooksPath`, so `pre_commit.Commit` carries two distinct roots (`root` = machinery, `toplevel` = repo committing — never conflate). **Gates** refuse only by raising `Blocked` (with fix message); **generators** write and stage. Stage order is fixed in `pre_commit.stages()`.
+Fired globally via `core.hooksPath`: `pre_commit.Commit` separates `root` (machinery) from `toplevel` (committing repo) — never conflate. **Gates** refuse only via `Blocked`; **generators** write and stage. Stage order: `pre_commit.stages()`. Spec: `../SPECS.md` § Git pre-commit.
 
 <!-- routing:start -->
 ## Routing
