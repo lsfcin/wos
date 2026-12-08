@@ -1,12 +1,9 @@
 # Code
-> Software projects developed under this workspace
+> Software projects developed under this workspace.
 > spec: none
 
-Read target files, grep callers, and read module facades (`index.ts` / `__init__.py`) before editing. Enforced by review: single responsibility per file, reuse over copy-paste, guessable names, refactor after each coding prompt. Hard-to-picture UI choices: ship options behind one switch ("peca por excesso").
-
-- **Style (R1–R6), specs, structure:** `SPECS.md` · `SPECS-style.md` · `SPECS-structure.md`
-- **Git flow/lock:** `core/hooks/git/SPECS.md` · **Limits:** `core/hooks/limits.env` · **Verify rationale:** `ROADMAP-verify.md`
-- **New project/CONTEXT.md:** `_templates/` (line 2 `> description`, line 3 `> spec:`; routing block auto-synced).
+Read callers and the module facade before editing. For UI choices that need to be seen to decide, put alternatives behind one switch.
+Start with [SPECS.md](SPECS.md) for style, structure, and project templates. See [git flow](../core/hooks/git/SPECS.md), [limits](../core/hooks/limits.env), and [verify rationale](ROADMAP-verify.md).
 
 <!-- routing:start -->
 ## Routing
@@ -14,7 +11,7 @@ Read target files, grep callers, and read module facades (`index.ts` / `__init__
 | Subdirectory | Description |
 |--------------|-------------|
 | `_templates/` | Project templates — CONTEXT.md, README.md, SPECS.md, ROADMAP.md skeletons |
-| `aiwbot/` | Provider-agnostic bot: control swappable coding agents (claude·opencode·copilot) from chat. |
+| `aiwbot/` | Control swappable coding agents from chat. |
 
 | File | API | Description |
 |------|-----|-------------|

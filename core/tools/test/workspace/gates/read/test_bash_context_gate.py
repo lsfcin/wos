@@ -16,7 +16,7 @@ import pytest
 
 from conftest import WORKSPACE_ROOT
 from platform_law import interpreter
-from test_context_chain_scope import full_context_chain  # noqa: F401 — registers the fixture
+from test_context_chain_scope import context_chain_scope, full_context_chain  # noqa: F401 — registers the fixture
 
 pytestmark = pytest.mark.usefixtures('full_context_chain')
 
@@ -63,3 +63,12 @@ def test_a_command_after_the_heredoc_is_still_read():
     command = f"git commit -F - <<'EOF'\nmessage\nEOF\ngrep -n foo {DEEP_PATH}"
     result = _run(command, 'after-marker')
     assert result.returncode == 2, 'the command following a heredoc was dropped with its body'
+
+
+@pytest.mark.parametrize('command', [
+    'cat > "$TMP/foo"', 'touch "${TMP}/bar"', 'cp x "`mktemp`/out"', 'touch $(mktemp)', 'cat > /bar',
+])
+def test_unresolved_write_targets_do_not_gate(context_chain_scope, command):
+    context_chain_scope('nearest')
+    result = _run(command, 'dynamic-write-target')
+    assert (result.returncode, result.stderr) == (0, '')

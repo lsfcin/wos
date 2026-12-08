@@ -1,7 +1,8 @@
 # routing
-> The CONTEXT.md routing-table generator, and the delimited-block writer every generator shares.
+> Routing-table generator and shared delimited-block writer.
 
-**This directory is not split**, and the boundary it would split on is what each module does to a document: reads it (`header`, `hoist`, `workspace_meta`, `workspace_scanner`) against writes into it (`blocks`, `context_synchronizer`, `norms`, `part_table`). Costed 2026-08-24 alongside `core/hooks/entropy/`, same verdict — the hop removes less table than it adds, and a new directory is a `CONTEXT.md` the whole tree pays to read.
+Keep document readers and writers together. The proposed split adds a hop and removes fewer rows than it adds.
+See [SPECS.md](SPECS.md) for block ownership, descriptions, and rename traps. Tests live in `core/tools/test/workspace/generators/`.
 
 <!-- routing:start -->
 ## Routing

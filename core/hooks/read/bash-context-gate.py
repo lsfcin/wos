@@ -89,7 +89,7 @@ def _write_operands(words: list[str]) -> list[str]:
 def _write_targets(command: str, cwd: str) -> set[Path]:
 	"""Collect static write targets, including files that the command will create."""
 	words: list[str] = []
-	targets: list[Path] = []
+	targets: list[tuple[Path, str]] = []
 	folder = Path(cwd)
 	subshells: list[Path] = []
 	heredocs: list[tuple[str, str]] = []
@@ -98,8 +98,9 @@ def _write_targets(command: str, cwd: str) -> set[Path]:
 	while token := SHELL_TOKEN.search(command, position):
 		position = token.end()
 		if token.lastgroup == 'separator':
-			targets.extend(folder / word for word in _write_operands(words))
-			if len(words) == 2 and words[0] == 'cd' and (folder / words[1]).is_dir():
+			targets.extend((folder, word) for word in _write_operands(words))
+			if (len(words) == 2 and words[0] == 'cd' and not any(ch in words[1] for ch in '$`')
+					and (folder / words[1]).is_dir()):
 				folder /= words[1]
 			words.clear()
 			redirect = ''
@@ -126,16 +127,18 @@ def _write_targets(command: str, cwd: str) -> set[Path]:
 				heredocs.append((redirect, word))
 			elif word and redirect.startswith(('>', '&>')):
 				if redirect != '>&' or (not word.isdecimal() and word != '-'):
-					targets.append(folder / word)
+					targets.append((folder, word))
 			elif not redirect:
 				words.append(word)
 			redirect = ''
-	targets.extend(folder / word for word in _write_operands(words))
+	targets.extend((folder, word) for word in _write_operands(words))
 
 	paths = set()
-	for target in targets:
+	for folder, word in targets:
+		if any(ch in word for ch in '$`'):
+			continue
 		try:
-			path = target.resolve()
+			path = (folder / word).resolve()
 		except (OSError, RuntimeError, ValueError):
 			continue
 		if (path.is_relative_to(WORKSPACE_ROOT) and path.name not in EXEMPT_NAMES

@@ -19,6 +19,7 @@ b20260901 was a race between exactly those two, and a suite that filed them apar
 | `test_md_read_lod.py` | — | T0: deterministic Markdown LOD outline, transparent Read rewrite, and 4-shim Read routing. |
 | `test_pdf_gate.py` | `session` | T0 the PDF read gate: a PDF is read through its twin, by Read and by a raw reader in the shell alike, and reading the twin is what unlocks the PDF. Zero-token, runs in verify-fast. |
 | `test_read_gate_prerequisites.py` | `subject_file` | T0: a blocking read gate names every prerequisite of the read, not the one it happens to own. |
+| `test_shell_context_inject.py` | — | T0: PostToolUse shell reads deliver the same D3 context as direct reads. |
 | `test_spec_read_gate.py` | — | T0 spec-read-gate and spec/scan (inline `status: locked` + `parents[3]`): locked specs arm the gate. |
 | `test_subagent_gate.py` | — | T0 the subagent exemption (core/hooks/SPECS.md): a worker is not made to read the routing chain. |
 | `test_transparent_context_inject.py` | — | T0: transparent CONTEXT.md injection (D1 on PostToolUse:Read + D2 on cold write), dedup, and 5-harness delivery. |

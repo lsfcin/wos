@@ -14,6 +14,34 @@ from platform_law import WORKSPACE_ROOT  # noqa: E402
 EXEMPT_NAMES = {'CONTEXT.md', 'AGENTS.md', 'CLAUDE.md'}
 SKIP_PARTS = {'.git', 'node_modules', 'dist', '.codegraph', '__pycache__', '.vscode', '.hooks'}
 TOKEN_RE = re.compile(r'''[^\s'"`;|&<>()=]+''')
+_MIRROR_ROOTS: tuple[Path, ...] | None = None
+
+
+def mirror_roots() -> tuple[Path, ...]:
+	"""Skill/command mirror directories declared in core/harnesses.txt (single source of truth)."""
+	global _MIRROR_ROOTS
+	if _MIRROR_ROOTS is None:
+		roots: list[Path] = []
+		table = WORKSPACE_ROOT / 'core/harnesses.txt'
+		try:
+			for raw in table.read_text(encoding='utf-8').splitlines():
+				line = raw.strip()
+				if not line or line.startswith('#'):
+					continue
+				for col in line.split('\t')[1:]:
+					if col and col != '-':
+						p = (WORKSPACE_ROOT / col).resolve()
+						if p not in roots:
+							roots.append(p)
+		except OSError:
+			pass
+		_MIRROR_ROOTS = tuple(roots)
+	return _MIRROR_ROOTS
+
+
+def is_mirror_path(target: Path) -> bool:
+	"""True when `target` lives inside a generated harness mirror directory (e.g. .agents/skills)."""
+	return any(target == root or target.is_relative_to(root) for root in mirror_roots())
 
 # Which types carry an on-demand LOD interface, and which files ARE their own interface.
 from code_lod import LOD_EXTS, write_code_lod  # noqa: E402
@@ -136,5 +164,5 @@ def summary_of(ctx: Path) -> str:
 from context_inject import (  # noqa: E402, F401
 	DEFAULT_BATCH_GRACE, INJECT_MAX_BYTES, INJECT_MAX_ROWS,
 	claim_inject, clear_inject_grace, emit_block_with_context,
-	format_context_inject, inject_pending_in_batch,
+	format_context_inject, has_inject_claim, inject_pending_in_batch,
 )

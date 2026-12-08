@@ -1,14 +1,8 @@
 # slides
-> Presentations, read and edited in place. Provider leaf: `gslides` (Google Slides API); `pptx` builds the masters and layouts the API cannot.
+> Edit live Google Slides decks and build PowerPoint templates.
 
-```bash
-core/run tools/slides/gslides list|read|stats|lint|new|text|preview|apply|export|sample ...
-core/run tools/slides/pptx template|lint|flatten ...
-core/run tools/files/gdrive put --account personal --slides --name "template" t.pptx
-```
-
-- **`read` prints element ids** (handles for `batchUpdate`/`apply`; `--json` gives raw input). **`apply`** is the real write boundary; **`sample`** clusters progressive animations into keyframes.
-- Auth split (`core/tools/files/`), undocumented API rendering rules, and motion via `batchUpdate`: `SPECS.md`.
+Use stable element IDs from `read` (or its raw `--json`) when writing with `apply`. `sample` clusters progressive animations into keyframes.
+See [SPECS.md](SPECS.md) for auth, rendering, and layout or motion traps. Check `core/tools/test/google/test_slides.py`.
 
 <!-- routing:start -->
 ## Routing

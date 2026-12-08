@@ -9,11 +9,11 @@ D3 (`context-gate.py`, `bash-context-gate.py`, `context-tracker.py`, `context_in
 | File | API | Description |
 |------|-----|-------------|
 | `bash-context-gate.py` | `main` | PreToolUse: Bash — require the nearest CONTEXT.md for writes, or the full chain in full scope. Known residual hole: writes inside an interpreter (e.g. python -c "open(path, 'w')") escape. |
-| `chain.py` | `context_chain`, `interface_state`, `blocking_interface`, `prerequisites`, `paths_in` | the CONTEXT.md chain of a path, and the workspace paths named in a blob of text. |
+| `chain.py` | `mirror_roots`, `is_mirror_path`, `context_chain`, `interface_state`, `blocking_interface` | the CONTEXT.md chain of a path, and the workspace paths named in a blob of text. |
 | `code_lod.py` | `lod_dir`, `build_py_rich`, `write_code_lod`, `source_from_lod`, `record_lod_event` | Unified deterministic Level-of-Detail (Rich Interface) cache and telemetry for code and tabular files. |
 | `context-gate.py` | `target_path`, `main` | PreToolUse: Read|Edit|Write|Grep|NotebookEdit — require the nearest CONTEXT.md for writes, or the full chain for all access in full scope. Reads are recorded by context-tracker.py. |
-| `context-tracker.py` | `main` | PostToolUse: Read — record CONTEXT.md, SPEC.md, interface, and PDF-twin reads (ROADMAP-verify.md W1). |
-| `context_inject.py` | `claim_inject`, `clear_inject_grace`, `inject_pending_in_batch`, `format_context_inject`, `emit_block_with_context` | Transparent D3 CONTEXT.md injection: atomic claim, batch grace, and access-ranked routing trim. |
+| `context-tracker.py` | `main` | PostToolUse: Read and Bash — record CONTEXT.md, SPEC.md, interface, and PDF-twin reads (ROADMAP-verify.md W1). |
+| `context_inject.py` | `has_inject_claim`, `claim_inject`, `clear_inject_grace`, `inject_pending_in_batch`, `format_context_inject` | Transparent D3 CONTEXT.md injection: atomic claim, batch grace, and curated heads. |
 | `handoff-gate.py` | `handoffs_in`, `refuse`, `main` | PreToolUse: Read + Write + Bash — a handoff is opened by taking it. Every other way in is refused with the one command that does it. |
 | `lod_extractors.py` | `extract_js_ts`, `extract_dart`, `extract_tex` | Deterministic pure-Python rich interface extractors for JS/TS, Dart, and LaTeX. |
 | `lod_tabular.py` | `extract_tabular` | Streaming rich interface extractor for CSV and TSV files (never loads large files into memory). |
