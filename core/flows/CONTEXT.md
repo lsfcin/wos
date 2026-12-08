@@ -9,7 +9,7 @@ Use [the flow contract](../SCHEMA-layers.md#composition-and-cycles) and [the tem
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `craft/` | The engineering cluster owned by the `craft` skill — build work in file-relayed loops. Invoked as `/craft`. |
+| `craft/` | The engineering cluster owned by the `craft` skill — build work in file-relayed loops (`/craft`). |
 | `research/` | Research-workflow protocols owned by the `research` skill. Invoked as `research <verb>` — filename = command tail. |
 
 | File | Description |

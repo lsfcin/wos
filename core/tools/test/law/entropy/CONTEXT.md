@@ -1,8 +1,7 @@
 # entropy
-> What each entropy check counts, and where it must stay silent. **One file per check, not one per
-> module** — so a name here answers to a question, and only sometimes to a file next door.
+> Correctness and boundary tests for entropy checks (one file per check, not per module).
 
-Tests check correctness/boundaries (backlog ceilings live in `core/tools/test/workspace/ceilings/`). **Never quote target glyphs in this head** — the checkers scan literally.
+Backlog ceilings live in `core/tools/test/workspace/ceilings/`. **Never quote target glyphs in this head** — checkers scan literally.
 
 <!-- routing:start -->
 ## Routing

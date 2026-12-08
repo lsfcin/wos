@@ -1,7 +1,7 @@
 # audio
-> T1 unit tests for the audio tool: transcription, self-learning and desktop dictation. Whisper, IBus and systemd are faked.
+> T1 unit tests for the audio tool (transcription, self-learning, desktop dictation); Whisper, IBus, and systemd are faked.
 
-A test here never reaches the real desktop: anything that would run `systemctl`, `dconf` or `gsettings` is monkeypatched, and a refusal path asserts it touched nothing — on 2026-11-30 one unpatched check rebound Lucas's live dictation shortcut.
+Never touch the real desktop: monkeypatch `systemctl`, `dconf`, and `gsettings`, and assert refusal paths touch nothing (an unpatched test once rebound Lucas's live shortcut).
 
 <!-- routing:start -->
 ## Routing

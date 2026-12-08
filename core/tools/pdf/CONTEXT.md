@@ -10,7 +10,7 @@ Docling handles PT-BR OCR and tables on GPU. PyMuPDF is the CPU fallback. Ignore
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `bench/` | The two bake-offs behind the PDF twin, re-runnable: which engine converts, and which describer reads figures. Results live in core/experiments/. |
+| `bench/` | Re-runnable PDF twin bake-offs: conversion engine and figure describer. Results: `core/experiments/`. |
 
 | File | API | Description |
 |------|-----|-------------|

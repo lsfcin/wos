@@ -1,7 +1,7 @@
 # dashboard
 > The entropy report: running every check over one repo, and what the findings look like.
 
-Checks stay in `../` (the commit gate imports them directly). One repo per run (default: workspace; `--repo <path>` for another; projects list: `PROJECTS.md`). `/roundup` updates the `entropy:` block of `ISSUES.md`; ceilings live in `core/tools/test/workspace/ceilings/test_corpus_ceiling.py`.
+Checks stay in `../` (imported by commit gate). One repo per run (`--repo <path>`; list: `PROJECTS.md`). `/roundup` updates `ISSUES.md`'s `entropy:` block; ceilings: `core/tools/test/workspace/ceilings/test_corpus_ceiling.py`.
 
 <!-- routing:start -->
 ## Routing

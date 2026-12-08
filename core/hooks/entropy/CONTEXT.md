@@ -1,7 +1,7 @@
 # entropy
-> The Level 0 checks that count what the tree has drifted into. One question each.
+> Level 0 checks that count tree drift — one question per checker.
 
-Pure checkers (no print/block/render). `core/hooks/checks/type-gate.py` blocks on staged adds; `dashboard/` reports on the whole repo. `entropy_corpus.py` defines the file scope every check shares; laws come from `../file_law.py` / `../schema_law.py` / `../limits.env`. Tests: `core/tools/test/law/entropy/`. Not split by shape vs text (costed and rejected 2026-08-24).
+Pure checkers (no print/block/render). `checks/type-gate.py` blocks staged adds; `dashboard/` reports repo-wide. Scope: `entropy_corpus.py`; laws: `../file_law.py`, `../schema_law.py`, `../limits.env`. Tests: `core/tools/test/law/entropy/`. Don't split by shape vs text.
 
 <!-- routing:start -->
 ## Routing

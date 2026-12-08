@@ -1,7 +1,7 @@
 # views
-> One drawing per file. A view renders data it is handed and computes nothing about the workspace.
+> One drawing per file: pure HTML renderers that compute nothing about the workspace.
 
-Pure HTML renderers: take values from `../diagram_data.py` or `../diagram_health.py`, never read files directly. Export `render(...)` and `legend(...)` using class names from `../diagram_page.py` (no `<style>` blocks). Prefer position/length over colour/density (`core/refs/graphical-perception.yaml`). Exception: `diagram_fanin.py` holds 3 candidate shapes until Lucas picks.
+Take data from `../diagram_data.py` or `../diagram_health.py` (never read files); export `render`/`legend` using `../diagram_page.py` classes (no `<style>`). Prefer position/length over colour (`core/refs/graphical-perception.yaml`); `diagram_fanin.py` keeps 3 candidates until Lucas picks.
 
 <!-- routing:start -->
 ## Routing

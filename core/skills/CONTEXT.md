@@ -1,9 +1,7 @@
 # skills
 > Provider-agnostic workflows you can request by name in chat.
 
-`core/skills/<name>.md` is the source. The client mirrors in `core/harnesses.txt` are generated.
-
-How to create or edit a skill, the sync commands, the case-sensitivity hazard, what's excluded from mirroring, and the folder-shaped global-skill pattern (`caveman/`): `SPECS.md`.
+`core/skills/<name>.md` is the source; harness mirrors (`core/harnesses.txt`) are generated. Authoring, sync commands, case-sensitivity trap, exclusions, and folder-shaped skills (`caveman/`): `SPECS.md`.
 
 <!-- routing:start -->
 ## Routing

@@ -16,13 +16,13 @@ Read [SPECS.md](SPECS.md) before adding a leaf or reusing an auth grant. Tests l
 | `disk/` | Where the disk went, and the safe half of getting it back. Provider leaf: `ubuntu` (apt, snap, flatpak). |
 | `docs/` | Edit live Google Docs and fill local Word forms. |
 | `files/` | Remote file storage through Google Drive and OneDrive. |
-| `forms/` | Surveys and their answers: a form written as a versioned spec, applied in one call. Provider leaf: `gforms`. |
-| `links/` | A link gets a name a room can be told out loud. Provider leaf: `cfpages` (Cloudflare Pages). |
+| `forms/` | Surveys and answers as versioned specs applied in one call. Provider leaf: `gforms`. |
+| `links/` | Sayable short links for a room. Provider leaf: `cfpages` (Cloudflare Pages). |
 | `mail/` | Read a mailbox and triage it. Provider leaf: `gmail`. Auth: `core/tools/auth/gauth.py`. |
 | `notes/` | Read and edit Notion pages and databases by block. |
 | `paper/` | Academic sources and text: search papers, extract text, annotate, check terminology. |
 | `pdf/` | Convert PDFs into searchable twins with source hashes. |
-| `sheets/` | Spreadsheets, read and edited in place. Provider leaf: `gsheets` (Google Sheets API). |
+| `sheets/` | Spreadsheets read and edited in place. Provider leaf: `gsheets` (Google Sheets API). |
 | `slides/` | Edit live Google Slides decks and build PowerPoint templates. |
 | `test/` | The verify-fast suite: every Level 0 check plus the tool unit tests. Zero-token, no network. |
 | `verify/` | Verification contract + patterns for all code projects: levels T0-T3, script names, dump-oracle rules. Reference |

@@ -1,7 +1,7 @@
 # bench
-> The two bake-offs behind the PDF twin, re-runnable: which engine converts, and which describer reads figures. Results live in core/experiments/.
+> Re-runnable PDF twin bake-offs: conversion engine and figure describer. Results: `core/experiments/`.
 
-Both scripts measure the production path — the engine worker and the describer backends the leaves use — so a number here is a number about the tool. Neither ships a corpus: the PDFs, the figure images and the answer keys are real and some are private, so they are passed in as a folder and never versioned.
+Both scripts exercise the production engine/describer paths. Never version corpora — pass real/private PDFs, figures, and answer keys as an external folder.
 
 <!-- routing:start -->
 ## Routing

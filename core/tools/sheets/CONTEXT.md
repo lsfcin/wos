@@ -1,13 +1,8 @@
 # sheets
-> Spreadsheets, read and edited in place. Provider leaf: `gsheets` (Google Sheets API).
+> Spreadsheets read and edited in place. Provider leaf: `gsheets` (Google Sheets API).
 
-```bash
-core/run tools/sheets/gsheets list|read|set|append|new|format|apply --account <alias> ...
-```
-
-- `read` prints A1-addressed cells (`--formulas`, `--json` for raw grid).
-- `set`/`append` take TSV as `USER_ENTERED` (pt-BR locale: `7,5` is numeric, `=MÉDIA(...)` is a formula).
-- `apply` is the raw write boundary; `format` compiles A1-addressed JSON (`SPECS.md` § Format spec, plus auth split).
+CLI: `core/run tools/sheets/gsheets list|read|set|append|new|format|apply --account <alias> ...`
+`read` prints A1 cells (`--formulas`/`--json`); `set`/`append` take `USER_ENTERED` TSV (pt-BR locale: `7,5`, `=MÉDIA(...)`); `apply` is the raw write boundary and `format` compiles JSON (`SPECS.md` § Format spec + auth split).
 
 <!-- routing:start -->
 ## Routing

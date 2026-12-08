@@ -9,7 +9,7 @@ Rationale and the one source-reading exception: `SPECS.md`. Naming trap for git 
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `checks/` | Coverage for `core/hooks/checks/`: the standalone blocking checks the commit and edit hooks run. |
+| `checks/` | Coverage for `core/hooks/checks/`: standalone blocking commit and edit gates. |
 | `read/` | Coverage for `core/hooks/read/`: who must read what before touching a folder, and who gets handed it instead. |
 | `vcs/` | Coverage for `core/hooks/git/`: branch shape, push diagnosis, and the mirror a pull leaves stale. |
 

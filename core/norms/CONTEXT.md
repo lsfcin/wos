@@ -1,7 +1,7 @@
 # norms
 > Rules obeyed rather than enforced. One file each; `AGENTS.md`'s rule block is generated from them.
 
-A norm that gains an automated checker becomes a hook (`../SCHEMA.md` § Vocabulary). Every byte here is paid on every session — write the rule, put rationale in `SPECS.md`. Published by `../hooks/routing/norms.py` in `../features.txt` order (switched-off norms are omitted from `AGENTS.md`).
+Norms that gain a checker become hooks (`../SCHEMA.md`). Every byte is paid on every session — keep only the rule here, rationale in `SPECS.md`. Published by `../hooks/routing/norms.py` in `../features.txt` order.
 
 <!-- routing:start -->
 ## Routing
