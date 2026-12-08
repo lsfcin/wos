@@ -2,7 +2,7 @@
 > Free unit tests — pure-logic fixtures/parsers/formatting, no network or cost.
 > spec: none
 
-Root holds `conftest.py` and shared kits (`chatkit`, `panelkit`, `streamkit`); subdirs group by behavior (`boundary/`, `store/` for backend; 1:1 mirror of `code/aiwbot/frontend/` surfaces). **Import helpers from kits, never from sibling test files.**
+Shared kits live at root (`chatkit`, `panelkit`, `streamkit`); subdirs mirror backend behavior and frontend surfaces. **Import helpers from kits, never from sibling test files.**
 
 <!-- routing:start -->
 ## Routing

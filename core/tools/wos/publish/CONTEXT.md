@@ -1,12 +1,7 @@
 # publish
-> What crosses into the public repo his students clone, what no feature claims, and the refusal
-> that runs before the first byte is copied.
+> What crosses into the public clone, unclaimed orphans, and pre-copy credential refusals.
 
-```bash
-core/run tools/wos/publish/repo [--orphans | --check | --sync | --push]
-```
-
-Floor & refusals: `../../../public.txt` · Secret scan: `../../secret_law.py`.
+CLI: `core/run tools/wos/publish/repo [--orphans | --check | --sync | --push]` · Floor/refusals: `../../../public.txt` · Secret scan: `../../secret_law.py`.
 
 <!-- routing:start -->
 ## Routing

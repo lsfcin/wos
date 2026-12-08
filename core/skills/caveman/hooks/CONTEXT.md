@@ -1,7 +1,7 @@
 # hooks
-> Claude Code lifecycle hooks for the caveman suite — activation, mode tracking, stats, statusline.
+> Claude Code lifecycle hooks for caveman — activation, mode tracking, stats, statusline.
 
-Standalone scripts (no facade; linked into `~/.claude/hooks` by `core/tools/wos/sync-global-skills`). New entrypoints must be added to `ENTRYPOINTS` **and** `~/.claude/settings.json`; helpers stay internal. Attribution: `core/skills/caveman/CONTEXT.md` · Wiring: `../SPECS.md`.
+Standalone scripts linked into `~/.claude/hooks` by `core/tools/wos/sync-global-skills`. New entrypoints must be registered in `ENTRYPOINTS` **and** `~/.claude/settings.json`. Attribution: `../CONTEXT.md` · Wiring: `../SPECS.md`.
 
 <!-- routing:start -->
 ## Routing

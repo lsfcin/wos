@@ -1,15 +1,15 @@
 # law
 > Level 0: what a file is, what a name may be, and how big a session may get.
 
-What stays here is the law **itself** — the definitions every other check reads through, and the gate that admits a filename. The checks that consume it moved into `entropy/` on 2026-08-15, so this directory answers *what is legal* and that one answers *what the tree actually contains*.
+Tests the law definitions and filename gate directly (*what is legal*); tree-scanning checks live in `entropy/` (*what the tree contains*).
 
 <!-- routing:start -->
 ## Routing
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `entropy/` | What each entropy check counts, and where it must stay silent. **One file per check, not one per module** — so a name here answers to a question, and only sometimes to a file next door. |
-| `platform/` | The platform boundary's coverage: the one module allowed to know what an operating system is, and the credential-tightness ruling that rides on it. |
+| `entropy/` | Correctness and boundary tests for entropy checks (one file per check, not per module). |
+| `platform/` | Coverage for the platform boundary: OS detection and credential-tightness rulings. |
 
 | File | API | Description |
 |------|-----|-------------|

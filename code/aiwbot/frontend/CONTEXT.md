@@ -2,7 +2,7 @@
 > Telegram frontend on the AgentBackend boundary — /new + reply-to-continue + INBOX capture.
 > spec: SPECS.md
 
-Root holds shared primitives (`bot`, `config`, `reply`, `phrases`, `inbox`); each subdir is one surface (`stream/` = live bubbles, `text/` = markdown→HTML, `turn/` = sole backend caller). Every subdir carries its own `CONTEXT.md` and `> spec: ../SPECS.md` (don't use `spec: none`). Tests mirror 1:1 in `code/aiwbot/tests/`.
+Root holds shared primitives; each subdir is one surface (`stream/`, `text/`, `turn/` = sole backend caller). Every subdir needs `CONTEXT.md` + `> spec: ../SPECS.md` (never `spec: none`). Tests mirror 1:1 in `code/aiwbot/tests/`.
 
 <!-- routing:start -->
 ## Routing

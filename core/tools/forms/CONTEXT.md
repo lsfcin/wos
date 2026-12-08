@@ -1,11 +1,8 @@
 # forms
-> Surveys and their answers: a form written as a versioned spec, applied in one call. Provider leaf: `gforms`.
+> Surveys and answers as versioned specs applied in one call. Provider leaf: `gforms`.
 
-```bash
-core/run tools/forms/gforms new|read|apply|responses --account personal ...
-```
-
-Spec format, auth split, and `SERVICE_DISABLED` caveat: `SPECS.md`. Live specs live per discipline under `academy/teaching/classes/ai4good/` and `academy/teaching/classes/techedu/`.
+CLI: `core/run tools/forms/gforms new|read|apply|responses --account personal ...`
+Spec format, auth split, and `SERVICE_DISABLED` caveat: `SPECS.md`. Live specs: `academy/teaching/classes/{ai4good,techedu}/`.
 
 <!-- routing:start -->
 ## Routing

@@ -1,9 +1,7 @@
 # Craft Flows
-> The engineering cluster owned by the `craft` skill — build work in file-relayed loops. Invoked as `/craft`.
+> The engineering cluster owned by the `craft` skill — build work in file-relayed loops (`/craft`).
 
-Entry point: the `craft` skill (`core/skills/craft.md`) — it loads the shared discipline before any file here is read directly.
-
-Why `craft.md` stays one file instead of splitting further: `SPECS.md`.
+Start at `core/skills/craft.md` before reading files here. Rationale for keeping `craft.md` unsplit: `SPECS.md`.
 
 <!-- routing:start -->
 ## Routing

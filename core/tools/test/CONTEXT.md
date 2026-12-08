@@ -6,7 +6,7 @@
 
 | Subdirectory | Description |
 |--------------|-------------|
-| `audio/` | T1 unit tests for the audio tool: transcription, self-learning and desktop dictation. Whisper, IBus and systemd are faked. |
+| `audio/` | T1 unit tests for the audio tool (transcription, self-learning, desktop dictation); Whisper, IBus, and systemd are faked. |
 | `chat/` | T1 coverage for the chat tool: what an audio line must keep, what noise must go, and what must never reach a versioned file. |
 | `delegate/` | T1 unit tests for the delegate tool. Every model is faked: no network, no quota. |
 | `files/` | T1 coverage for files and drive sync tooling. |
