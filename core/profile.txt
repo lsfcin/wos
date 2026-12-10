@@ -83,6 +83,7 @@ toggle	close-report	on
 toggle	bot	on
 toggle	notify	off
 toggle	context-meter	on
+toggle	orchestrate-reminder	on
 toggle	statusline	on
 toggle	downloads	on
 toggle	precompact-wipe	on
@@ -118,6 +119,7 @@ toggle	inbox	on
 toggle	compass	on
 toggle	research	on
 toggle	prepare	on
+toggle	orchestrate	on
 toggle	dedup	on
 toggle	accessible-deck	on
 toggle	install	on

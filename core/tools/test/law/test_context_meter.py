@@ -49,16 +49,16 @@ def _transcript(tmp_path, lines):
 def test_thresholds_come_from_limits_env():
     """The meter reads the numbers; it must not carry a copy of them."""
     limits = context_meter.load_limits()
-    assert limits['CTX_WARN'] < limits['CTX_LOUD']
+    assert limits['CTX_WARN'] < limits['CTX_LOUD'] < limits['CTX_HARD']
     source = (WORKSPACE_ROOT / 'core/hooks/session/context-meter.py').read_text(encoding='utf-8')
-    for value in (limits['CTX_WARN'], limits['CTX_LOUD']):
+    for value in (limits['CTX_WARN'], limits['CTX_LOUD'], limits['CTX_HARD']):
         assert str(value) not in source, (
             f'{value} is hardcoded in context-meter.py — it belongs only in limits.env')
 
 
 def test_declared_in_limits_env():
     text = LIMITS.read_text(encoding='utf-8')
-    assert 'CTX_WARN=' in text and 'CTX_LOUD=' in text
+    assert 'CTX_WARN=' in text and 'CTX_LOUD=' in text and 'CTX_HARD=' in text
 
 
 def test_reads_the_most_recent_turn(tmp_path):
@@ -122,8 +122,8 @@ def test_both_messages_name_roundup_and_nothing_else():
     both ran the ritual twice; naming the artifact, or saying 'hand off' in the abstract,
     invites the session to improvise a close instead of using the one we built."""
     limits = context_meter.load_limits()
-    for crossed in (limits['CTX_WARN'], limits['CTX_LOUD']):
-        text = context_meter.message(crossed + 4_000, crossed, limits['CTX_LOUD'])
+    for crossed in (limits['CTX_WARN'], limits['CTX_LOUD'], limits['CTX_HARD']):
+        text = context_meter.message(crossed + 4_000, crossed, limits['CTX_LOUD'], limits['CTX_HARD'])
         assert '/roundup' in text
         assert '/handoff' not in text and 'handoff.md' not in text
         assert text.count('/') == 1, f'more than one command named: {text}'
@@ -133,8 +133,12 @@ def test_the_warn_message_stays_ignorable():
     """The first reminder exists to be ignorable — see core/hooks/brain/SPECS.md § Rationale. It may name
     /roundup, but it must also say, in as many words, that finishing instead is fine."""
     limits = context_meter.load_limits()
-    text = context_meter.message(limits['CTX_WARN'] + 4_000, limits['CTX_WARN'], limits['CTX_LOUD'])
-    assert 'stopping point' in text and 'ignore this' in text
+    text = context_meter.message(limits['CTX_WARN'] + 4_000, limits['CTX_WARN'], limits['CTX_LOUD'], limits['CTX_HARD'])
+    assert '100k' in text and 'stopping point' in text and 'ignore this' in text
+    loud_text = context_meter.message(limits['CTX_LOUD'] + 4_000, limits['CTX_LOUD'], limits['CTX_LOUD'], limits['CTX_HARD'])
+    assert '100k' in loud_text and '130k' in loud_text
+    hard_text = context_meter.message(limits['CTX_HARD'] + 4_000, limits['CTX_HARD'], limits['CTX_LOUD'], limits['CTX_HARD'])
+    assert '130k' in hard_text and '/roundup' in hard_text
 
 
 def test_both_messages_stay_short_and_jargon_free():
@@ -142,8 +146,9 @@ def test_both_messages_stay_short_and_jargon_free():
     skimmed. 'band' and 'turns' are cost-table vocabulary and mean nothing at the prompt."""
     limits = context_meter.load_limits()
     for ctx, crossed in ((limits['CTX_WARN'] + 4_000, limits['CTX_WARN']),
-                         (limits['CTX_LOUD'] + 13_000, limits['CTX_LOUD'])):
-        text = context_meter.message(ctx, crossed, limits['CTX_LOUD'])
+                         (limits['CTX_LOUD'] + 4_000, limits['CTX_LOUD']),
+                         (limits['CTX_HARD'] + 4_000, limits['CTX_HARD'])):
+        text = context_meter.message(ctx, crossed, limits['CTX_LOUD'], limits['CTX_HARD'])
         assert len(text) <= 240, f'{len(text)} chars — trim it, this interrupts a live thread'
         assert 'band' not in text
         assert text.startswith('CONTEXT WINDOW:'), 'say which window, and that it is *used*'
@@ -153,7 +158,7 @@ def test_the_thresholds_bracket_the_measured_climb():
     """WARN marks where cost starts bending, LOUD where it plateaus — both from the curve in
     limits.env, not taste. Guards against re-tuning one and leaving the other stranded."""
     limits = context_meter.load_limits()
-    assert limits['CTX_WARN'] < limits['CTX_LOUD']
+    assert limits['CTX_WARN'] < limits['CTX_LOUD'] < limits['CTX_HARD']
     text = LIMITS.read_text(encoding='utf-8')
     assert '/turn' in text, 'limits.env must keep the measured curve that justifies the numbers'
     assert 'core/tools/wos/session/usage' in text, 'the curve must name the command that reproduces it'
@@ -218,3 +223,14 @@ def test_codex_meter_emits_native_facts_once_without_claude_cost_claims(tmp_path
     assert len(first.strip()) <= 240
     context_meter.main()
     assert not capsys.readouterr().out
+
+
+def test_orchestrate_reminder_fires_once_on_turn_one(tmp_path, monkeypatch):
+    monkeypatch.setattr(context_meter, 'orchestrate_state_file', lambda sid: tmp_path / f'{sid}.txt')
+    monkeypatch.setattr(context_meter.feature_law, 'is_enabled', lambda name: name == 'orchestrate-reminder')
+    assert context_meter.maybe_remind_orchestrate('s1', 1000) == ''
+    first = context_meter.maybe_remind_orchestrate('s1', 0)
+    assert first.startswith('[orchestrate]') and '/orchestrate' in first
+    assert context_meter.maybe_remind_orchestrate('s1', 0) == ''
+    monkeypatch.setattr(context_meter.feature_law, 'is_enabled', lambda _name: False)
+    assert context_meter.maybe_remind_orchestrate('s2', 0) == ''

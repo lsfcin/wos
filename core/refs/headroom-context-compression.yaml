@@ -1,0 +1,8 @@
+# Reference for headroom-context-compression
+key: headroom-context-compression
+title: Headroom (headroomlabs-ai/headroom) — reversible context compression layer for coding agents
+url: https://github.com/headroomlabs-ai/headroom
+level: C
+section: Context engineering & progressive disclosure
+contributions:
+- '[src: web:github.com] Context-optimization proxy/MCP/library (SmartCrusher for JSON, AST CodeCompressor, reversible Compressed Context Retrieval cache) claiming ~20%+ token reduction for coding agents and 60-95% on heavy JSON/logs.'

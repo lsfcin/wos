@@ -11,3 +11,9 @@
 | OpenCode (DeepSeek, GLM) | `opencode run --pure --format json -m <id> "<prompt>" < /dev/null` (verified 2026-11-20) | the answer is the `text` events of the JSON stream; the free GLM returned a server error on every call (2026-11-20) |
 | Ollama (local) | `ollama run <id> "<prompt>"` (2026-11-20) | text only, no tools; a 9B model describes and does not judge |
 | Claude Code | `claude -p "<prompt>"` | the host harness: `core/tools/workers.py` has no adapter for it; spends the quota the other calls exist to save |
+
+## Supervision and cost guards
+
+- **Background tasks only:** run async workers via the harness's native background-task / subagent mechanism, **never** via raw shell `&` (a silent worker death leaves the orchestrator stalled).
+- **EXTREME COST routes (`gpt-6.2-astra`, `fable` / Opus-max):** marked `EXTREME COST` in `core/workers.txt`; excluded from automatic `produce.py:ladder()` routing and allowed only via explicit `--only` with Lucas's OK.
+- **Orchestration & evidence ranking:** see [`core/skills/orchestrate.md`](../skills/orchestrate.md) and [`orchestration-ranking.md`](../tools/delegate/orchestration-ranking.md).

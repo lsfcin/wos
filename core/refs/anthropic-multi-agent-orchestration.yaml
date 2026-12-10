@@ -1,0 +1,8 @@
+# Reference for anthropic-multi-agent-orchestration
+key: anthropic-multi-agent-orchestration
+title: Anthropic multi-agent orchestration (Glitch Cat Club summary)
+url: https://www.instagram.com/reel/Df96hr1Nu5M/
+level: C
+section: Context engineering & progressive disclosure
+contributions:
+- '[src: web:instagram.com] Lead agent splits work and writes contracts (Align -> Plan -> Implement -> Verify) while fresh-context subagents execute from shared state; keep simple and scale compute/queues only when bottlenecks appear.'

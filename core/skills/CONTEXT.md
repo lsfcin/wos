@@ -28,6 +28,7 @@
 | `inbox.md` | Triage brain/INBOX.md in bounded thematic batches; route entries and reorganize whole destination roadmaps and reference indexes while preserving their meaning and evidence. |
 | `install.md` | Install this workspace on the machine you are running on: check every step in SETUP.md, report what is missing, and execute it. Takes one feature short name, or nothing for everything. |
 | `mail.md` | Triage Gmail across all configured accounts — classify, confirm routes, write to brain/INBOX.md. |
+| `orchestrate.md` | Orchestrate multi-step work under a 100k-token healthy target (130k hard limit) for the orchestrator and 75k target (100k hard) per worker, using narrow contracts and cross-vendor checks. |
 | `prepare.md` | Turn a raw task into an optimized agent prompt: interviews for intent, classifies the task, recommends model and effort. |
 | `publish.md` | Rebuild the public repo from this workspace and push it — what crosses, what the target regenerates, and the target's own suite as the gate. One way: nothing is ever edited on the far side. |
 | `research.md` | Execute a research workflow from the workspace Core research system. |
