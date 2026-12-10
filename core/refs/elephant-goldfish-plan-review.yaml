@@ -1,0 +1,8 @@
+# Reference for elephant-goldfish-plan-review
+key: elephant-goldfish-plan-review
+title: Elephant-Goldfish — two-stage fresh-context plan review before coding
+url: https://www.instagram.com/reel/DfzPa9qOL7F/
+level: C
+section: Context engineering & progressive disclosure
+contributions:
+- '[src: web:instagram.com] Two-stage workflow: context-rich planner drafts plan, then zero-context fresh reviewers hunt missing requirements and edge cases before the human gate approves implementation; anecdotal reel, measure before adopting.'

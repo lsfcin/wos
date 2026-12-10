@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import datetime
+import os
 import pathlib
 import sys
 
@@ -22,13 +23,33 @@ MAX_RUNGS = 4  # a ceiling per run: at most this many routes, `of` tries each
 RUNS = workers.ROOT / 'core' / 'state' / 'delegations.tsv'
 
 
+def caller_harness(env=None) -> str:
+    """Identify the calling harness from an explicit override or session markers."""
+    env = os.environ if env is None else env
+    markers = {
+        'claude': ('CLAUDE_CODE_SESSION_ID', 'CLAUDE_SESSION_ID'),
+        'codex': ('CODEX_THREAD_ID', 'CODEX_SESSION_ID'),
+        'opencode': ('OPENCODE_MODEL', 'OPENCODE_SESSION_ID'),
+        'agy': ('AGY_SESSION_ID', 'ANTIGRAVITY_SESSION_ID'),
+    }
+    return env.get('WOS_CALLER_HARNESS') or next(
+        (h for h, keys in markers.items() if any(env.get(k) for k in keys)), '')
+
+
 def ladder(job: str = 'coder') -> list:
-    """The routes that write files, one per harness, cheapest first: free, outside subscriptions,
-    then the Claude quota (Lucas, 2026-11-26); the `job` first within a harness. Provisional until
-    the work → route table (core/ROADMAP-workers.md § v1)."""
+    """One writing route per harness, free first, favouring a different harness and vendor."""
+    caller = caller_harness()
+    vendor = {'claude': 'anthropic', 'codex': 'openai', 'agy': 'google'}.get(caller, '')
+
+    def priority(r):
+        harness = r['harness']
+        return (r['cost'] != 'free', harness == caller, r.get('vendor') == vendor,
+                harness == 'claude', r['job'] != job)
+
     seen, out = set(), []
-    for r in sorted(workers.catalog(), key=lambda r: (r['harness'] == 'claude', r['cost'] != 'free', r['job'] != job)):
-        if r.get('tools') == 'tools' and r['depleted'] == '-' and r['harness'] not in seen and not workers.cooling(r['worker']):
+    for r in sorted(workers.catalog(), key=priority):
+        if ('EXTREME COST' not in r.get('trap', '') and r.get('tools') == 'tools' and r['depleted'] == '-'
+                and r['harness'] not in seen and not workers.cooling(r['worker'])):
             seen.add(r['harness'])
             out.append(r)
     return out
@@ -66,13 +87,19 @@ def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call,
                 if seen['status'] in ('blocked', 'split'):
                     return report(c, seen['status'], tried + [f'{row["worker"]}: {seen["status"]}'], r.text, [], [], start)
                 out, failed = delegation.outside(changed, writes), [x for x in box.check(copy, c['checks']) if x[1]]
-                if changed and not out and not failed:
+                if seen['status'] == 'ok' and changed and not out and not failed:
                     files = [(prefix + p, h) for p, h in box.bring(copy, repo, changed)]
                     won = True
                     return report(c, 'ok', tried + [f'{row["worker"]}: ok on try {n}'], r.text, files, c['checks'], start)
                 failed_edit = failed_edit or bool(changed)
-                last = delegation.failure(out, failed, changed)
-                tried.append(f'{row["worker"]} try {n}: {last.splitlines()[0][:100]}')
+                status = seen['status'] if seen['status'] in delegation.STATUSES else 'bad-format'
+                rejected = '' if status == 'ok' else f'worker returned status: {status}\n'
+                detail = delegation.failure(out, failed, changed, limit=1200 - len(rejected))
+                evidence = (rejected + detail).strip() or 'artifact checks failed without diagnostic output'
+                tried.append(f'{row["worker"]} try {n}: {evidence.splitlines()[0][:100]}')
+                if last == evidence:
+                    break
+                last = evidence
         finally:
             if failed_edit and not won:
                 if kept:
@@ -96,12 +123,13 @@ def report(c: dict, status: str, tried: list, answer: str, files: list, passed: 
         lines += [f'kept: {kept} (the last failed copy; delete it when read)'] if kept else []
         lines += [f'## Last Failure\n{answer[-1200:]}']
     else:
-        lines += [s.get('Questions') or s.get('Subtasks', '')]
+        lines += [(s.get('Questions') or s.get('Subtasks', ''))[:1200]]
     text = '\n'.join(lines) + '\n'
     tokens = (len(text) + len(c.get('goal', ''))) // delegation.CHARS_PER_TOKEN
     log = log or RUNS
     log.parent.mkdir(parents=True, exist_ok=True)
+    goal = ' '.join(c['goal'].replace('\t', ' ').splitlines())[:80]
     with log.open('a', encoding='utf-8', newline='\n') as fh:
         fh.write('\t'.join([f'{start:%Y-%m-%dT%H:%M}', c['work'], status, ' → '.join(tried).replace('\t', ' '),
-                            f'{(datetime.datetime.now() - start).total_seconds():.0f}', str(tokens), c['goal'][:80]]) + '\n')
+                            f'{(datetime.datetime.now() - start).total_seconds():.0f}', str(tokens), goal]) + '\n')
     return status, text

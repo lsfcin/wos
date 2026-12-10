@@ -1,0 +1,8 @@
+# Reference for tokeneconomizer
+key: tokeneconomizer
+title: TokenEconomizer (Microsoft Research + UC Berkeley) — cross-session coding agent cost control
+url: https://www.instagram.com/reel/Df5acImhrtV/
+level: C
+section: Model level, cost & execution interface
+contributions:
+- '[src: web:instagram.com] Black-box plugin (Claude Code, Codex, Copilot CLI, Pi) claiming 18.4-30.9% SWE-Bench cost reduction across sessions via learned repo micro-skills, unused-tool pruning, and failure-loop guards; verify primary paper/repo before adopting.'

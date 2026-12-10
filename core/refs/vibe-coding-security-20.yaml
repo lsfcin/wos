@@ -1,0 +1,8 @@
+# Reference for vibe-coding-security-20
+key: vibe-coding-security-20
+title: 20 ways vibe-coded apps get hacked (Aidan Murphy / @murphmaxxing checklist)
+url: https://www.instagram.com/reel/DfAnKQgB8U1/
+level: C
+section: Legidade, vocabulário e registros de decisão
+contributions:
+- '[src: web:instagram.com] Checklist of 20 common AI-app attack vectors (header auth bypass, exposed .git/source maps, public storage buckets, client-side pricing, credential stuffing, open DB, SMS pumping, prompt injection, weak JWT, subdomain takeover, path traversal, SSRF, reset poisoning, clickjacking, open redirect, pre-hijacking, CDN supply chain); validate against OWASP primary docs.'

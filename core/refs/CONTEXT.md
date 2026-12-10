@@ -12,5 +12,5 @@
 | `REFS.md` | External agent-library sources and evidential weight. Level-1 intake; judged sources live in YAML. Levels: [SPECS.md](SPECS.md). |
 | `SPECS.md` | What each level marker means, and the citation discipline that keeps REFS.md honest. |
 
-_Catalog summarized (`> routing: summary`): 49 `.yaml` — use index doc, glob, or `rg`._
+_Catalog summarized (`> routing: summary`): 62 `.yaml` — use index doc, glob, or `rg`._
 <!-- routing:end -->

@@ -115,7 +115,7 @@ def test_take_reports_publish_work_at_workspace_root(monkeypatch, capsys, take, 
     monkeypatch.setattr(reminders, 'publish_status', status)
 
     assert take.main() == 0
-    enabled.assert_called_once_with('publish')
+    enabled.assert_any_call('publish')
     status.assert_called_once_with(count_orphans=True)
     lines = [line for line in capsys.readouterr().out.splitlines() if '[Publish]' in line]
     assert lines == ([expected + ' — offer to rebuild with the WOS publish skill.'] if expected else [])

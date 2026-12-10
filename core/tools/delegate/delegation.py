@@ -18,6 +18,7 @@ import re
 import yaml
 
 CHARS_PER_TOKEN = 4
+DEFAULT_BUDGET_TOKENS = 75_000
 CONTEXT_TOKENS = 3000   # inline up to here; larger goes by path, to a worker that reads files
 RETURN_TOKENS = 1500    # what the orchestrator reads of an answer; the rest stays in the full file
 STATUSES = ('ok', 'blocked', 'split', 'fail')
@@ -67,6 +68,7 @@ def parse(text: str) -> dict:
     c = yaml.safe_load(head) or {}
     n, _, of = str(c.get('attempt', '1/2')).partition('/')
     c['attempt'] = (int(n), int(of or 2))
+    c.setdefault('budget_tokens', DEFAULT_BUDGET_TOKENS)
     for key in ('read_paths', 'write_paths', 'checks'):
         c[key] = c.get(key) or []
     c['sections'] = sections(body)
@@ -78,12 +80,14 @@ def validate(c: dict, works: set, roles: set) -> None:
     only write_paths and is held to checks; ≤2 tries."""
     missing = [k for k in ('goal', 'work', 'role', 'return') if not c.get(k)]
     n, of, art = *c['attempt'], c.get('return') == 'artifact'
+    budget = c.get('budget_tokens', DEFAULT_BUDGET_TOKENS)
     problems = [f'missing {", ".join(missing)}' if missing else '',
                 'return is answer or artifact (patch comes later)' if c.get('return') not in ('answer', 'artifact') else '',
                 'an answer is read-only: write_paths and checks must be empty' if not art and (c['write_paths'] or c['checks']) else '',
                 'an artifact needs write_paths and checks, written before delegating' if art and not (c['write_paths'] and c['checks']) else '',
                 f'work {c.get("work")!r} is not in core/levels.txt' if c.get('work') not in works else '',
                 f'role {c.get("role")!r} is not in core/tools/delegate/roles.txt' if c.get('role') not in roles else '',
+                'budget_tokens must be an integer >= 1000' if type(budget) is not int or budget < 1000 else '',
                 f'attempt {n}/{of}: at most 2 tries, and n ≤ of' if not 1 <= n <= of <= 2 else '',
                 'attempt 2 needs a ## Last Failure section' if n > 1 and 'Last Failure' not in c['sections'] else '']
     if bad := next((p for p in problems if p), ''):
@@ -112,6 +116,8 @@ def prompt(c: dict, inline: str, by_path: list, timeout: int | None = None) -> s
     head = f'# Task\ngoal: {c["goal"]}\nwork: {c["work"]}  (attempt {c["attempt"][0]} of {c["attempt"][1]})'
     if timeout is not None:
         head += f'\ndeadline: {timeout}s'
+    head += (f'\nbudget: ~{c.get("budget_tokens", DEFAULT_BUDGET_TOKENS)} tokens'
+             '\nReturn status: split early if finishing would require broad exploration exceeding this budget.')
     task = [head]
     task += [f'## {k}\n{s[k]}' for k in ('Context', 'Last Failure') if k in s]
     task += [f'## Files\n{inline}'] if inline else []
@@ -136,7 +142,7 @@ def read(text: str) -> dict:
 
 
 def cut(text: str, limit: int = RETURN_TOKENS, full: str = '') -> str:
-    """At most `limit` tokens: the Answer's middle goes, its head and tail and every other field stay."""
+    """Cut the Answer first, then the whole reply if its other fields exceed the limit."""
     room = limit * CHARS_PER_TOKEN
     if len(text) <= room:
         return text
@@ -144,8 +150,16 @@ def cut(text: str, limit: int = RETURN_TOKENS, full: str = '') -> str:
     at = next((i for i, h in enumerate(heads) if h.group(1) == 'Answer'), None)
     start, end = (heads[at].end() + 1, heads[at + 1].start() if at + 1 < len(heads) else len(text)) if at is not None else (0, len(text))
     mark = f'\n[… cut — the full answer: {full}]\n'
+    if room <= len(mark):
+        return mark[:max(0, room)]
     keep = max(0, room - (len(text) - (end - start)) - len(mark))
-    return text[:start] + text[start:start + keep // 2] + mark + text[end - keep // 2:end] + text[end:]
+    head, tail = keep // 2, keep - keep // 2
+    out = text[:start + head] + mark + text[end - tail:]
+    if len(out) <= room:
+        return out
+    head = (room - len(mark)) // 2
+    tail = room - len(mark) - head
+    return text[:head] + mark + text[len(text) - tail:]
 
 
 def outside(changed: list, write_paths: list) -> list:

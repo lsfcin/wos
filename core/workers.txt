@@ -13,9 +13,11 @@
 # depleted: the date Lucas saw an account run dry, or -. Out of the chain until he clears it.
 #   A transient quota miss is never written here: the call log core/state/workers.tsv holds it.
 # trap: what this route does wrong, whatever the model.
+#   Routes carrying `EXTREME COST` in trap (e.g., gpt-6.2-astra, fable / Opus-max) are excluded from
+#   automatic ladders and require explicit Lucas OK + high-stakes justification.
 # help_verified / call_verified: the CLI version whose --help, and whose real answer, were last seen.
 # worker	model	harness	id	level	job	chain	cost	depleted	trap	help_verified	call_verified	date
-codex	gpt-6.2-astra	codex	gpt-6.2-astra	high	critic-high	-	subscription	-	off PATH inside the ChatGPT app; refuses an untrusted cwd	0.167	0.167	2026-11-23
+codex	gpt-6.2-astra	codex	gpt-6.2-astra	high	critic-high	-	subscription	-	EXTREME COST — requires explicit Lucas OK; off PATH inside the ChatGPT app; refuses an untrusted cwd	0.167	0.167	2026-11-23
 sol	gpt-6.2-sol	codex	gpt-6.2-sol	medium	coder	-	subscription	-	off PATH inside the ChatGPT app; refuses an untrusted cwd; `codex exec` run by hand hangs on stdin until </dev/null; its sandbox has no loopback, so a browser check runs outside	0.167	0.167	2026-12-02
 terra	gpt-6.1-terra	codex	gpt-6.1-terra	medium	vision	-	subscription	-	off PATH inside the ChatGPT app; refuses an untrusted cwd	0.167	0.167	2026-11-23
 luna	gpt-6-luna	codex	gpt-6-luna	low	describe	-	subscription	-	off PATH inside the ChatGPT app; refuses an untrusted cwd	0.167	0.167	2026-11-23
@@ -27,6 +29,6 @@ nemotron	nemotron-3-ultra	opencode	nvidia/nvidia/nemotron-3-ultra-550b-a55b	high
 glm	glm-5.3-flash	opencode	nvidia/z-ai/glm-5.3-flash	medium	coder	-	free	-	203 s on a one-line canary; free-key rate limit	1.18.25	1.18.25	2026-11-23
 nemotron-vl	nemotron-3.5-super-vl	opencode	nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b	medium	vision	-	free	-	canaried on text only	1.18.25	1.18.25	2026-11-23
 local	qwen3.5-9b	ollama	qwen3.5:9b	low	describe	-	free	-	offline, zero quota; text only	0.24	-	2026-11-20
-claude-high	claude-opus-5.5	claude	opus	high	critic-high	-	subscription	-	spends the quota the others exist to save	-	-	2026-11-20
+claude-high	claude-opus-5.5	claude	opus	high	critic-high	-	subscription	-	EXTREME COST — requires explicit Lucas OK; spends the quota the others exist to save	-	-	2026-11-20
 claude-medium	claude-sonnet-5.5	claude	sonnet	medium	coder	-	subscription	-	a subagent carries the session's context: not comparable to a bare call	-	-	2026-11-23
 claude-low	claude-haiku-5.5	claude	haiku	low	describe	-	subscription	-	a subagent carries the session's context: not comparable to a bare call	-	-	2026-11-23
