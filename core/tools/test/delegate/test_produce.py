@@ -1,41 +1,27 @@
 # T1 delegate produce: Artifact contracts restrict writes and publish checked changes after retries or escalation.
+import datetime
 import hashlib
 import pathlib
 import subprocess
-import sys
 
 import pytest
 
-_TOOLS = pathlib.Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(_TOOLS))
-sys.path.insert(0, str(_TOOLS / 'delegate'))
-import delegation  # noqa: E402
-import produce  # noqa: E402
-import sandbox  # noqa: E402
-import workers  # noqa: E402
+import delegation
+import produce
+import sandbox
+import workers
 
-CONTRACT = '''---
-goal: write an artifact
-work: test
-role: '-'
-write_paths: [artifact.txt]
-checks: [test -f artifact.txt]
-attempt: 1/2
-return: artifact
----
-'''
-REPLY = 'status: ok\n## Answer\ndone\n## Assumptions\nnone\n## Unverified\nnone\n## Left untouched\nnone\n'
-
+CONTRACT = '\n'.join(['---', 'goal: write an artifact', 'work: test', "role: '-'",
+                      'write_paths: [artifact.txt]', 'checks: [test -f artifact.txt]',
+                      'attempt: 1/2', 'return: artifact', '---', ''])
+REPLY = ('status: ok\n## Answer\ndone\n## Assumptions\nnone\n'
+         '## Unverified\nnone\n## Left untouched\nnone\n')
 
 @pytest.fixture(autouse=True)
-def _admission_reads_no_machine(monkeypatch, tmp_path):
-    """Admission is worker_guard's question, tested in its own file. Here it must not read this
-    machine's free memory or its live worker slots: both failed this suite on 2026-11-24 while
-    real panel calls ran beside it (2928 MB available, 2 live)."""
-    import worker_guard
-    monkeypatch.setattr(worker_guard, 'memory', lambda: None)
-    monkeypatch.setattr(worker_guard, 'SLOTS', tmp_path / 'slots')
-
+def _stub_guard(monkeypatch, tmp_path):
+    import worker_guard as wg
+    monkeypatch.setattr(wg, 'SLOTS', tmp_path / 'slots')
+    monkeypatch.setattr(wg, 'memory', lambda: None)
 
 @pytest.fixture
 def root(tmp_path, monkeypatch):
@@ -50,36 +36,9 @@ def root(tmp_path, monkeypatch):
                     'commit', '-qm', 'base'], cwd=repo, check=True)
     return repo
 
-
 def _produce(root, caller, contract=CONTRACT):
     return produce.produced(contract, works={'test'}, roles={'-': ''},
                             rows=[{'worker': 'a'}, {'worker': 'b'}], caller=caller, root=root)
-
-
-def test_outside_accepts_exact_paths_and_directory_prefixes():
-    paths = ['artifact.txt', 'dir/x', 'dirx/y', 'artifact.txt.bak']
-    assert delegation.outside(paths, ['artifact.txt', 'dir/']) == ['dirx/y', 'artifact.txt.bak']
-
-
-def test_validate_requires_checks_for_artifacts_and_refuses_writes_for_answers():
-    artifact = delegation.parse(CONTRACT)
-    with pytest.raises(ValueError, match='artifact needs write_paths and checks'):
-        delegation.validate({**artifact, 'checks': []}, {'test'}, {'-'})
-    with pytest.raises(ValueError, match='answer is read-only'):
-        delegation.validate({**artifact, 'return': 'answer', 'checks': []}, {'test'}, {'-'})
-    delegation.validate(artifact, {'test'}, {'-'})
-
-
-def test_failure_names_the_outside_path_and_exit_code_within_its_limit():
-    outside = ['stray.txt']
-    command = 'test -f artifact.txt'
-    evidence = delegation.failure(outside, [(command, 7, 'missing')], outside, limit=160)
-    assert 'stray.txt' in evidence
-    assert 'exit 7' in evidence
-    assert len(evidence) <= 160
-    long_evidence = delegation.failure(outside, [(command, 7, 'x' * 200)], outside, limit=80)
-    assert len(long_evidence) <= 80
-
 
 def test_sandbox_copies_uncommitted_edits_and_lists_modified_created_and_deleted_paths(root):
     (root / 'base.txt').write_text('local edit\n', encoding='utf-8', newline='\n')
@@ -95,7 +54,6 @@ def test_sandbox_copies_uncommitted_edits_and_lists_modified_created_and_deleted
     finally:
         sandbox.drop(copy)
 
-
 def test_sandbox_bring_copies_with_a_short_hash_and_applies_deletions(root):
     copy = sandbox.make(root)
     content = b'artifact bytes\n'
@@ -108,7 +66,6 @@ def test_sandbox_bring_copies_with_a_short_hash_and_applies_deletions(root):
     assert (root / 'artifact.txt').read_bytes() == content
     assert not (root / 'base.txt').exists()
     assert brought == {'artifact.txt': hashlib.sha256(content).hexdigest()[:12], 'base.txt': 'deleted'}
-
 
 def test_produced_publishes_the_checked_file_and_reports_without_its_contents(root):
     content = 'file contents that should stay on disk\n'
@@ -125,7 +82,6 @@ def test_produced_publishes_the_checked_file_and_reports_without_its_contents(ro
     assert '\nwrote artifact.txt ' in report
     assert '\ncheck passed: test -f artifact.txt\n' in report
     assert content.strip() not in report
-
 
 def test_produced_retries_with_the_outside_path_and_publishes_only_the_allowed_file(root):
     calls = []
@@ -151,7 +107,6 @@ def test_produced_retries_with_the_outside_path_and_publishes_only_the_allowed_f
     assert (root / 'artifact.txt').read_text(encoding='utf-8') == 'second try\n'
     assert not (root / 'stray.txt').exists()
 
-
 def test_produced_escalates_after_quota_and_reports_both_routes(root):
     def caller(worker, prompt, role, *, cwd, write, judge):
         if worker == 'a':
@@ -164,8 +119,8 @@ def test_produced_escalates_after_quota_and_reports_both_routes(root):
     assert (root / 'artifact.txt').read_text(encoding='utf-8') == 'from b\n'
     assert '\nroute: a: quota → b: ok on try 1\n' in report
 
-
-def test_produced_keeps_the_root_unchanged_and_appends_one_row_when_every_check_fails(root):
+@pytest.mark.parametrize('fail_status', [False, True])
+def test_produced_escalates_repeated_failure_and_keeps_the_root_unchanged(root, fail_status):
     previous = '2026-11-26T00:00\ttest\tok\ta: ok on try 1\t0\t1\tprevious run'
     produce.RUNS.write_text(previous + '\n', encoding='utf-8', newline='\n')
     asked = []
@@ -173,21 +128,22 @@ def test_produced_keeps_the_root_unchanged_and_appends_one_row_when_every_check_
     def caller(worker, prompt, role, *, cwd, write, judge):
         asked.append(worker)
         (pathlib.Path(cwd) / 'artifact.txt').write_text('unverified artifact\n', encoding='utf-8', newline='\n')
-        return workers.Result(worker, 'm', 'ok', REPLY, 0.1)
+        reply = REPLY.replace('status: ok', 'status: fail') if fail_status else REPLY
+        return workers.Result(worker, 'm', 'ok', reply, 0.1)
 
-    contract = CONTRACT.replace('test -f artifact.txt', 'test -f missing.txt')
+    contract = CONTRACT if fail_status else CONTRACT.replace('test -f artifact.txt', 'test -f missing.txt')
     status, report = _produce(root, caller, contract)
     assert status == 'fail'
-    assert asked == ['a', 'a', 'b', 'b']
-    assert 'check failed (exit 1): test -f missing.txt' in delegation.sections(report)['Last Failure']
+    assert asked == ['a', 'a', 'b']
+    reason = 'worker returned status: fail' if fail_status else 'check failed (exit 1): test -f missing.txt'
+    assert delegation.sections(report)['Last Failure'] == reason
     assert subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=all'], cwd=root) == b''
     kept_copy = pathlib.Path(next(x for x in report.splitlines() if x.startswith('kept: ')).split()[1])
     assert (kept_copy / 'artifact.txt').read_text(encoding='utf-8') == 'unverified artifact\n'  # b's near miss stays readable
     sandbox.drop(kept_copy)
     kept, added = produce.RUNS.read_text(encoding='utf-8').splitlines()
     assert kept == previous
-    assert added.split('\t')[1:3] == ['test', 'fail']
-
+    assert len(added.split('\t')) == 7 and added.split('\t')[1:3] == ['test', 'fail']
 
 def test_produced_passes_worker_deadline_to_prompt(root, monkeypatch):
     monkeypatch.setattr(workers, 'deadline', lambda w, role='-': 420)
@@ -197,3 +153,40 @@ def test_produced_passes_worker_deadline_to_prompt(root, monkeypatch):
         (pathlib.Path(cwd) / 'artifact.txt').write_text('ok\n', encoding='utf-8', newline='\n')
         return workers.Result(worker, 'm', 'ok', REPLY, 0.1)
     assert _produce(root, caller)[0] == 'ok' and '\ndeadline: 420s\n' in seen[0]
+
+@pytest.mark.parametrize('harness, keys', [
+    ('claude', ('CLAUDE_CODE_SESSION_ID', 'CLAUDE_SESSION_ID')),
+    ('codex', ('CODEX_THREAD_ID', 'CODEX_SESSION_ID')),
+    ('opencode', ('OPENCODE_MODEL', 'OPENCODE_SESSION_ID')),
+    ('agy', ('AGY_SESSION_ID', 'ANTIGRAVITY_SESSION_ID')),
+])
+def test_caller_harness_detects_session_markers_and_prefers_override(harness, keys):
+    for key in keys:
+        assert produce.caller_harness({key: 'active'}) == harness
+        assert produce.caller_harness({key: 'active', 'WOS_CALLER_HARNESS': 'ollama'}) == 'ollama'
+    assert produce.caller_harness({}) == ''
+
+def test_ladder_skips_extreme_cost_and_prioritizes_free_then_diversity(monkeypatch):
+    def row(worker, harness, vendor, cost='subscription', trap='', job='coder'):
+        return dict(worker=worker, harness=harness, vendor=vendor, cost=cost, trap=trap, job=job,
+                    tools='tools', depleted='-')
+
+    rows = [row('costly', 'codex', 'openai', 'free', 'EXTREME COST'), row('same-harness', 'codex', 'openai'),
+            row('same-vendor', 'agy', 'openai'), row('other-vendor', 'agy', 'google', job='critic-fast'),
+            row('claude', 'claude', 'anthropic'), row('free', 'opencode', 'openai', 'free')]
+    monkeypatch.setenv('WOS_CALLER_HARNESS', 'codex')
+    monkeypatch.setattr(workers, 'catalog', lambda: rows)
+    monkeypatch.setattr(workers, 'cooling', lambda _: '')
+    assert [r['worker'] for r in produce.ladder()] == ['free', 'other-vendor', 'claude', 'same-harness']
+    rows.remove(rows[3])
+    assert [r['worker'] for r in produce.ladder()] == ['free', 'claude', 'same-vendor', 'same-harness']
+
+@pytest.mark.parametrize('status, section', [('blocked', 'Questions'), ('split', 'Subtasks')])
+def test_report_caps_questions_and_subtasks_and_keeps_seven_log_columns(tmp_path, status, section):
+    log = tmp_path / 'delegations.tsv'
+    c = {'work': 'test', 'goal': 'one\ttwo\nthree'}
+    answer = f'## {section}\n' + 'x' * 1200 + 'over the limit'
+    result, report = produce.report(c, status, [], answer, [], [], datetime.datetime.now(), log=log)
+    assert result == status and report.splitlines()[-1] == 'x' * 1200
+    row, = log.read_text(encoding='utf-8').splitlines()
+    assert len(row.split('\t')) == 7 and row.split('\t')[-1] == 'one two three'

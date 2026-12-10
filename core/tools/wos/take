@@ -46,15 +46,19 @@ def main() -> int:
                       'this work is off the roadmap — add the item or say why in the plan.')
         try:
             import feature_law  # noqa: PLC0415
-            if repo.resolve() == ROOT.resolve() and feature_law.is_enabled('publish'):
-                sys.path.insert(0, str(ROOT / 'core/hooks/session'))
-                import reminders  # noqa: PLC0415
-                behind, orphans = reminders.publish_status(count_orphans=True)
-                if behind > 0 or (orphans or 0) > 0:
-                    print(f'[Publish] {behind} commit(s) behind, {orphans or 0} orphan(s) '
-                          '— offer to rebuild with the WOS publish skill.')
+            if repo.resolve() == ROOT.resolve():
+                if feature_law.is_enabled('publish'):
+                    sys.path.insert(0, str(ROOT / 'core/hooks/session'))
+                    import reminders  # noqa: PLC0415
+                    behind, orphans = reminders.publish_status(count_orphans=True)
+                    if behind > 0 or (orphans or 0) > 0:
+                        print(f'[Publish] {behind} commit(s) behind, {orphans or 0} orphan(s) '
+                              '— offer to rebuild with the WOS publish skill.')
+                if feature_law.is_enabled('orchestrate-reminder'):
+                    print('[Orchestrate] Multi-step work? Load /orchestrate '
+                          '(100k target / 130k hard; artifact contracts keep ΔC_orch < 500 tok).')
         except Exception:
-            pass  # A publish reminder must not interfere with taking the lock.
+            pass  # A publish or orchestrate reminder must not interfere with taking the lock.
     return 1 if refusal else 0
 
 

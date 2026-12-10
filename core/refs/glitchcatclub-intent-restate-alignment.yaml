@@ -1,0 +1,8 @@
+# Reference for glitchcatclub-intent-restate-alignment
+key: glitchcatclub-intent-restate-alignment
+title: Kem / Glitch Cat Club — Alignment and intent restatement gate before planning
+url: https://www.instagram.com/reel/DgAgLrRAbga/
+level: C
+section: Context engineering & progressive disclosure
+contributions:
+- '[src: web:instagram.com] Require the model to restate the user''s goal and problem in its own words before planning or building, avoiding leading prompts that trigger sycophantic agreement; proceed only after restatement is confirmed.'

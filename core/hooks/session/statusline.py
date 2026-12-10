@@ -65,10 +65,10 @@ def bar(ctx: int, warn: int, loud: int) -> str:
 	return ''.join(cells[:mark]) + '!' + ''.join(cells[mark:])
 
 
-def line(ctx: int, step: int, warn: int, loud: int) -> str:
+def line(ctx: int, step: int, warn: int, loud: int, hard: int = 0) -> str:
 	trend = 'flat' if abs(step) < 1000 else f'{step // 1000:+d}k/turn'
 	where = ' /roundup' if ctx >= loud else ''
-	return f'ctx {ctx // 1000}k [{bar(ctx, warn, loud)}] {trend}{where}'
+	return f'ctx {ctx // 1000}k [{bar(ctx, warn, hard or loud)}] {trend}{where}'
 
 
 def main() -> None:
@@ -87,7 +87,7 @@ def main() -> None:
 		step = ctx - was if was else 0
 		remember(session_id, ctx, step)
 	limits = load_limits()
-	print(line(ctx, step, limits.get('CTX_WARN', 0), limits.get('CTX_LOUD', 0)))
+	print(line(ctx, step, limits.get('CTX_WARN', 0), limits.get('CTX_LOUD', 0), limits.get('CTX_HARD', 0)))
 
 
 if __name__ == '__main__':

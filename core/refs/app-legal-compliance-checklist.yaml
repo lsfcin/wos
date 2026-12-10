@@ -1,0 +1,8 @@
+# Reference for app-legal-compliance-checklist
+key: app-legal-compliance-checklist
+title: 20 legal and compliance items for vibe-coded apps (@millee.md checklist)
+url: https://www.instagram.com/reel/DdU5LzzvWyW/
+level: C
+section: Legidade, vocabulário e registros de decisão
+contributions:
+- '[src: web:instagram.com] Coverage list for web/mobile apps: privacy/ToS/refund/cookie policies and consent, form consent, data minimization, third-party SDK audit, dark-pattern/hidden-fee/fake-claim removal, basic a11y, unsubscribe/data-deletion, minor consent, business contact, and asset licensing (not legal advice).'

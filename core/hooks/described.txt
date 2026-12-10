@@ -35,3 +35,4 @@ site/jsconfig.json	Diz ao editor que o viewer.js do docs-ufrpe é JavaScript de 
 classes/ai4good/2026-2-banca-demonstracao.json	O formulário da banca da demonstração de 02/12, uma resposta por visita: a demo de 1 a 5 e quatro blocos do pitch de 1 a 3, aplicado por gforms new.
 studies/jsconfig.json	Editor settings for the studies pages: tells tsc these are ES2020 browser modules.
 studies/golden/budget.json	Draw-call budget per verifier shot (name to draws), written by verify_studies.py --update; a shot that draws more fails.
+studies/tools/shot_matrix.json	Shot categories for verify_matrix.py: per shot the test URL and lights, its live reference or golden, tolerances (mean, moved, leak) and the bench A/B arms.

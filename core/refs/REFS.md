@@ -15,12 +15,12 @@
 
 Instagram leads are untested. Task IDs: ../ROADMAP.md unless specified.
 
-- [cadcraft](https://www.instagram.com/reel/DeZaWc4Rv77/) — Instagram/eduardocavalcanti: capabilities unverified; [cadcraft].
-- [prompt-audit](https://www.instagram.com/reel/Dd15NcHvlNl/) — Instagram/nocodealex: gains unverified; [prompt-audit].
-- [soundbox](https://github.com/HamSanders/soundbox) — Instagram DfBSFBwCikQ/gittrend.io: local audio/agent claims; [soundbox].
-- [mcptoon — gittrend.io](https://instagram.com/reel/Demkg_Xgmmz/) — On-demand MCP discovery; savings unverified. [mcptoon-context]; Dobra: ../../code/dobra/ROADMAP.md.
-- [Clipa — editandocombeatriz](https://instagram.com/reel/DdsXDRVMgen/) — Sponsored captions; unverified. ../ROADMAP.md, caption-tool comparison; ../../branches/virada/ROADMAP.md.
-- [REA / PhotoCraft / EffectCraft — silvestri_gabriel](https://instagram.com/reel/DeXZnw4mdEr/) — Media demos; claims unverified. [rea-assessment]; ../../branches/virada/ROADMAP.md.
+- [cadcraft](https://www.instagram.com/reel/DeZaWc4Rv77/) — eduardocavalcanti; unverified; [cadcraft].
+- [prompt-audit](https://www.instagram.com/reel/Dd15NcHvlNl/) — nocodealex; unverified; [prompt-audit].
+- [soundbox](https://github.com/HamSanders/soundbox) — DfBSFBwCikQ/gittrend.io: local audio/agent; [soundbox].
+- [mcptoon](https://instagram.com/reel/Demkg_Xgmmz/) — On-demand MCP; unverified; [mcptoon-context], dobra.
+- [Clipa](https://instagram.com/reel/DdsXDRVMgen/) — Sponsored captions; unverified; caption-tool, virada.
+- [REA/PhotoCraft/EffectCraft](https://instagram.com/reel/DeXZnw4mdEr/) — Media demos; unverified; [rea-assessment], virada.
 - [Standard Technical English (STE)](https://instagram.com/reel/DclKZARteCP/)
   — controlled English for precise vocabulary.
 - [arXiv 2608.15089](https://arxiv.org/pdf/2608.15089) — alternative open setup research.
@@ -118,7 +118,7 @@ Instagram leads are untested. Task IDs: ../ROADMAP.md unless specified.
 - [V] [Backboard R-CLI](https://github.com/Backboard-io/Backboard-R-CLI) — CLI; 30%/90% savings lack matched evidence; [post](https://instagram.com/reel/DdJqqm0xprR/); [r-cli].
 - [V] [Code Mode](https://blog.cloudflare.com/code-mode-mcp/) · [Anthropic](https://www.anthropic.com/research/advanced-tool-use) — Definition-footprint saving; composition/filtering; [post 1](https://instagram.com/reel/DeypYeWN5hL/); [post 2](https://instagram.com/reel/De6pmMnBu2x/); [post 3](https://instagram.com/reel/Dfk7fhqh9zL/); [code-mode].
 - [C] [pstack verification patterns](https://github.com/cursor/plugins/tree/main/pstack) — Verification patterns; throughput/portability unproven; [post](https://instagram.com/p/De6cbtKjjXg/); [pstack].
-- [V] [ScaleDown/Jev](https://docs.scaledown.ai/introduction) — Narrow heads; summaries generate; schema ≠ correctness; [post](https://instagram.com/reel/Devav4iBMF5/); [scaledown].
+- [V] [ScaleDown/Jev](https://docs.scaledown.ai/introduction) · [Kev](https://github.com/jaredpalmer/kev) — Narrow heads / JEV-Laya alternative; summaries generate; schema ≠ correctness; [post](https://instagram.com/reel/Devav4iBMF5/); [scaledown] [jev-laya-wos].
 - [C] [Project NOMAD offline resources](https://github.com/Crosstalk-Solutions/project-nomad) — Library minimum 4 GB; optional AI optimum 32 GB; [post](https://instagram.com/reel/DeWgRPDBlzm/); [nomad].
 - [C] [Laws in Markdown](https://github.com/ctresb/leis) — Incomplete conversion; keep dated official originals; [post](https://instagram.com/reel/DeuHpsaRPmn/); [laws-markdown].
 - [C] [Simplified-language prompt adaptation](https://www.asd-ste100.org/) — Portuguese clarity, not controlled-English compliance; [post](https://instagram.com/reel/DexzpETtgCT/); [plain-explanations].
@@ -155,5 +155,5 @@ Instagram leads are untested. Task IDs: ../ROADMAP.md unless specified.
 - [TwIL-8B](https://huggingface.co/webAI-Official/TwIL-8B) — Scores are bf16, not Q4; non-commercial; [twil-8b].
 - [Rune](https://github.com/anomalyco/rune) — Headless UI to PNG for agents, untested; [rune].
 - [Token budget](https://www.instagram.com/p/DesLVzbDIb7/) — Every opened file spends; [token-context].
-- [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) — Telegram-driven local agent; aiwbot [atomic-telegram].
-- [One folder per task](https://www.instagram.com/reel/De9_Ma8gXZa/) — Already our thesis; ref only.
+- [Atomic Agent](https://github.com/AtomicBot-ai/atomic-agent) — Telegram local agent; aiwbot [atomic-telegram].
+- [One folder per task](https://www.instagram.com/reel/De9_Ma8gXZa/) — Ref only.
