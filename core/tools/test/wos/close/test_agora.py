@@ -163,7 +163,8 @@ def test_brief_includes_agora_issues_and_planning_prompt_after_commit(repo):
     assert agora.brief(repo).splitlines() == [
         f'## Agora — {repo.name} (ROADMAP.md, last changed {days}d ago)', POINTER, 'ISSUES: 1 open',
         "The plan picks: the handoff's Next action or an Agora item, and says why. "
-        'Read the whole ROADMAP; if the Agora is wrong, re-rank it before working.',
+        'On multi-step work, load /orchestrate BEFORE reading files or running commands inline; '
+        'survey ROADMAP/ISSUES via a cheap read-only gatherer (<=1.5k tok digest), and re-rank Agora if stale.',
     ]
 
 

@@ -95,7 +95,10 @@ def gather(url, level="auto", _metadata=None, _media=None, _paths=None):
             methods.append("ocr")
 
     if level in ("visual", "full") or (level == "auto" and not _join(parts)):
-        caption = _per_image(paths, media.caption_image)
+        from video_media import caption_batch
+
+        caption = "\n".join(f"[{i}/{len(paths)}] {text}" for i, text in
+                            caption_batch(paths, _caption=_media.caption_image if _media else None))
         if caption:
             parts.append(caption)
             methods.append("visual")

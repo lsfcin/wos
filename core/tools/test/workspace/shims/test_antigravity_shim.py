@@ -14,6 +14,9 @@ SHIM = WORKSPACE_ROOT / "core/hooks/antigravity/antigravity_policy.py"
 
 
 def _run_shim(event: str, payload: dict, env: dict | None = None) -> dict:
+    env = dict(os.environ if env is None else env)
+    # Git installation is outside the shim contract. Branch lock has its own tests.
+    env['WOS_FEATURES_OFF'] = ','.join(filter(None, (env.get('WOS_FEATURES_OFF'), 'branch-lock')))
     proc = subprocess.run(
         [interpreter(), str(SHIM), event],
         input=json.dumps(payload),
@@ -114,13 +117,16 @@ def test_post_tool_view_file_records_tracker():
     assert res == {}
 
 
-def test_pre_invocation_returns_dict():
-    sid = str(uuid.uuid4())
-    res = _run_shim("PreInvocation", {
-        "conversationId": sid,
-        "invocationNum": 2,
-    })
-    assert isinstance(res, dict)
+def test_pre_invocation_injects_agy_context_meter_once(tmp_path):
+    (tmp_path / 'agy_session_start_test-agy').touch()
+    env = {**os.environ, 'HOME': str(tmp_path), 'USERPROFILE': str(tmp_path),
+           'WOS_SESSION_STATE': str(tmp_path), 'WOS_FEATURES_OFF': 'notify,orchestrate-reminder'}
+    payload = {'conversationId': 'test-agy', 'invocationNum': 2, 'transcriptPath': '~/custom.jsonl'}
+    turn = {'step_index': 340, 'type': 'PLANNER_RESPONSE', 'input_tokens': 2772, 'cache_read_tokens': 72228}
+    (tmp_path / 'custom.jsonl').write_text(json.dumps(turn) + '\n', encoding='utf-8', newline='\n')
+    first = _run_shim('PreInvocation', payload, env=env)
+    assert first['injectSteps'][0]['ephemeralMessage'].startswith('CONTEXT WINDOW: 75k used')
+    assert _run_shim('PreInvocation', payload, env=env) == {}
 
 
 def test_pre_invocation_runs_session_start_once_per_conversation(tmp_path):

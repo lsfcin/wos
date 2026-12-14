@@ -14,10 +14,14 @@ import os
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+sys.path.insert(0, str(HERE))
+import critic  # noqa: E402
 import delegation  # noqa: E402
 import sandbox  # noqa: E402
 import workers  # noqa: E402
+from critic import critic_prompt, critic_rows, critic_verdict, needs_critic  # noqa: E402, F401
 
 MAX_RUNGS = 4  # a ceiling per run: at most this many routes, `of` tries each
 RUNS = workers.ROOT / 'core' / 'state' / 'delegations.tsv'
@@ -55,7 +59,8 @@ def ladder(job: str = 'coder') -> list:
     return out
 
 
-def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call, root=workers.ROOT, box=sandbox) -> tuple:
+def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call, root=workers.ROOT, box=sandbox,
+             critic_candidates=None) -> tuple:
     """An artifact run: (status, the report the orchestrator reads). `roles` maps a role to its pre-prompt."""
     c = delegation.parse(text)
     delegation.validate(c, works, set(roles))
@@ -64,6 +69,7 @@ def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call,
     by_path = [p[len(prefix):] if p.startswith(prefix) else str(root / p) for p in by_path]
     writes = [w[len(prefix):] for w in c['write_paths']]
     pre = f'{roles[c["role"]]}\n\n' if c['role'] != '-' else ''
+    pre_critic = f'{roles["critic"]}\n\n' if roles.get('critic') else ''
     tried, last, of, start = [], c['sections'].get('Last Failure', ''), c['attempt'][1], datetime.datetime.now()
     kept = None  # the last copy whose changes failed: kept until something better, so a near miss can be read, not redone
     for row in (rows if rows is not None else ladder())[:MAX_RUNGS]:
@@ -87,16 +93,31 @@ def produced(text: str, works: set, roles: dict, rows=None, caller=workers.call,
                 if seen['status'] in ('blocked', 'split'):
                     return report(c, seen['status'], tried + [f'{row["worker"]}: {seen["status"]}'], r.text, [], [], start)
                 out, failed = delegation.outside(changed, writes), [x for x in box.check(copy, c['checks']) if x[1]]
+                stop_after_critic = False
                 if seen['status'] == 'ok' and changed and not out and not failed:
-                    files = [(prefix + p, h) for p, h in box.bring(copy, repo, changed)]
-                    won = True
-                    return report(c, 'ok', tried + [f'{row["worker"]}: ok on try {n}'], r.text, files, c['checks'], start)
+                    evidence = ''
+                    if needs_critic(seen, c):
+                        critics = critic_rows(row, critic_candidates)
+                        if critics:
+                            prompt = pre_critic + critic_prompt(cc, r.text, box.diff(copy))
+                            evidence, stop_after_critic = critic.critique(critics, caller, prompt, copy, tried, box=box, repo=repo)
+                        elif c['critic'] == 'always':
+                            evidence, stop_after_critic = 'critic unavailable (no cross-vendor critic available)', True
+                        else:
+                            tried.append('critic: skipped (no eligible cross-vendor critic)')
+                    if not evidence:
+                        files = [(prefix + p, h) for p, h in box.bring(copy, repo, changed)]
+                        won = True
+                        return report(c, 'ok', tried + [f'{row["worker"]}: ok on try {n}'], r.text, files, c['checks'], start)
+                else:
+                    status = seen['status'] if seen['status'] in delegation.STATUSES else 'bad-format'
+                    rejected = '' if status == 'ok' else f'worker returned status: {status}\n'
+                    detail = delegation.failure(out, failed, changed, limit=1200 - len(rejected))
+                    evidence = (rejected + detail).strip() or 'artifact checks failed without diagnostic output'
                 failed_edit = failed_edit or bool(changed)
-                status = seen['status'] if seen['status'] in delegation.STATUSES else 'bad-format'
-                rejected = '' if status == 'ok' else f'worker returned status: {status}\n'
-                detail = delegation.failure(out, failed, changed, limit=1200 - len(rejected))
-                evidence = (rejected + detail).strip() or 'artifact checks failed without diagnostic output'
                 tried.append(f'{row["worker"]} try {n}: {evidence.splitlines()[0][:100]}')
+                if stop_after_critic:
+                    return report(c, 'fail', tried, evidence, [], [], start, kept=copy)
                 if last == evidence:
                     break
                 last = evidence

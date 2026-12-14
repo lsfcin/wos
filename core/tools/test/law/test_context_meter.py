@@ -9,6 +9,7 @@
 import importlib.util
 import json
 import re
+from pathlib import Path
 
 from conftest import WORKSPACE_ROOT
 
@@ -20,11 +21,7 @@ def _module(name, path):
 
 
 context_meter = _module('context_meter', 'core/hooks/session/context-meter.py')
-# The tail scan moved to transcript.py when the statusline became its second reader
-# (2026-09-15). The meter still owns the thresholds and the once-per-crossing rule; reading
-# the transcript is now a question with one answer for both, so it is asked of its own module.
-transcript = _module('transcript', 'core/hooks/session/transcript.py')
-
+transcript = context_meter.transcript
 LIMITS = WORKSPACE_ROOT / 'core/hooks/limits.env'
 
 
@@ -46,19 +43,28 @@ def _transcript(tmp_path, lines):
     return str(path)
 
 
+def _agy_log(home, sid, flavor='antigravity-cli'):
+    path = home / '.gemini' / flavor / 'brain' / sid / '.system_generated' / 'logs' / 'transcript.jsonl'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _planner_turn(step, cache_read, **usage):
+    return json.dumps({'step_index': step, 'type': 'PLANNER_RESPONSE', 'model': 'gemini-4-neon-high',
+                       'input_tokens': 2772, 'cache_read_tokens': cache_read, 'output_tokens': 1743, **usage})
+
+
 def test_thresholds_come_from_limits_env():
     """The meter reads the numbers; it must not carry a copy of them."""
+    declared = LIMITS.read_text(encoding='utf-8')
+    assert 'CTX_WARN=' in declared and 'CTX_LOUD=' in declared and 'CTX_HARD=' in declared
+    assert '/turn' in declared and 'core/tools/wos/session/usage' in declared
     limits = context_meter.load_limits()
     assert limits['CTX_WARN'] < limits['CTX_LOUD'] < limits['CTX_HARD']
     source = (WORKSPACE_ROOT / 'core/hooks/session/context-meter.py').read_text(encoding='utf-8')
     for value in (limits['CTX_WARN'], limits['CTX_LOUD'], limits['CTX_HARD']):
         assert str(value) not in source, (
             f'{value} is hardcoded in context-meter.py — it belongs only in limits.env')
-
-
-def test_declared_in_limits_env():
-    text = LIMITS.read_text(encoding='utf-8')
-    assert 'CTX_WARN=' in text and 'CTX_LOUD=' in text and 'CTX_HARD=' in text
 
 
 def test_reads_the_most_recent_turn(tmp_path):
@@ -79,51 +85,73 @@ def test_missing_or_unreadable_transcript_is_silent(tmp_path):
     assert transcript.last_context(str(garbage)) == 0
 
 
+def test_finds_agy_cli_and_desktop_transcripts(tmp_path, monkeypatch):
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
+    desktop = _agy_log(tmp_path, 'agy', 'antigravity')
+    desktop.touch()
+    assert transcript.find({}, 'agy', '/project') == str(desktop)
+    cli = _agy_log(tmp_path, 'agy')
+    cli.touch()
+    assert transcript.find({}, 'agy', '/project') == str(cli)
+    assert transcript.find({'transcript_path': str(desktop)}, 'agy', '/project') == str(desktop)
+
+
+def test_agy_uses_last_planner_input_and_cache_counts(tmp_path):
+    prior = _planner_turn(340, 314519)
+    assert transcript.last_context(_transcript(tmp_path, [prior])) == 317291
+    latest = _planner_turn(341, 137000, cache_creation_tokens=500)
+    tool = json.dumps({'step_index': 342, 'type': 'TOOL_RESULT'})
+    path = _transcript(tmp_path, [prior, latest, tool, '{"type":'])
+    assert transcript.last_context(path) == 140272
+    checkpoint = json.dumps({'step_index': 343, 'type': 'CHECKPOINT'})
+    assert transcript.last_context(_transcript(tmp_path, [prior, latest, tool, checkpoint])) < 100
+
+
 def test_agy_transcript_context_and_compaction(tmp_path):
     s1 = json.dumps({'step_index': 0, 'source': 'USER_EXPLICIT', 'type': 'USER_INPUT', 'content': 'hi'})
     s2 = json.dumps({'step_index': 1, 'source': 'SYSTEM', 'type': 'CHECKPOINT', 'content': '# Resuming...'})
     s3 = json.dumps({'step_index': 2, 'source': 'MODEL', 'type': 'PLANNER_RESPONSE', 'content': 'x' * 3600})
-    path = tmp_path / 'agy.jsonl'
+    path = _agy_log(tmp_path, 'desktop', 'antigravity')
     path.write_text(f'{s1}\n{s2}\n{s3}\n', encoding='utf-8', newline='\n')
     assert transcript.is_compacted(str(path)) is False
     assert transcript.last_context(str(path)) >= 1000
 
     s4 = json.dumps({'step_index': 100, 'source': 'SYSTEM', 'type': 'CHECKPOINT', 'content': 'compacted'})
-    s5 = json.dumps({'step_index': 101, 'source': 'MODEL', 'type': 'PLANNER_RESPONSE', 'content': 'y' * 360})
+    s5 = _planner_turn(101, 314519, content='y' * 360)
     path.write_text(f'{s1}\n{s2}\n{s3}\n{s4}\n{s5}\n', encoding='utf-8', newline='\n')
     assert transcript.is_compacted(str(path)) is True
     assert transcript.last_context(str(path)) < 500
 
 
 
-def test_each_threshold_announces_once(tmp_path, monkeypatch):
-    state = tmp_path / 'state.txt'
-    monkeypatch.setattr(context_meter, 'state_file', lambda _sid: str(state))
-    limits = context_meter.load_limits()
-    warn, loud = limits['CTX_WARN'], limits['CTX_LOUD']
+def test_agy_cli_announces_each_threshold_once(tmp_path, monkeypatch, capsys):
+    sid = 'agy'
+    path = _agy_log(tmp_path, sid)
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path)
+    monkeypatch.setattr(context_meter, 'parse_stdin', lambda: ({}, '', {}, sid, str(tmp_path)))
+    monkeypatch.setattr(context_meter, 'session_state', lambda name: tmp_path / name)
+    monkeypatch.setattr(context_meter.feature_law, 'is_enabled', lambda name: name == 'context-meter')
+    monkeypatch.setattr(context_meter.notify, 'tell', lambda _text: None)
 
-    assert context_meter.announced('s') == 0
-    context_meter.mark('s', warn)
-    assert context_meter.announced('s') == warn
-    # Still inside the warn band on a later turn — already said, stay quiet.
-    assert warn <= context_meter.announced('s')
-    # Crossing the louder mark is new information, so it speaks again.
-    assert loud > context_meter.announced('s')
+    for size in (74999, 75000, 94999, 95000, 129999, 130000):
+        path.write_text(_planner_turn(size, size - 2772) + '\n', encoding='utf-8', newline='\n')
+        context_meter.main()
+        first = capsys.readouterr().out
+        if size in (75000, 95000, 130000):
+            assert first.startswith(f'CONTEXT WINDOW: {size // 1000}k used')
+            assert '/roundup' in first
+        else:
+            assert first == ''
+        context_meter.main()
+        assert capsys.readouterr().out == ''
 
 
-def test_the_loud_message_names_the_way_out(tmp_path):
-    limits = context_meter.load_limits()
-    text = context_meter.message(300_000, limits['CTX_LOUD'], limits['CTX_LOUD'])
-    assert '/roundup' in text and '300k' in text
-
-
-def test_both_messages_name_roundup_and_nothing_else():
-    """One command, always the same one. /roundup Phase 6 already runs /handoff, so naming
-    both ran the ritual twice; naming the artifact, or saying 'hand off' in the abstract,
-    invites the session to improvise a close instead of using the one we built."""
+def test_threshold_messages_are_short_and_name_only_roundup():
     limits = context_meter.load_limits()
     for crossed in (limits['CTX_WARN'], limits['CTX_LOUD'], limits['CTX_HARD']):
         text = context_meter.message(crossed + 4_000, crossed, limits['CTX_LOUD'], limits['CTX_HARD'])
+        assert len(text) <= 240 and 'band' not in text
+        assert text.startswith(f'CONTEXT WINDOW: {(crossed + 4_000) // 1000}k used')
         assert '/roundup' in text
         assert '/handoff' not in text and 'handoff.md' not in text
         assert text.count('/') == 1, f'more than one command named: {text}'
@@ -139,29 +167,6 @@ def test_the_warn_message_stays_ignorable():
     assert '100k' in loud_text and '130k' in loud_text
     hard_text = context_meter.message(limits['CTX_HARD'] + 4_000, limits['CTX_HARD'], limits['CTX_LOUD'], limits['CTX_HARD'])
     assert '130k' in hard_text and '/roundup' in hard_text
-
-
-def test_both_messages_stay_short_and_jargon_free():
-    """These are read by an agent mid-thread, so they are two lines of plain words or they get
-    skimmed. 'band' and 'turns' are cost-table vocabulary and mean nothing at the prompt."""
-    limits = context_meter.load_limits()
-    for ctx, crossed in ((limits['CTX_WARN'] + 4_000, limits['CTX_WARN']),
-                         (limits['CTX_LOUD'] + 4_000, limits['CTX_LOUD']),
-                         (limits['CTX_HARD'] + 4_000, limits['CTX_HARD'])):
-        text = context_meter.message(ctx, crossed, limits['CTX_LOUD'], limits['CTX_HARD'])
-        assert len(text) <= 240, f'{len(text)} chars — trim it, this interrupts a live thread'
-        assert 'band' not in text
-        assert text.startswith('CONTEXT WINDOW:'), 'say which window, and that it is *used*'
-
-
-def test_the_thresholds_bracket_the_measured_climb():
-    """WARN marks where cost starts bending, LOUD where it plateaus — both from the curve in
-    limits.env, not taste. Guards against re-tuning one and leaving the other stranded."""
-    limits = context_meter.load_limits()
-    assert limits['CTX_WARN'] < limits['CTX_LOUD'] < limits['CTX_HARD']
-    text = LIMITS.read_text(encoding='utf-8')
-    assert '/turn' in text, 'limits.env must keep the measured curve that justifies the numbers'
-    assert 'core/tools/wos/session/usage' in text, 'the curve must name the command that reproduces it'
 
 
 def test_the_handoff_artifact_is_not_an_uppercase_type():

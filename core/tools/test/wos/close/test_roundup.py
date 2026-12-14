@@ -61,6 +61,52 @@ def test_green_merges_into_develop_pushes_and_lets_go(tmp_path):
     assert not run(repo, 'branch', '--list', branch)
 
 
+@pytest.mark.parametrize('tag, edit, upstream, warns', [
+    ('work-item', None, False, True),
+    ('work-item', ('## Open\n', '## Open\nUnrelated prose.\n'), False, True),
+    ('work-item', ('A note.', 'A note about [work-item].'), False, False),
+    ('work-item', ('See [work-item].\n', ''), False, False),
+    ('work-item', ('- [other] first', '- [other] second'), False, False),
+    ('work-item', ('- [other] first\n', ''), False, False),
+    ('work-item', ('## Agora\n', '## Priorities\n'), False, False),
+    ('work-item', None, True, True),
+    ('ad-hoc', None, False, False),
+])
+def test_close_warns_when_a_known_roadmap_tag_did_not_advance(tmp_path, tag, edit, upstream, warns):
+    repo = governed_repo(tmp_path)
+    session = f'test-roundup-{tmp_path.name}'
+    roadmap = repo / 'docs' / 'ROADMAP-extra.md'
+    roadmap.parent.mkdir()
+    text = ('# Roadmap\n## Agora\n- [other] first\n## Open\n'
+            '**🟡 [work-item] Finish this**\nSee [work-item].\nA note.\n')
+    roadmap.write_text(text, encoding='utf-8', newline='\n')
+    run(repo, 'add', '.')
+    run(repo, '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'add roadmap')
+    run(repo, 'push', '-q', 'origin', 'develop')
+    lock.take(repo, session, tag)
+    (repo / 'work.md').write_text(f'# Work on [{tag}]\n', encoding='utf-8', newline='\n')
+    if edit:
+        roadmap.write_text(text.replace(*edit), encoding='utf-8', newline='\n')
+    run(repo, 'add', '.')
+    run(repo, '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'work')
+    if upstream:
+        run(repo, 'switch', '-q', 'develop')
+        roadmap.write_text(text.replace('first', 'upstream'), encoding='utf-8', newline='\n')
+        run(repo, '-c', 'core.hooksPath=/dev/null', 'commit', '-qam', 'advance upstream roadmap')
+        run(repo, 'push', '-q', 'origin', 'develop')
+        run(repo, 'switch', '-q', f'feature/{tag}')
+
+    done = close(session)
+    assert done.returncode == 0, done.stdout + done.stderr
+    warnings = [line for line in done.stdout.splitlines() if line.startswith('warn:')]
+    expected = f'warn: feature/{tag} served [{tag}] without updating it or ## Agora in ROADMAP'
+    assert warnings == ([expected] if warns else [])
+    outcome = f'feature/{tag} merged into develop'
+    assert outcome in done.stdout
+    if warns:
+        assert done.stdout.index(expected) < done.stdout.index(outcome)
+
+
 @pytest.mark.parametrize('args, suite, code', [(['--draft'], '', 0),
                                                ([], 'raise SystemExit(1)\n', 1)])
 def test_draft_or_red_pushes_the_feature_only(tmp_path, args, suite, code):

@@ -1,8 +1,8 @@
 ---
 name: orchestrate
 description: >
-  Orchestrate multi-step work under a 100k-token healthy target (130k hard limit) for the
-  orchestrator and 75k target (100k hard) per worker, using narrow contracts and cross-vendor checks.
+  Load first on any multi-step (>2 steps) or handoff task before reading files or running commands inline;
+  <=100k orchestrator (130k hard), <=75k worker, narrow contracts & cross-vendor checks.
 ---
 
 # /orchestrate
@@ -19,7 +19,7 @@ description: >
 
 | Role | Inevitable base | Healthy target | Hard limit | Action at threshold |
 |------|-----------------|----------------|------------|---------------------|
-| Orchestrator | ~24–32k | **<=100k** | **130k** | `75k`: stop direct reads, delegate rest · `95k`: judge if <=130k closes a solid milestone, else `/roundup` · `130k`: stop new work, `/roundup` now |
+| Orchestrator | ~11–32k | **<=100k** | **130k** | `75k`: stop direct reads, delegate rest · `95k`: judge if <=130k closes a solid milestone, else `/roundup` · `130k`: stop new work, `/roundup` now |
 | Subagent / worker | ~18–25k | **<=75k** | **100k** | Slice contracts narrow so workers never need >75k; return `status: split` if scope balloons |
 
 > **Honesty rule:** `context-meter.py` fires on `UserPromptSubmit`, not mid-turn. Discipline inside a turn comes from the rules below, not from hoping a hook stops you mid-batch.
@@ -30,7 +30,8 @@ description: >
 Restate the user's goal, constraints, and acceptance oracle in your own words before planning. Proceed once aligned (avoid sycophantic agreement on ambiguous goals).
 
 ### 2. Plan (compact orchestration map + presets)
-Check live availability first (`core/run tools/delegate/ask --list`) to skip cooling/busy routes, then emit a minimal orchestration map (~80–150 tokens) before reading source files:
+- **Plan-by-orchestration (no inline orientation bulk):** after `handoff --take`, do **not** read `ROADMAP*`, `ISSUES.md`, `INBOX.md`, `experiments/*`, or source files inline to orient (only a single `<150`-line file or surgical line range). Delegate initial orientation to 1 cheap read-only `gatherer`/`research` subagent returning a `<=1.5k` tok digest with `file:line` pointers (pre-plan target: `<=35k` tok).
+- Check live availability first (`core/run tools/delegate/ask --list`) to skip cooling/busy routes, then emit a minimal orchestration map (~80–150 tokens) before reading source files:
 
 ```text
 preset: code-artifact | research-3lane | triage-batch | plan-review | hierarchical-read | custom

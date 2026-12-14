@@ -11,6 +11,7 @@
 # `main` never moves here: only an explicit release moves it. Nothing is committed by the close.
 import argparse
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -45,11 +46,37 @@ def verify(repo: Path) -> tuple:
     return code == 0, f'{declared[0]}: {counts or ("green" if code == 0 else "red")}', log
 
 
-def integrate(repo: Path, branch: str) -> str:
+def advance_warning(repo: Path, branch_name: str, base: str) -> str:
+    """Read the feature's committed ROADMAP changes without touching its checkout."""
+    prefix, _, tag = branch_name.partition('/')
+    if prefix != 'feature' or not tag:
+        return ''
+    needle = f'[{tag}]'
+    roadmaps = ':(glob)**/ROADMAP*.md'
+    if git(repo, 'grep', '-q', '-F', '-e', needle, 'HEAD', '--', roadmaps).returncode != 0:
+        return ''
+    fork = out(repo, 'merge-base', base, 'HEAD')
+    if not fork:
+        return ''
+    diff = ('diff', '--no-ext-diff', '--no-textconv', '--no-renames', '--name-only')
+    revisions = (fork, 'HEAD', '--', roadmaps)
+    if out(repo, *diff, '-G', re.escape(needle), *revisions):
+        return ''
+    agora = re.compile(r'^## Agora[ \t]*(?:\n|\Z).*?(?=^## |\Z)', re.M | re.S)
+    paths = git(repo, *diff, '-z', *revisions)
+    if paths.returncode != 0:
+        return ''
+    for path in paths.stdout.split('\0')[:-1]:
+        before = git(repo, 'show', f'{fork}:{path}').stdout
+        after = git(repo, 'show', f'HEAD:{path}').stdout
+        if agora.findall(before) != agora.findall(after):
+            return ''
+    return f'warn: {branch_name} served {needle} without updating it or ## Agora in ROADMAP'
+
+
+def integrate(repo: Path, branch: str, base: str) -> str:
     """Merge origin/develop into the feature, so the suite judges what develop will hold
     (b20261110-verify-not-merge-result). '' on success, else why not."""
-    git(repo, 'fetch', '-q', 'origin')
-    base = 'origin/develop' if out(repo, 'rev-parse', '--verify', '-q', 'origin/develop') else 'develop'
     if out(repo, 'rev-list', '--count', f'{base}..develop') not in ('', '0'):
         return 'local develop has commits origin lacks'
     if git(repo, 'merge', '-q', '--no-edit', base).returncode != 0:
@@ -67,7 +94,14 @@ def close(repo: Path, session: str, draft: bool) -> tuple:
         return f'{repo}: held on {name}, not a feature — switch to one before closing. Still held', 1
     if refused := lock.unwritable(repo):
         return f'{repo}: {refused}\n   Still held on {name}', 1
-    refused = integrate(repo, name)
+    git(repo, 'fetch', '-q', 'origin')
+    base = 'origin/develop' if out(repo, 'rev-parse', '--verify', '-q', 'origin/develop') else 'develop'
+    try:
+        if warning := advance_warning(repo, name, base):
+            print(warning)
+    except (OSError, UnicodeError):
+        pass   # ROADMAP inspection is advisory
+    refused = integrate(repo, name, base)
     if refused:
         return f'{repo}: not merged — {refused}. Still held on {name}', 1
     green, label, log = verify(repo)

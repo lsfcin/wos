@@ -50,7 +50,13 @@ def disabled() -> set:
     that remembered the first answer would report the pre-ablation set for the rest of the process.
     It is two small text files, so the cache the bash needed to avoid a subprocess buys nothing.
     """
-    return set(law.disabled())
+    off = set(law.disabled())
+    return off | {
+        Path(item.strip()).stem
+        for row in law.load_registry() if row['name'] in off
+        for item in row.get('ships', '').split(',')
+        if Path(item.strip()).parent == Path('core/skills') and item.strip().endswith('.md')
+    }
 
 
 def list_skills(src: Path) -> list:

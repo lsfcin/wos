@@ -26,7 +26,8 @@ def run_gate(script: str, payload: dict[str, Any], tool: str, extra_args: list[s
     env = {**os.environ, "CLAUDE_TOOL_NAME": tool, "CLAUDE_TOOL_INPUT": data, **(extra_env or {})}
     proc = subprocess.run(cmd, input=data, text=True, capture_output=True, cwd=str(WORKSPACE_ROOT),
                           env=env, check=False, encoding="utf-8")
-    if payload.get("hook_event_name") == "PostToolUse" and proc.returncode == 0:
+    if proc.returncode == 0 and (payload.get("hook_event_name") == "PostToolUse"
+                                 or script == "session/context-meter.py"):
         sys.stderr.write(proc.stderr)
         return 0, proc.stdout.strip()
     return proc.returncode, (proc.stderr or proc.stdout).strip()
@@ -193,9 +194,11 @@ def pre_invocation(data: dict[str, Any]) -> dict[str, Any]:
         for script in ("session/mirror-heal.py", "session/reminders.py"):
             if msg := run_gate(script, {}, "SessionStart")[1]:
                 msgs.append(msg)
-    if meter := run_gate("session/context-meter.py",
-                         {"session_id": sid, "conversationId": sid, "cwd": str(WORKSPACE_ROOT)},
-                         "PreInvocation")[1]:
+    rc, meter = run_gate("session/context-meter.py", {
+        "session_id": sid, "transcript_path": data.get("transcriptPath"),
+        "cwd": data.get("cwd") or str(WORKSPACE_ROOT),
+    }, "PreInvocation")
+    if rc == 0 and meter:
         msgs.append(meter)
     msgs.extend(_drain_post_ctx(sid))
     combined = "\n\n".join(m for m in msgs if m.strip())

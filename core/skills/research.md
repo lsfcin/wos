@@ -34,18 +34,18 @@ Back-compat aliases: `deep`/`deepresearch`→`sota`, `autoresearch`/`auto`→`ex
 
 1. Read the flow file for the requested workflow (`core/flows/research/<workflow>.md`; resolve aliases `deep`/`deepresearch`→`sota`, `autoresearch`/`auto`→`explore`, `lit`→`literature` first).
 2. Read `core/tools/CONTEXT.md` to know which tools are available and how to call them.
-3. Execute the workflow step by step. Use bash to invoke tools:
-   - `core/tools/paper/papers "<query>"` — arXiv / Semantic Scholar
-   - `core/tools/web/search "<query>"` — unified web search (Exa if `~/.feynman/web-search.json` keyed, else ddgr
+3. Execute the workflow step by step (delegate bulk search/fetch passes to a cheap `researcher` worker when orchestrator context is warm). Use bash to invoke tools:
+   - `core/run tools/paper/papers "<query>"` — arXiv / Semantic Scholar
+   - `core/run tools/web/search "<query>"` — unified web search (Exa if `~/.feynman/web-search.json` keyed, else ddgr
      zero-key fallback; flags: `--n`, `--type neural|keyword`, `--since`, `--domains`, `--content`, `--backend
      auto|exa|ddgr`)
-   - `core/tools/web/fetch "<url>"` — fetch a URL
+   - `core/run tools/web/fetch "<url>"` — fetch a URL
    - `core/run tools/pdf/docling <file.pdf>` — a PDF's twin (full text, figures described); read `<stem>/<stem>.md`
-   - `core/tools/paper/parse <file>` — extract text from DOCX/PPTX/HTML
-   - `core/tools/web/code list|read|search <owner/repo>` — GitHub
-   - `core/tools/paper/annotate set|get|list <id> [note]` — annotation store
+   - `core/run tools/paper/parse <file>` — extract text from DOCX/PPTX/HTML
+   - `core/run tools/web/code list|read|search <owner/repo>` — GitHub
+   - `core/run tools/paper/annotate set|get|list <id> [note]` — annotation store
 4. **Source discipline** — arXiv is the easiest surface to search, so an unguarded pass returns almost only preprints, which are *not peer reviewed*. Every round must also hit published venues (ACL/EMNLP anthology, ACM DL, IEEE, OpenReview with an accepted venue).
-   `core/tools/paper/papers --ss` reports `venue` + `peer_reviewed` per hit; `--reviewed` drops
+   `core/run tools/paper/papers --ss` reports `venue` + `peer_reviewed` per hit; `--reviewed` drops
    preprints, `--min-cit N` drops noise. Tag every delivered reference with its level and
    record it in the relevant `refs/REFS.md`. Level table + full rule: [`core/refs/CONTEXT.md`](../refs/CONTEXT.md).
 5. For steps that require specialist agents, spawn workers using:

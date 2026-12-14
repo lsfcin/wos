@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import pathlib
 import shutil
 import subprocess
@@ -19,7 +20,7 @@ CHECK_TIMEOUT = 600
 APPLIED = 'delegate-applied'  # git-dir file: '<sha256>\t<path>' per file a run brought back
 TAIL = 1200  # chars of a failed check's output a retry gets; the rest is noise to a fresh session
 _GIT = ['git', '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
-        '-c', 'user.name=delegate', '-c', 'user.email=delegate@localhost']
+        '-c', 'user.name=delegate', '-c', 'user.email=delegate@localhost', '-c', 'core.quotePath=false']
 
 
 def _git(copy: pathlib.Path, *args: str) -> str:
@@ -82,14 +83,20 @@ def _applied(root: pathlib.Path) -> pathlib.Path:
     return root / _git(root, 'rev-parse', '--git-path', APPLIED).strip()
 
 
-def snapshot(root: pathlib.Path) -> dict[str, str]:
-    """{rel_path: content hash} of dirty or untracked files in `root`, plus HEAD under '' — the start that escaped() reads."""
+def snapshot(root: pathlib.Path, *, file_state: bool = False) -> dict[str, str]:
+    """Hash dirty and untracked paths, with HEAD under ''. A copy audit includes modes and symlink targets."""
     head = subprocess.run([*_GIT, '-C', str(root), 'rev-parse', '-q', '--verify', 'HEAD'], capture_output=True, text=True, encoding='utf-8')
     seen = {'': head.stdout.strip()}
-    for line in _git(root, 'status', '--porcelain', '-uall', '--no-renames').splitlines():
-        if len(line) >= 4:
-            p = line[3:].strip('"')
-            seen[p] = _disk(root, p)
+    for p in changed(root):
+        seen[p] = _disk(root, p)
+        if file_state:
+            path = root / p
+            try:
+                mode = path.lstat().st_mode
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            target = path.readlink() if path.is_symlink() else ''
+            seen[p] += f':{mode:o}:{target}'
     return seen
 
 
@@ -101,7 +108,8 @@ def escaped(root: pathlib.Path, before: dict[str, str]) -> list[str]:
     applied = set(_applied(root).read_text(encoding='utf-8').splitlines()) if _applied(root).is_file() else set()
     out = []
     for p in sorted((before.keys() | snapshot(root).keys()) - {''}):
-        was = before[p] if p in before else _start(root, head, p)
+        # A critic snapshot also carries file metadata. The applied log and HEAD compare content.
+        was = before[p].partition(':')[0] if p in before else _start(root, head, p)
         now = _disk(root, p)
         if was != now and f'{now}\t{p}' not in applied:
             out.append(p)
@@ -116,12 +124,44 @@ def _start(root: pathlib.Path, head: str, p: str) -> str:
     return _sig(r.stdout) if r.returncode == 0 else 'missing'
 
 
-def changed(copy: pathlib.Path) -> list[str]:
+def changed(copy: pathlib.Path, *scope: str) -> list[str]:
     """Every path the worker modified, created or deleted, relative to the copy."""
-    out = []
-    for line in _git(copy, 'status', '--porcelain', '-uall', '--no-renames').splitlines():
-        out.append(line[3:].strip('"'))
-    return sorted(out)
+    status = _git(copy, '--no-optional-locks', 'status', '--porcelain', '-z', '-uall', '--no-renames', *scope)
+    return sorted({entry[3:] for entry in status.split('\0') if entry})
+
+
+def diff(copy: pathlib.Path, paths: list[str] | None = None, limit: int = 12000) -> str:
+    """A diff against the base. The manifest and truncation notice take priority over the size limit."""
+    scope = ('--', *paths) if paths is not None else ()
+    files = changed(copy, *scope) if paths != [] else []
+    if not files:
+        return ''
+    manifest = f'Changed files ({len(files)}): {json.dumps(files, ensure_ascii=False)}\n'
+    new = set(_git(copy, 'ls-files', '-z', '--others', '--exclude-standard', *scope).split('\0'))
+    patches = {}
+    for p in files:
+        f = copy / p
+        if p in new and (f.is_symlink() or f.is_file()):
+            content = str(f.readlink()) if f.is_symlink() else f.read_text(encoding='utf-8', errors='replace')
+            patches[p] = f'--- /dev/null\n+++ b/{p}\n' + ''.join(f'+{line}\n' for line in content.splitlines())
+        else:
+            patches[p] = _git(copy, '--no-optional-locks', '--literal-pathspecs', 'diff', '--no-renames',
+                              '--no-color', '--no-ext-diff', '--no-textconv', 'HEAD', '--', p)
+    if len(manifest) + sum(map(len, patches.values())) <= limit:
+        return manifest + ''.join(patches.values())
+
+    mark = '\n[… diff truncated. Incomplete or omitted patches: {}]\n'
+    remaining = limit - len(manifest) - len(mark.format(json.dumps(files, ensure_ascii=False)))
+    truncated = []
+    # Fit small patches first so a large file cannot consume the budget for the rest.
+    for index, p in enumerate(sorted(files, key=lambda p: len(patches[p]))):
+        size = max(0, remaining) // (len(files) - index)
+        if len(patches[p]) > size:
+            truncated.append(p)
+            head, newline, _ = patches[p][:size].rpartition('\n')
+            patches[p] = head + newline
+        remaining -= len(patches[p])
+    return manifest + ''.join(patches.values()) + mark.format(json.dumps(sorted(truncated), ensure_ascii=False))
 
 
 def check(copy: pathlib.Path, checks: list) -> list[tuple]:

@@ -10,6 +10,9 @@
 # chain: position in the default outside-panel chain, or - for out of it (reachable with --only).
 #   codex is out from 2026-11-20 to measure whether the panel loses quality without it
 #   (core/ROADMAP.md [subscription-review]).
+#   (Lucas, 2026-12-11): astra (codex) and fable are often prohibitively expensive; use one only
+#   after arguing that its value matches its cost and Lucas authorizes it. agy quota is small:
+#   one medium sonnet-agy study took ~15% of the 5 h quota and ~5% of the weekly one.
 # depleted: the date Lucas saw an account run dry, or -. Out of the chain until he clears it.
 #   A transient quota miss is never written here: the call log core/state/workers.tsv holds it.
 # trap: what this route does wrong, whatever the model.

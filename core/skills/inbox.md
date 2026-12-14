@@ -1,5 +1,6 @@
 ---
 name: inbox
+disable-model-invocation: true
 description: >
   Triage brain/INBOX.md in bounded thematic batches; route entries and reorganize whole destination roadmaps and reference indexes while preserving their meaning and evidence.
 ---
@@ -109,7 +110,7 @@ Select the bounded batch, then extract its links as above. Do not expand process
 
 For each entry:
 1. Detect signal if present; otherwise infer intent from content.
-2. Read each target roadmap and reference index in full. Lucas authorizes editing, grouping, merging and reordering each whole target document during triage (19 Nov 2026), beyond the insertion neighborhood. Preserve every distinct intent, source, attribution, dependency, explicit priority and unresolved alternative; never delete indiscriminately or treat reordered work as completed. Merge duplicates only when their unique information survives. Keep reference/task links valid. Explain the organization, show exact routed text and insertion anchors, and summarize whole-document moves in the batch proposal; ask only about changed meaning, priority or unresolved choices, not the already-authorized scope:
+2. Read each target roadmap and reference index (for multi-file batches, delegate initial orientation to a cheap read-only gatherer or use the orchestrated worker flow above before editing). Lucas authorizes editing, grouping, merging and reordering each whole target document during triage (19 Nov 2026), beyond the insertion neighborhood. Preserve every distinct intent, source, attribution, dependency, explicit priority and unresolved alternative; never delete indiscriminately or treat reordered work as completed. Merge duplicates only when their unique information survives. Keep reference/task links valid. Explain the organization, show exact routed text and insertion anchors, and summarize whole-document moves in the batch proposal; ask only about changed meaning, priority or unresolved choices, not the already-authorized scope:
    - **goal (new)** → suggest `# [ area | subarea | horizon ] title` + first backlog item + ease-start
    - **goal (existing)** → name the goal file and the exact backlog line and insertion anchor
    - **task** → name the goal backlog and the exact line and insertion anchor (or, if it's pure capture, that it stays in INBOX)

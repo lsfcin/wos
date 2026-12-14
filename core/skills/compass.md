@@ -1,5 +1,6 @@
 ---
 name: compass
+disable-model-invocation: true
 description: >
   Gentle strategic review of Brain: what has good wind, reorder by motivation, ditch guilt-free, close wins, next easy start.
 ---
@@ -10,7 +11,7 @@ Arguments: $ARGUMENTS
 
 ## Protocol
 
-Read: `brain/GOALS.md` + all files in `brain/goals/` (skip `_template.md`). Read `core/hooks/brain/SPECS.md` § Rationale if you need to recalibrate the tone.
+Read (or delegate initial harvest to a cheap read-only gatherer `<=1.5k` tok): `brain/GOALS.md` + all files in `brain/goals/` (skip `_template.md`). Read `core/hooks/brain/SPECS.md` § Rationale if you need to recalibrate the tone.
 Run: `git -C brain log --oneline --since="14 days ago" -- goals/`
 
 This is an **interview**, not a report. Propose lightly, let Lucas choose, then write back what he decides. Guiding law: **ordering by motivation wins over deadlines/pressure** — always.

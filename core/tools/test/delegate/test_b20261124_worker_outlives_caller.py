@@ -5,6 +5,7 @@
 # Real processes, no vendor CLI: the fake worker is python, and its grandchild escapes with setsid.
 # No clock (b20260905): a FIFO is the barrier, a pidfd says a process exited, and every select
 # bound only stops a hang.
+import json
 import os
 import pathlib
 import select
@@ -20,7 +21,16 @@ sys.path.insert(0, str(_TOOLS))
 import worker_guard  # noqa: E402
 import workers  # noqa: E402
 
-SCOPED = bool(worker_guard.contain(60, 256))
+def _scope_available():
+    try:
+        scope = worker_guard.contain(10, 256)
+        return bool(scope) and subprocess.run([*scope, '/bin/true'], capture_output=True,
+                                              timeout=5).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+SCOPED = _scope_available()
 WORKER = textwrap.dedent('''
     import os, sys, time
     mode, pids, escape = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
@@ -75,6 +85,8 @@ def fake(tmp_path, monkeypatch):
     monkeypatch.setattr(worker_guard, 'SLOTS', tmp_path / 'slots')
     # The host's own free memory is not this test's subject: the floor has its own case below.
     monkeypatch.setattr(worker_guard, 'memory', lambda: 10 ** 6)
+    if not SCOPED:
+        monkeypatch.setattr(worker_guard, 'contain', lambda *a: [])
     yield script, fifo, reader
     os.close(reader)
 
@@ -83,11 +95,40 @@ def _cmd(script, fifo, mode, escape):
     return [sys.executable, str(script), mode, str(fifo), '1' if escape else '0']
 
 
-escapes = [False, pytest.param(True, marks=pytest.mark.skipif(
-    not SCOPED, reason='no user systemd: a setsid escape is out of reach, and the guard says so'))]
+@pytest.mark.parametrize('expands', [False, True])
+def test_scope_passes_literal_dollars_to_the_worker(tmp_path, monkeypatch, expands):
+    socket = pathlib.Path(f'/run/user/{os.getuid()}/systemd/private')
+    exists = pathlib.Path.exists
+    monkeypatch.setattr(pathlib.Path, 'exists', lambda p: p == socket or exists(p))
+    monkeypatch.setattr(worker_guard, '_admit', lambda: (tmp_path / 'slot', ''))
+    monkeypatch.setattr(worker_guard, '_scope_expansion_options',
+                        worker_guard._scope_expansion_options.__wrapped__)
+    popen = subprocess.Popen
+
+    def fake_systemd(argv, **kwargs):
+        if argv == ['systemd-run', '--help']:
+            help_text = '--expand-environment=BOOL' if expands else '--scope'
+            return popen([sys.executable, '-c', f'print({help_text!r})'], **kwargs)
+        assert argv[:3] == ['systemd-run', '--user', '--scope']
+        separator = argv.index('--')
+        assert ('--expand-environment=no' in argv[:separator]) == expands
+        guard = argv[separator + 1:]
+        assert guard[4] == '--scope'
+        guard[4] = '--'  # the fake does not create a dedicated scope
+        return popen(guard, **kwargs)
+
+    monkeypatch.setattr(subprocess, 'Popen', fake_systemd)
+    args = ['${a.b}', '${VAR}', '$VAR', '$$', 'template ${VAR}\n${a.b}', '']
+    cmd = [sys.executable, '-c', 'import json, sys; print(json.dumps(sys.argv[1:]))', *args]
+    code, stdout, stderr = worker_guard.spawn(cmd)
+    assert code == 0, stderr
+    assert json.loads(stdout) == args
 
 
-@pytest.mark.parametrize('escape', escapes)
+scope_only = pytest.mark.skipif(not SCOPED, reason='user systemd scope unavailable')
+
+
+@pytest.mark.parametrize('escape', [False, pytest.param(True, marks=scope_only)])
 def test_the_deadline_kills_the_worker_and_its_grandchild(fake, escape):
     script, fifo, reader = fake
     code, text = workers.run(_cmd(script, fifo, 'hang', escape), timeout=1)
@@ -103,7 +144,9 @@ def test_without_a_cgroup_the_weaker_promise_is_said(fake, monkeypatch):
     assert _gone(_pids(reader))
 
 
-@pytest.mark.parametrize('escape, scoped', [(e, True) for e in escapes] + [(False, False)])
+@pytest.mark.parametrize('escape, scoped', [
+    (False, False), pytest.param(False, True, marks=scope_only), pytest.param(True, True, marks=scope_only),
+])
 def test_a_caller_killed_outright_takes_the_whole_tree_with_it(fake, escape, scoped, tmp_path):
     """scoped=False is a machine with no user systemd: the group is all the guard holds."""
     script, fifo, reader = fake
@@ -127,8 +170,8 @@ def test_a_worker_that_exits_leaves_no_helper_holding_its_output(fake):
     """The helper sleeps 120 s on the inherited stdout; were it left alive, the call would wait
     on it past its own bound and come back 124, not the worker's 3."""
     script, fifo, reader = fake
-    code, text = workers.run(_cmd(script, fifo, 'exit', False), timeout=20)
-    assert (code, text.strip()) == (3, 'answer')
+    code, stdout, _ = worker_guard.spawn(_cmd(script, fifo, 'exit', False), timeout=20)
+    assert (code, stdout.strip()) == (3, 'answer')
     assert _gone(_pids(reader))
 
 

@@ -1,44 +1,8 @@
 # T1 delegate produce: Artifact contracts restrict writes and publish checked changes after retries or escalation.
-import datetime
-import hashlib
-import pathlib
-import subprocess
-
+import datetime, hashlib, pathlib, subprocess
 import pytest
-
-import delegation
-import produce
-import sandbox
-import workers
-
-CONTRACT = '\n'.join(['---', 'goal: write an artifact', 'work: test', "role: '-'",
-                      'write_paths: [artifact.txt]', 'checks: [test -f artifact.txt]',
-                      'attempt: 1/2', 'return: artifact', '---', ''])
-REPLY = ('status: ok\n## Answer\ndone\n## Assumptions\nnone\n'
-         '## Unverified\nnone\n## Left untouched\nnone\n')
-
-@pytest.fixture(autouse=True)
-def _stub_guard(monkeypatch, tmp_path):
-    import worker_guard as wg
-    monkeypatch.setattr(wg, 'SLOTS', tmp_path / 'slots')
-    monkeypatch.setattr(wg, 'memory', lambda: None)
-
-@pytest.fixture
-def root(tmp_path, monkeypatch):
-    monkeypatch.setattr(produce, 'RUNS', tmp_path / 'delegations.tsv')
-    repo = tmp_path / 'repo'
-    repo.mkdir()
-    subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
-    (repo / 'base.txt').write_text('committed\n', encoding='utf-8', newline='\n')
-    subprocess.run(['git', 'add', 'base.txt'], cwd=repo, check=True)
-    subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@t',
-                    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null',
-                    'commit', '-qm', 'base'], cwd=repo, check=True)
-    return repo
-
-def _produce(root, caller, contract=CONTRACT):
-    return produce.produced(contract, works={'test'}, roles={'-': ''},
-                            rows=[{'worker': 'a'}, {'worker': 'b'}], caller=caller, root=root)
+import delegation, produce, sandbox, workers
+from produce_helpers import CONTRACT, REPLY, _stub_guard, root, run_produce as _produce  # noqa: F401
 
 def test_sandbox_copies_uncommitted_edits_and_lists_modified_created_and_deleted_paths(root):
     (root / 'base.txt').write_text('local edit\n', encoding='utf-8', newline='\n')
@@ -50,9 +14,51 @@ def test_sandbox_copies_uncommitted_edits_and_lists_modified_created_and_deleted
         (copy / 'base.txt').write_text('worker edit\n', encoding='utf-8', newline='\n')
         (copy / 'created.txt').write_text('new file\n', encoding='utf-8', newline='\n')
         (copy / 'deleted.txt').unlink()
-        assert sandbox.changed(copy) == ['base.txt', 'created.txt', 'deleted.txt']
+        changed = ['base.txt', 'created.txt', 'deleted.txt']
+        assert sandbox.changed(copy) == changed
+        before = sandbox._git(copy, 'status', '--porcelain')
+        index = (copy / '.git' / 'index').read_bytes()
+        diff = sandbox.diff(copy)
+        assert '-local edit\n+worker edit\n' in diff
+        assert '--- a/deleted.txt\n+++ /dev/null\n' in diff and '-delete this\n' in diff
+        created = '--- /dev/null\n+++ b/created.txt\n+new file\n'
+        manifest = 'Changed files (3): ["base.txt", "created.txt", "deleted.txt"]\n'
+        assert diff.startswith(manifest)
+        assert created in diff
+        assert sandbox.diff(copy, changed) == diff
+        assert sandbox.diff(copy, ['created.txt']) == 'Changed files (1): ["created.txt"]\n' + created
+        assert sandbox.diff(copy, []) == ''
+        limited = sandbox.diff(copy, limit=300)
+        assert len(limited) <= 300 and created in limited
+        tiny = sandbox.diff(copy, limit=5)
+        assert tiny.startswith(manifest)
+        assert tiny.splitlines()[-1] == '[… diff truncated. Incomplete or omitted patches: ["base.txt", "created.txt", "deleted.txt"]]'
+        assert (copy / '.git' / 'index').read_bytes() == index
+        assert sandbox.changed(copy) == changed
+        assert sandbox._git(copy, 'status', '--porcelain') == before
     finally:
         sandbox.drop(copy)
+
+
+def test_sandbox_handles_non_ascii_paths_in_status_diff_and_snapshot(root):
+    copy = sandbox.make(root)
+    try:
+        path = 'café.txt'
+        content = b'new file\n'
+        (copy / path).write_bytes(content)
+        assert f'?? {path}\n' == sandbox._git(copy, 'status', '--porcelain')
+        assert sandbox.changed(copy) == [path]
+        assert sandbox.snapshot(copy)[path] == hashlib.sha256(content).hexdigest()
+        assert f'+++ b/{path}\n+new file\n' in sandbox.diff(copy, [path])
+
+        sandbox._git(copy, 'add', '--', path)
+        sandbox._git(copy, 'commit', '-qm', 'Track café')
+        (copy / path).write_bytes(b'edited file\n')
+        assert sandbox.changed(copy) == [path]
+        assert f'+++ b/{path}\n' in sandbox.diff(copy)
+    finally:
+        sandbox.drop(copy)
+
 
 def test_sandbox_bring_copies_with_a_short_hash_and_applies_deletions(root):
     copy = sandbox.make(root)
@@ -180,6 +186,7 @@ def test_ladder_skips_extreme_cost_and_prioritizes_free_then_diversity(monkeypat
     assert [r['worker'] for r in produce.ladder()] == ['free', 'other-vendor', 'claude', 'same-harness']
     rows.remove(rows[3])
     assert [r['worker'] for r in produce.ladder()] == ['free', 'claude', 'same-vendor', 'same-harness']
+
 
 @pytest.mark.parametrize('status, section', [('blocked', 'Questions'), ('split', 'Subtasks')])
 def test_report_caps_questions_and_subtasks_and_keeps_seven_log_columns(tmp_path, status, section):
