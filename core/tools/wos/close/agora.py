@@ -163,7 +163,8 @@ def brief(repo: Path) -> str:
     changed = f', last changed {days}d ago' if days is not None else ''
     heading = f'## Agora — {Path(repo).resolve().name} (ROADMAP.md{changed})'
     plan = ("The plan picks: the handoff's Next action or an Agora item, and says why. "
-            'Read the whole ROADMAP; if the Agora is wrong, re-rank it before working.')
+            'On multi-step work, load /orchestrate BEFORE reading files or running commands inline; '
+            'survey ROADMAP/ISSUES via a cheap read-only gatherer (<=1.5k tok digest), and re-rank Agora if stale.')
     return '\n'.join([heading, *lines, issues_line, plan])
 
 

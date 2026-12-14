@@ -1,5 +1,6 @@
 ---
 name: gmail
+disable-model-invocation: true
 description: >
   Triage Gmail across all configured accounts — classify, confirm routes, write to brain/INBOX.md.
 ---
@@ -99,4 +100,4 @@ Lucas can confirm or handle later.
 - All writes require Lucas confirmation — no silent auto-routing
 - Attachments saved to `brain/attachments/YYYY-MM/` with `.summary.md` companion
 - Cache is at `~/.config/workspace-gmail/fetch_cache.json` — if < 1h old, offer to skip re-fetch
-- If Gmail auth is missing for an account, direct Lucas to run `core/tools/mail/gmail auth <alias>`
+- If Gmail auth is missing for an account, direct Lucas to run `core/run tools/mail/gmail auth <alias>`

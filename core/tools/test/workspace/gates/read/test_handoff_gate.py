@@ -29,15 +29,62 @@ def pending():
 
 def test_read_and_write_are_sent_to_take(pending):
     for tool, data in (('Read', {'file_path': str(pending)}),
-                       ('Write', {'file_path': str(pending), 'content': '# x\n'})):
+                       ('Write', {'file_path': str(pending), 'content': '# x\n'}),
+                       ('Edit', {'file_path': str(pending), 'old_string': '# pending', 'new_string': '# x'})):
         done = _run(tool, data)
         assert done.returncode == 2, tool
         assert '--take' in done.stderr
 
 
-def test_a_shell_reader_is_sent_to_take(pending):
-    done = _run('Bash', {'command': f'cat {pending.relative_to(WORKSPACE_ROOT)}'})
+@pytest.mark.parametrize('command', [
+    'cat {path}',
+    'head -n 20 {path}',
+    'echo x >> {path}',
+    'echo x >"{path}"',
+    'printf x >&2; wc -l < {path}',
+    'echo "tools/wos/handoff"; /bin/cat "{path}"',
+    'cd outputs && cat {name}',
+    'rg -n pending {path}',
+    'grep -f {path} README.md',
+    'sed -n "1p" {path}',
+    'awk "1" {path}',
+    'rm {path}',
+    'mv {path} /tmp/elsewhere',
+    'cp /tmp/elsewhere {path}',
+    'printf x | tee {path}',
+    'git commit -F {path}',
+    'python -c "open(\'{path}\')"',
+    "python3 - <<'PY'\nopen('{path}', 'a')\nPY",
+    'bash -c "cat {path}"',
+])
+def test_a_shell_access_is_sent_to_take(pending, command):
+    command = command.format(path=pending.relative_to(WORKSPACE_ROOT), name=pending.name)
+    done = _run('Bash', {'command': command})
     assert done.returncode == 2 and '--take' in done.stderr
+
+
+@pytest.mark.parametrize('command', [
+    'git commit -m "fix {name}"',
+    'git commit -m "{path}"',
+    'git commit -am "--file={path}"',
+    'echo "check {name}"',
+    'git log --grep={name}',
+    'echo "try cat {path}; > {path}"',
+    'echo "{path}" | cat',
+    'cat README.md && echo "check {path}"',
+    'echo "{path}" >> /tmp/message',
+    'ls {path}',
+    'grep {path} README.md',
+    'grep -A 2 {path} README.md',
+    'rg -e {path} README.md',
+    'python -c "print(\'{path}\')"',
+    'python -c "print(input())" <<\'TEXT\'\nopen(\'{path}\')\nTEXT',
+    'git commit -F - <<\'MSG\'\ncat {path}\nMSG',
+    'cat README.md # {path}',
+])
+def test_a_shell_mention_passes(pending, command):
+    command = command.format(path=pending.relative_to(WORKSPACE_ROOT), name=pending.name)
+    assert _run('Bash', {'command': command}).returncode == 0
 
 
 def test_the_tool_itself_and_unrelated_commands_pass(pending):

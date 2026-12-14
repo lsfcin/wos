@@ -102,12 +102,14 @@ def _join(parts):
 
 
 def _bundle(url, meta, parts, methods, ok, save, base):
+    text, method = _join(parts), "+".join(methods) or "none"
+    ok = ok and bool(text) and method != "none"
     b = {"url": url, "source": source_of(url), "ok": ok,
          "title": meta.get("title"), "uploader": meta.get("uploader"),
          "description": meta.get("description") or "",
-         "text": _join(parts), "method": "+".join(methods) or "none"}
+         "text": text, "method": method}
     if not ok:
-        b["error"] = meta.get("error")
+        b["error"] = meta.get("error") or "no text extracted"
     if save:
         b["saved_path"] = _save(b, base)
     return b

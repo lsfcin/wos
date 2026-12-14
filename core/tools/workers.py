@@ -84,9 +84,21 @@ def classify(code: int, text: str) -> str:
     return notice or {worker_guard.BUSY: 'busy', 127: 'missing'}.get(code, 'ok' if not code and low.strip() else 'unknown')
 
 def _codex(exe, model, prompt, cwd, timeout, write=False):
+    # A permission profile lets both filesystem modes use the network.
+    filesystem_profile = ':workspace' if write else ':read-only'
     with tempfile.TemporaryDirectory() as tmp:
         out = pathlib.Path(tmp) / 'answer.md'
-        code, log = run([exe, 'exec', '-s', 'workspace-write' if write else 'read-only', '-m', model, '-C', cwd,
+        config = ['-c', 'default_permissions="wos-delegate"',
+                  '-c', f'permissions.wos-delegate.extends="{filesystem_profile}"',
+                  '-c', 'permissions.wos-delegate.network.enabled=true']
+        if not write:
+            # Playwright needs writable temp space for Chromium's profile and artifacts.
+            scratch = out.parent / 'scratch'
+            scratch.mkdir()
+            path = json.dumps(str(scratch), ensure_ascii=False)
+            config.extend(['-c', f'permissions.wos-delegate.filesystem={{{path}="write"}}',
+                           '-c', f'shell_environment_policy.set.TMPDIR={path}'])
+        code, log = run([exe, 'exec', *config, '-m', model, '-C', cwd,
                          '--ephemeral', '-o', str(out), prompt], timeout=timeout)
         answer = out.read_text(encoding='utf-8') if out.exists() else ''
     return (0, answer) if code == 0 and answer.strip() else (code or 1, log)

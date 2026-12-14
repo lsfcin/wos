@@ -214,3 +214,25 @@ def test_dispatch_and_all_four_shims_propagate_read_rewrites_and_bounds(tmp_path
     assert cdx_cat.returncode == 0 and cdx_cat.stderr == ''
     cdx_cmd = json.loads(cdx_cat.stdout)['hookSpecificOutput']['updatedInput']['command']
     assert 'wos-lod/' in cdx_cmd and cdx_cmd.startswith('cat ')
+
+
+def test_md_lod_exempts_skills_and_mirrors(tmp_path):
+    """Invoked skills (canonical core/skills/*.md or mirrored SKILL.md) bypass LOD to avoid double-read."""
+    env = {'WOS_GATES_TABLE': str(WORKSPACE_ROOT / 'core/hooks/gates.txt')}
+    for path in (
+        WORKSPACE_ROOT / 'core/skills/inbox.md',
+        WORKSPACE_ROOT / '.agents/skills/inbox/SKILL.md',
+        tmp_path / 'custom/SKILL.md',
+    ):
+        if path.is_relative_to(tmp_path):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text('# Skill\n\n' + 'step line\n' * 180, encoding='utf-8', newline='\n')
+        if not path.is_file():
+            continue
+        res = subprocess.run(
+            [interpreter(), str(WORKSPACE_ROOT / 'core/hooks/read/md-read-lod.py')],
+            input=json.dumps({'session_id': _session('sk'), 'tool_name': 'Read',
+                              'tool_input': {'file_path': str(path)}}),
+            capture_output=True, text=True, cwd=str(WORKSPACE_ROOT), env={**os.environ, **env}, encoding='utf-8',
+        )
+        assert res.returncode == 0 and res.stdout.strip() == '', (path, res.stdout, res.stderr)

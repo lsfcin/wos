@@ -148,6 +148,16 @@ export const WorkspacePolicy = async ({ client }) => {
       } catch {}
     },
 
+    // SessionStart equivalent — heal skill mirrors and check permissions drift once per session.
+    event: async ({ event }) => {
+      if (event?.type !== "session.created") return
+      const res = spawnSync(python(), [`${HOOKS}/session/mirror-heal.py`], {
+        cwd: WORKSPACE, encoding: "utf8",
+      })
+      const text = (res.stdout || "").trim()
+      if (text) await warn(client, text)
+    },
+
     // PreCompact equivalent — wipe this session's CONTEXT.md seen-markers so the
     // chain is re-read after compaction (injected context may be summarized away).
     // Same script Claude Code runs; it reads the session id from stdin JSON and

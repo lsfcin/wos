@@ -3,10 +3,16 @@ import json
 import pytest
 import video_images as vi
 import video_core
+import video_media as vm
 
 META = {"post_shortcode": "AbC123", "fullname": "Someone", "username": "someone",
         "description": "a caption about normal maps", "count": 3}
 DUMP = json.dumps([[3, "https://cdn/1.jpg", META], [3, "https://cdn/2.jpg", META]])
+
+
+@pytest.fixture(autouse=True)
+def no_live_cookies(monkeypatch, tmp_path):
+    monkeypatch.setattr(vi, "COOKIES", tmp_path / "cookies.txt")
 
 
 class FakeProc:
@@ -110,6 +116,31 @@ def test_gather_escalates_to_vlm_when_ocr_empty(tmp_path):
     assert "[1/1] a diagram" in parts[0]
 
 
+def test_gather_stops_after_consecutive_vlm_failures(monkeypatch, capsys):
+    paths = [f"{i}.jpg" for i in range(1, 9)]
+    seen = []
+
+    def describe(path, describer, *, prompt):
+        seen.append(path)
+        if path == paths[0]:
+            raise RuntimeError("provider unavailable")
+        if path == paths[1]:
+            return vm.describe.Description("diagram", "agy", None, False)
+        return vm.describe.Description("", None, None, True)
+
+    monkeypatch.setattr(vm.describe, "describe", describe)
+    monkeypatch.setattr(vm, "ocr_image", lambda path: "slide text")
+    _, parts, methods = vi.gather("u", level="full", _metadata=lambda u: {"ok": True},
+                                  _media=vm, _paths=paths)
+    assert seen == paths[:4]
+    assert methods == ["ocr", "visual"]
+    assert parts[0].endswith("[8/8] slide text")
+    assert parts[1] == "[2/8] diagram"
+    err = capsys.readouterr().err
+    assert "provider unavailable" in err and "describer returned no text" in err
+    assert "skipping 4 VLM captions after 2 consecutive failures" in err
+
+
 def test_gather_returns_early_when_metadata_fails():
     metadata = lambda u: {"url": u, "ok": False, "error": "nope"}
     meta, parts, methods = vi.gather("u", _metadata=metadata, _media=FakeMedia())
@@ -133,6 +164,15 @@ def test_assemble_falls_back_to_images_when_ytdlp_fails():
     assert b["ok"]
     assert b["method"] == "metadata"
     assert b["text"] == "carousel caption"
+
+
+@pytest.mark.parametrize("parts, text", [([], ""), (["unlabelled"], "unlabelled")])
+def test_assemble_rejects_gallery_without_extraction_method(parts, text):
+    imgs = FakeImages({"ok": True, "title": "carousel"}, parts, [])
+    b = video_core.assemble("https://x/y", _metadata=lambda u: {"ok": False}, _images=imgs)
+    assert b["text"] == text and b["method"] == "none"
+    assert b["ok"] is False
+    assert b["error"] == "no text extracted"
 
 
 def test_assemble_reports_video_error_when_images_also_fail():

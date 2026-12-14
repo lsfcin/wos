@@ -10,10 +10,10 @@ Try free routes first. `--score` reads history and `--rate ROW -1` records failu
 | File | API | Description |
 |------|-----|-------------|
 | `ask` | — | hand a task to another vendor's model, falling to the next model when one gives no answer |
+| `critic.py` | `needs_critic`, `critic_rows`, `critic_verdict`, `critic_prompt`, `critique` | cross-vendor pre-bring() review on the isolated sandbox copy: choose reviewers, parse strict verdicts, and verify the critic never mutates the copy or real tree. |
 | `delegation.py` | `is_contract`, `sections`, `parse`, `validate`, `bundle` | the delegation contract as text: read one, refuse what this version cannot keep, build the worker's prompt from it, and read, flag and cut what came back. Pure: no call, no disk write. |
 | `orchestration-ranking.md` | — | Prioritized synthesis of WOS measurements and external references for high-quality, low-quota-burn orchestration (<100k target / 130k hard). |
 | `produce.py` | `caller_harness`, `ladder`, `produced`, `report` | the artifact mode: pick the route ladder, run each route in its own copy, hold it to the contract's checks, retry with the evidence, and hand the orchestrator a report instead of the files. |
-| `rank.py` | `norm`, `index`, `match`, `rank`, `short` | rank candidate models by the Artificial Analysis Intelligence Index, with a 24 h cache of the free API answer. |
 | `roles.txt` | — | Worker roles and stable pre-prompts read by `core/tools/delegate/ask` (head prefix-cached per provider). |
 | `sandbox.py` | `owner`, `make`, `snapshot`, `escaped`, `changed` | the isolated copy a writing worker runs in: make it, list what the worker changed, run the checks there, and bring back only what passed. |
 | `score.py` | `rate`, `scoreboard` | record verdicts in the delegation log and summarize recent results by worker and work. |
