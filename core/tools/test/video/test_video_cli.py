@@ -4,8 +4,11 @@
 # an INBOX drain with eight links used to be eight invocations. What is asserted here is that
 # one call covers all of them and that no single bad link can end the run.
 import importlib.util
+import subprocess
+import sys
 from importlib.machinery import SourceFileLoader
 
+import pytest
 from conftest import WORKSPACE_ROOT  # the depth lives in one file, not nine
 
 _PATH = WORKSPACE_ROOT / 'core/tools/video/video'
@@ -20,6 +23,12 @@ _spec.loader.exec_module(video_cli)
 def bundle(url, text='body', ok=True, method='captions'):
     return {'url': url, 'source': 'yt', 'ok': ok, 'title': 't',
             'uploader': None, 'text': text, 'method': method}
+
+
+def test_cli_usage_exits_1():
+    r = subprocess.run([sys.executable, str(_PATH)], capture_output=True, text=True, encoding='utf-8')
+    assert r.returncode == 1
+    assert 'Usage' in r.stderr
 
 
 def test_urls_from_text_reads_bare_markdown_and_parenthesised_links():
@@ -56,13 +65,14 @@ def test_a_link_with_no_media_falls_back_to_web_fetch():
         return 'page text'
 
     out = video_cli.run_batch(['https://page.com'],
-                              _assemble=lambda u, **k: bundle(u, text='', ok=False,
-                                                              method='none'),
+                              _assemble=lambda u, **k: dict(bundle(u, text='', ok=False, method='none'),
+                                                            error='no media'),
                               _fetch=fetch)
     assert calls == ['https://page.com']
     assert out[0]['method'] == 'web/fetch'
     assert out[0]['text'] == 'page text'
     assert out[0]['ok'] is True
+    assert 'error' not in out[0]
 
 
 def test_a_link_with_media_never_reaches_web_fetch():
@@ -89,19 +99,39 @@ def test_parse_args_keeps_the_single_url_form_and_its_flags():
     assert (level, save, as_json, force) == ('metadata', True, True, True)
 
 
-def test_a_mixed_batch_prints_one_block_per_link_and_a_summary(capsys, monkeypatch):
-    def half(url, level='auto', save=False):
-        return bundle(url, text='' if url.endswith('2') else 'body',
-                      ok=not url.endswith('2'), method='none')
+@pytest.mark.parametrize('fallback_error', [None, 'fetch timed out'])
+def test_a_mixed_batch_prints_one_block_per_link_and_a_summary(capsys, monkeypatch, fallback_error):
+    def half(url, **kwargs):
+        if url.endswith('2'):
+            return bundle(url, text='', method='none')  # metadata reported success
+        return bundle(url)
+
+    def fetch(url):
+        if fallback_error:
+            raise TimeoutError(fallback_error)
+        return ' \n'
 
     monkeypatch.setattr(video_cli, 'assemble', half)
-    monkeypatch.setattr(video_cli, 'web_fetch', lambda u: '')
+    monkeypatch.setattr(video_cli, 'web_fetch', fetch)
     code = video_cli.main(['https://a.com/1', 'https://b.com/2'])
-    out = capsys.readouterr().out
+    out, err = capsys.readouterr()
     assert code == 0, 'a partial failure must not stop the drain'
     assert '[1/2] https://a.com/1' in out
     assert '[2/2] https://b.com/2' in out
     assert '2 links · 1 ok · 1 failed' in out
+    assert (fallback_error or 'no text extracted') in err
+
+
+def test_web_fetch_rejects_output_from_a_failing_process(monkeypatch):
+    def run(argv, **kwargs):
+        assert argv == [sys.executable, str(video_cli.FETCH), 'https://page.com']
+        return subprocess.CompletedProcess(argv, 1, stdout='error-only output', stderr='HTTP 403')
+
+    monkeypatch.setattr(video_cli.subprocess, 'run', run)
+    result = video_cli.extract_one('https://page.com', _assemble=lambda u, **k: bundle(u, text=''))
+    assert result['ok'] is False
+    assert result['text'] == ''
+    assert 'HTTP 403' in result['error']
 
 
 def test_no_links_is_not_an_error(tmp_path, capsys):

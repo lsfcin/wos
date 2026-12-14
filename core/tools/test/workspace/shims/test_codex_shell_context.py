@@ -56,3 +56,68 @@ def test_cd_in_pipeline_does_not_change_cwd_for_cat(tmp_path):
     assert module('policy').shell_reads('cd module | cat source.py', str(tmp_path)) == [
         {'file_path': str(source)},
     ]
+
+
+@pytest.mark.parametrize('command', [
+    'rg Test module/helper.py',
+    'grep Test module/helper.py',
+    'python3 -c "print(open(\'module/helper.py\').read())"',
+    'cat -n module/helper.py',
+    'cat module/helper.py | head -n 5',
+])
+def test_codex_bare_stdout_non_cat_reads_inject_context_and_unlock_patch(tmp_path, command):
+    mod = tmp_path / 'module'
+    mod.mkdir()
+    (mod / 'CONTEXT.md').write_text('# Module\n> Rules\n', encoding='utf-8', newline='\n')
+    (mod / 'helper.py').write_text('# Test\nx = 1\n', encoding='utf-8', newline='\n')
+    sid = f'codex-bare-{uuid.uuid4().hex[:12]}'
+    table = WORKSPACE_ROOT / 'core/hooks/gates.txt'
+    post = run_hook({
+        'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
+        'tool_input': {'command': command}, 'tool_response': '# Test\n', 'session_id': sid,
+    }, tmp_path, table)
+    assert post.returncode == 0, post.stderr
+    body = json.loads(post.stdout)['hookSpecificOutput']['additionalContext']
+    assert '[WOS context — module/CONTEXT.md' in body
+    import sys
+    sys.path.insert(0, str(WORKSPACE_ROOT / 'core/hooks/read'))
+    from context_inject import clear_inject_grace
+    clear_inject_grace(sid, mod / 'CONTEXT.md')
+    patch = '*** Begin Patch\n*** Update File: module/helper.py\n@@\n # Test\n-x = 1\n+x = 2\n*** End Patch\n'
+    pre = run_hook({
+        'hook_event_name': 'PreToolUse', 'tool_name': 'apply_patch',
+        'tool_input': {'command': patch}, 'session_id': sid,
+    }, tmp_path, table)
+    assert pre.returncode == 0, pre.stderr
+
+
+def test_codex_bare_stdout_head_context_does_not_unlock_and_errors_do_not_inject(tmp_path):
+    mod = tmp_path / 'module'
+    mod.mkdir()
+    (mod / 'CONTEXT.md').write_text('# Module\n> Rules\n', encoding='utf-8', newline='\n')
+    (mod / 'helper.py').write_text('# Test\n', encoding='utf-8', newline='\n')
+    table = WORKSPACE_ROOT / 'core/hooks/gates.txt'
+    sid_head = f'codex-head-{uuid.uuid4().hex[:12]}'
+    res = run_hook({
+        'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
+        'tool_input': {'command': 'head module/CONTEXT.md'}, 'tool_response': '# Module\n', 'session_id': sid_head,
+    }, tmp_path, table)
+    assert res.returncode == 0 and not res.stdout
+    sid_err = f'codex-err-{uuid.uuid4().hex[:12]}'
+    err = run_hook({
+        'hook_event_name': 'PostToolUse', 'tool_name': 'Bash',
+        'tool_input': {'command': 'rg Test module/helper.py'},
+        'tool_response': 'Process exited with code 1\n', 'session_id': sid_err,
+    }, tmp_path, table)
+    assert err.returncode == 0 and not err.stdout
+
+
+def test_codex_user_prompt_submit_stamps_turn(tmp_path):
+    from platform_law import session_state
+    sid = f'codex-turn-{uuid.uuid4().hex[:12]}'
+    table = WORKSPACE_ROOT / 'core/hooks/gates.txt'
+    res = run_hook({'hook_event_name': 'UserPromptSubmit', 'prompt': 'hi', 'session_id': sid}, tmp_path, table)
+    assert res.returncode == 0, res.stderr
+    stamp = session_state(f'turn_{sid}')
+    assert stamp.is_file() and stamp.read_text(encoding='utf-8').strip().isdigit()
+    stamp.unlink(missing_ok=True)

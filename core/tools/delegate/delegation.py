@@ -69,6 +69,9 @@ def parse(text: str) -> dict:
     n, _, of = str(c.get('attempt', '1/2')).partition('/')
     c['attempt'] = (int(n), int(of or 2))
     c.setdefault('budget_tokens', DEFAULT_BUDGET_TOKENS)
+    c.setdefault('critic', 'auto')
+    if isinstance(c['critic'], bool):
+        c['critic'] = 'always' if c['critic'] else 'never'
     for key in ('read_paths', 'write_paths', 'checks'):
         c[key] = c.get(key) or []
     c['sections'] = sections(body)
@@ -88,6 +91,7 @@ def validate(c: dict, works: set, roles: set) -> None:
                 f'work {c.get("work")!r} is not in core/levels.txt' if c.get('work') not in works else '',
                 f'role {c.get("role")!r} is not in core/tools/delegate/roles.txt' if c.get('role') not in roles else '',
                 'budget_tokens must be an integer >= 1000' if type(budget) is not int or budget < 1000 else '',
+                'critic must be auto, always or never' if c.get('critic', 'auto') not in ('auto', 'always', 'never') else '',
                 f'attempt {n}/{of}: at most 2 tries, and n ≤ of' if not 1 <= n <= of <= 2 else '',
                 'attempt 2 needs a ## Last Failure section' if n > 1 and 'Last Failure' not in c['sections'] else '']
     if bad := next((p for p in problems if p), ''):
@@ -126,13 +130,18 @@ def prompt(c: dict, inline: str, by_path: list, timeout: int | None = None) -> s
     return f'{RETURN_FORMAT}\n\n' + '\n\n'.join(task) + '\n'
 
 
+def list_items(text: str) -> list[str]:
+    """The lines in a return list that contain evidence."""
+    return [l for l in text.splitlines() if l.strip().lstrip('-* ').strip('.()').lower() not in ('', 'none', 'n/a')]
+
+
 def read(text: str) -> dict:
     """status, the check (- or bad-format), and whether any of the three lists sends it to review."""
     first = next((l for l in text.splitlines() if l.strip()), '')
     first = first.replace('*', '').replace('`', '').strip().lower()
     status = first.partition(':')[2].strip() if first.startswith('status:') else ''
     s = sections(text)
-    items = lambda k: [l for l in s.get(k, '').splitlines() if l.strip().lstrip('-* ').strip('.()').lower() not in ('', 'none', 'n/a')]  # noqa: E731
+    items = lambda k: list_items(s.get(k, ''))  # noqa: E731
     asked = [l for l in items('Questions') if l.rstrip().endswith('?')]  # what it searched is prose, not a question
     bad = (status not in STATUSES or not s.get('Answer') or not all(k in s for k in LISTS)
            or (status == 'blocked' and not 1 <= len(asked) <= 3)

@@ -1,20 +1,13 @@
 # worker_guard.py — kill worker process tree when caller dies or deadline passes.
 #
-# WHY IT EXISTS (b20261124-worker-outlives-caller). 39 `opencode run` were found alive, parent
-# systemd, some for 14 h, swap full. Each caller had died before its timeout — a session ended, a
-# background shell was reaped — and `start_new_session` had kept the child out of the dying group.
-# A timeout that lives in the caller dies with the caller; this one lives beside the worker.
+# b20261124-worker-outlives-caller: 39 `opencode run` outlived their callers, some for 14 h.
+# A timeout that lives in the caller dies with it; this one lives beside the worker.
 #
-# HOW THE CALLER'S DEATH IS SEEN. The caller keeps the write end of a pipe and never writes. The
-# kernel closes it when the caller dies, however it dies, SIGKILL and OOM included, and the guard
-# reads end-of-file. No signal handler, no PDEATHSIG (bound to a thread, and lost across the fork
-# the panel found), no polling of a pid that may be reused.
+# The caller holds the write end of a pipe. EOF tells the guard the caller died, including after
+# SIGKILL or OOM. Unlike PDEATHSIG, this survives a fork and tracks the process instead of a thread.
 #
-# WHY A CGROUP WHEN THERE IS ONE. A worker is another vendor's CLI and spawns what it likes, setsid
-# included: a process group does not hold that, a cgroup does. With a user systemd each worker runs
-# in a scope of its own, capped in time and memory by the kernel, the guard included. Without one
-# the group is all there is, and a setsid escapes it — said in one line, never hidden.
-# Detected by capability (is there a user manager), not by operating system name.
+# A user systemd scope bounds the whole tree, including descendants that call setsid. Without a
+# scope the guard uses a process group, which setsid can escape.
 from __future__ import annotations
 
 import os
@@ -23,11 +16,11 @@ import signal
 import subprocess
 import sys
 import time
+from functools import cache
 from pathlib import Path
 
 GRACE_S = 5   # a worker past its deadline gets this long after SIGTERM to flush and go
-# Admission, before anything is spawned (Lucas, 2026-11-24: act at the spawn, not after). A worker
-# measured 200-430 MB (opencode); the floor keeps the laptop out of swap with three in flight.
+# Admission runs before spawn. The floor keeps the laptop out of swap with workers in flight.
 MAX_LIVE = 4          # workers alive at once on this machine, every session counted
 MEM_FLOOR_MB = 2048   # MemAvailable below this, plus RESERVE_MB per live worker, refuses the spawn
 RESERVE_MB = 512
@@ -36,18 +29,24 @@ SLOTS = Path(__file__).resolve().parents[2] / 'core' / 'state' / 'worker_slots'
 BUSY = 75             # EX_TEMPFAIL: no worker was started, try later
 
 
+@cache
+def _scope_expansion_options() -> tuple[str, ...]:
+    # Scope expansion and its opt-out arrived together in systemd 254.
+    help_text = subprocess.run(['systemd-run', '--help'], capture_output=True, check=False).stdout
+    return ('--expand-environment=no',) if b'--expand-environment' in help_text else ()
+
+
 def contain(lifetime_s: int, mem_mb: int) -> list:
     """argv prefix that runs a command in a cgroup of its own, capped in time and memory, or []."""
     if not hasattr(os, 'getuid') or not Path(f'/run/user/{os.getuid()}/systemd/private').exists():
         return []
-    return ['systemd-run', '--user', '--scope', '--quiet', '--collect',
+    return ['systemd-run', '--user', '--scope', '--quiet', '--collect', *_scope_expansion_options(),
             f'--unit=wos-worker-{os.getpid()}-{os.urandom(3).hex()}',
-            '-p', f'RuntimeMaxSec={lifetime_s}', '-p', f'MemoryMax={mem_mb}M', '-p', 'MemorySwapMax=0']
+            '-p', f'RuntimeMaxSec={lifetime_s}', '-p', f'MemoryMax={mem_mb}M', '-p', 'MemorySwapMax=0', '--']
 
 
 def memory(field: str = 'MemAvailable') -> int | None:
-    """MB of a /proc/meminfo field (by default what the kernel can hand out without swapping), or
-    None where it does not say."""
+    """MB of a /proc/meminfo field, or None if unavailable."""
     try:
         for line in Path('/proc/meminfo').read_text(encoding='utf-8').splitlines():
             if line.startswith(f'{field}:'):
@@ -61,9 +60,7 @@ AGENTS = ('claude', 'codex', 'opencode', 'gemini', 'agy')   # a CLI's process na
 
 
 def strays(hours: float, spare: set) -> list:
-    """(name, pid, days, MB) of this user's agent CLIs alive past `hours`, outside `spare` (the asker's
-    own ancestry). The guard ends a delegated worker; a session's own CLI or a tool an agent backgrounded
-    is ended by no one: Foundry ran 6 days; two idle sessions were 1 and 3 days old (2026-11-27)."""
+    """(name, pid, days, MB) of this user's agent CLIs older than `hours`, excluding `spare`."""
     try:
         uptime = float(Path('/proc/uptime').read_text(encoding='utf-8').split()[0])
     except OSError:
@@ -91,14 +88,13 @@ def _scope_procs() -> Path | None:
     return Path('/sys/fs/cgroup' + cgroup) / 'cgroup.procs' if Path(cgroup).name.startswith('wos-worker-') else None
 
 
-def kill_tree(pgid: int) -> None:
-    """Kill the worker's group, then every other process left in this scope: what left the group
-    with setsid is still in the cgroup."""
+def kill_tree(pgid: int, scoped: bool = True) -> None:
+    """Kill the worker's process group and any survivors in its dedicated scope."""
     try:
         os.killpg(pgid, signal.SIGKILL)
     except (ProcessLookupError, PermissionError):
         pass
-    procs = _scope_procs()
+    procs = _scope_procs() if scoped else None
     for _ in range(50):   # one forking while we kill shows up on the next read
         others = [int(p) for p in procs.read_text(encoding='utf-8').split() if int(p) != os.getpid()] if procs and procs.exists() else []
         if not others:
@@ -111,16 +107,16 @@ def kill_tree(pgid: int) -> None:
         time.sleep(0.02)
 
 
-def guard(fd: int, timeout: int, cmd: list) -> int:
+def guard(fd: int, timeout: int, cmd: list, scoped: bool = True) -> int:
     """Run `cmd`; return its exit code, or 124 at the deadline, or kill everything when `fd` closes."""
-    if _scope_procs() is None:
+    if not scoped or _scope_procs() is None:
         print('worker_guard: no cgroup here, so a process that leaves the group with setsid can outlive this call',
               file=sys.stderr)
     child = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, start_new_session=True)
     deadline = time.monotonic() + timeout
     while True:
         if child.poll() is not None:
-            kill_tree(child.pid)   # a helper still holding stdout would keep the caller waiting
+            kill_tree(child.pid, scoped)   # a helper holding stdout would keep the caller waiting
             return child.returncode
         left = deadline - time.monotonic()
         if left <= 0:
@@ -129,12 +125,12 @@ def guard(fd: int, timeout: int, cmd: list) -> int:
                 child.wait(GRACE_S)
             except subprocess.TimeoutExpired:
                 pass
-            kill_tree(child.pid)
+            kill_tree(child.pid, scoped)
             child.wait()
             print(f'timed out after {timeout} s', file=sys.stderr)
             return 124
         if select.select([fd], [], [], min(left, 0.5))[0] and not os.read(fd, 1):
-            kill_tree(child.pid)   # end-of-file: the caller is gone, and nobody will read the answer
+            kill_tree(child.pid, scoped)   # end-of-file: the caller is gone
             child.wait()
             return 137
 
@@ -182,8 +178,9 @@ def spawn(cmd: list, cwd: str | None = None, timeout: int = 900) -> tuple:
         return BUSY, '', refusal
     read, write = os.pipe()   # the caller's half is not inheritable: only the guard gets `read`
     try:
-        argv = contain(timeout + 2 * GRACE_S, MEM_MAX_MB) + [sys.executable, __file__, str(read), str(timeout), '--', *cmd]
         try:
+            scope = contain(timeout + 2 * GRACE_S, MEM_MAX_MB)
+            argv = [*scope, sys.executable, __file__, str(read), str(timeout), '--scope' if scope else '--', *cmd]
             proc = subprocess.Popen(argv, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                     stderr=subprocess.PIPE, text=True, encoding='utf-8', errors='replace',
                                     pass_fds=(read,))
@@ -205,4 +202,4 @@ def spawn(cmd: list, cwd: str | None = None, timeout: int = 900) -> tuple:
 
 
 if __name__ == '__main__':
-    sys.exit(guard(int(sys.argv[1]), int(sys.argv[2]), sys.argv[4:]))   # FD TIMEOUT -- CMD...
+    sys.exit(guard(int(sys.argv[1]), int(sys.argv[2]), sys.argv[4:], scoped=sys.argv[3] == '--scope'))

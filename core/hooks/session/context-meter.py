@@ -3,7 +3,7 @@
 #
 # The session cannot see its own size, so the decision to hand off is made blind and
 # usually made late. This reads the size the API already reported on the last assistant
-# turn (input + cache read + cache write) and announces the two thresholds in limits.env.
+# turn (including cached input) and announces the thresholds in limits.env.
 # Zero model tokens until a threshold is crossed, and it never blocks a prompt.
 import sys
 from pathlib import Path

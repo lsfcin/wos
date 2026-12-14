@@ -20,15 +20,17 @@ TAIL_BYTES = 512 * 1024
 def find(raw: dict, session_id: str, cwd: str) -> str:
 	"""The payload names it when it can; otherwise it is <cwd-name>/<session_id>.jsonl or AGY brain."""
 	given = raw.get('transcript_path')
-	if given and os.path.isfile(given):
-		return given
+	if given and os.path.isfile(path := os.path.expanduser(given)):
+		return path
 	name = cwd.replace('/', '-')
 	candidate = Path.home() / '.claude' / 'projects' / name / f'{session_id}.jsonl'
 	if candidate.is_file():
 		return str(candidate)
-	agy_candidate = Path.home() / '.gemini' / 'antigravity' / 'brain' / session_id / '.system_generated' / 'logs' / 'transcript.jsonl'
-	if agy_candidate.is_file():
-		return str(agy_candidate)
+	for flavor in ('antigravity-cli', 'antigravity'):
+		candidate = (Path.home() / '.gemini' / flavor / 'brain' / session_id
+		             / '.system_generated' / 'logs' / 'transcript.jsonl')
+		if candidate.is_file():
+			return str(candidate)
 	return ''
 
 
@@ -44,9 +46,10 @@ def _tail(path: str) -> bytes:
 
 
 def last_context(path: str) -> int:
-	"""Last recorded input, in tokens; native cached input is included already."""
+	"""Last recorded input in tokens, counting cached input once."""
 	chunk = _tail(path)
-	# 1. Claude Code schema: search backward for assistant turn usage
+	desktop = Path(path).parts[-7:-4] == ('.gemini', 'antigravity', 'brain')
+	# Prefer recorded usage from the last model turn.
 	for line in reversed(chunk.split(b'\n')):
 		try:
 			event = json.loads(line)
@@ -60,6 +63,12 @@ def last_context(path: str) -> int:
 				return usage.get('input_tokens', 0)  # cached input is already included
 		if event.get('type') == 'token_usage_record' and event.get('payload', {}).get('usage'):
 			return event['payload']['usage'].get('input_tokens', 0)
+		if event.get('type') == 'CHECKPOINT' and 'step_index' in event:
+			break  # usage before this checkpoint belongs to the previous context
+		if (not desktop and event.get('type') == 'PLANNER_RESPONSE'
+		        and isinstance(event.get('input_tokens'), int)):
+			return (event['input_tokens'] + (event.get('cache_read_tokens') or 0)
+			        + (event.get('cache_creation_tokens') or 0))
 		if event.get('type') != 'assistant' or event.get('isSidechain'):
 			continue
 		usage = (event.get('message') or {}).get('usage') or {}
@@ -69,7 +78,7 @@ def last_context(path: str) -> int:
 		        + usage.get('cache_read_input_tokens', 0)
 		        + usage.get('cache_creation_input_tokens', 0))
 
-	# 2. Antigravity schema: character-based estimate (chars / 3.6) since most recent CHECKPOINT
+	# Antigravity without recorded usage: estimate from the most recent CHECKPOINT.
 	if b'"step_index"' in chunk:
 		last_cp = chunk.rfind(b'"CHECKPOINT"')
 		if last_cp != -1:

@@ -1,5 +1,6 @@
 ---
 name: handoff
+disable-model-invocation: true
 description: Emit a copy-pasteable resume prompt for the next session. For the full session-close ritual use /roundup, which calls this.
 ---
 

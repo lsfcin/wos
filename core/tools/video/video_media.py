@@ -1,9 +1,11 @@
 # video_media.py — heavy layers for the video tool: audio download + local transcription (L2), frame OCR (L3), frame description (L4). Whisper model + tesseract langs are config data, not names.
-import pathlib, subprocess, tempfile
-import describe
+import json, pathlib, subprocess, sys, tempfile
 from video_core import _run
+import describe
 
 _MODELS = {}
+VLM_BATCH_TIMEOUT = 120
+VLM_MAX_FAILURES = 2
 
 
 def _load_model(name):
@@ -101,12 +103,61 @@ def caption_image(img_path, describer="agy"):
     return describe.describe(img_path, describer, prompt=describe.FRAME_PROMPT).text
 
 
+def _caption_results(paths, caption):
+    failures = 0
+    for i, path in enumerate(paths, 1):
+        reason = "describer returned no text"
+        try:
+            text = (caption(path) or "").strip()
+        except Exception as exc:
+            text, reason = "", f"{type(exc).__name__}: {exc}"
+        if text:
+            failures = 0
+            yield i, text
+            continue
+        failures += 1
+        print(f"video: VLM caption {i}/{len(paths)} failed: {reason}", file=sys.stderr)
+        if failures == VLM_MAX_FAILURES:
+            if i < len(paths):
+                print(f"video: skipping {len(paths) - i} VLM captions after {failures} consecutive failures",
+                      file=sys.stderr)
+            break
+
+
+def caption_batch(paths, describer="agy", _caption=None):
+    """Yield numbered captions with a deadline for the whole describer chain."""
+    if not paths or describer == describe.NOBODY:
+        return
+    if _caption is not None:
+        yield from _caption_results(paths, _caption)
+        return
+
+    # describe() has no timeout argument. Killing its caller closes the pipe that
+    # worker_guard uses to stop the backend. Flushed records survive that timeout.
+    cmd = [sys.executable, str(pathlib.Path(__file__).resolve()), describer, *map(str, paths)]
+    try:
+        result = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                timeout=VLM_BATCH_TIMEOUT, encoding='utf-8')
+        output = result.stdout
+        if result.returncode:
+            print(f"video: VLM batch failed with exit code {result.returncode}", file=sys.stderr)
+    except subprocess.TimeoutExpired as exc:
+        print(f"video: VLM batch timed out after {VLM_BATCH_TIMEOUT} s", file=sys.stderr)
+        output = (exc.output or b"").decode('utf-8', errors='replace')
+    except OSError as exc:
+        print(f"video: could not start VLM batch: {exc}", file=sys.stderr)
+        return
+    for line in output.split("\n")[:-1]:  # discard a record cut off by process termination
+        yield json.loads(line)
+
+
 def caption_frames(video_path, n=10, describer="agy", workdir=None):
     """L4 — sample frames and describe pure-visual content (no speech/on-screen text), deduped across frames."""
-    seen, lines = set(), []
-    for fr in sample_frames(video_path, n, workdir):
-        cap = caption_image(fr, describer)
-        if cap and cap not in seen:
-            seen.add(cap)
-            lines.append(cap)
-    return "\n".join(lines)
+    frames = sample_frames(video_path, n, workdir)
+    return "\n".join(dict.fromkeys(text for _, text in caption_batch(frames, describer)))
+
+
+if __name__ == "__main__":
+    describer, *paths = sys.argv[1:]
+    for record in _caption_results(paths, lambda path: caption_image(path, describer)):
+        print(json.dumps(record), flush=True)

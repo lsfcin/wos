@@ -102,22 +102,25 @@ def rewrite_shell_reads(command: str, cwd: str, rewrites: dict[str, str]) -> str
     return ' && '.join(out_segments) if changed else None
 
 
+def _response_status(response) -> bool | None:
+    if isinstance(response, dict):
+        return not (response.get('isError') or response.get('error')) and response.get('exit_code', response.get('exitCode')) == 0
+    if not isinstance(response, str):
+        return False
+    m = re.search(r'^Process exited with code (\d+)(?:\s|$)', response, re.MULTILINE)
+    return m.group(1) == '0' if m else None
+
+
 def succeeded(raw: dict) -> bool:
     """Accept an exit status, or prove a stdout-only native cat returned the whole file."""
     response = raw.get('tool_response')
-    if isinstance(response, dict):
-        return not (response.get('isError') or response.get('error')) and response.get(
-            'exit_code', response.get('exitCode')) == 0
-    if not isinstance(response, str):
-        return False
-    if status := re.search(r'^Process exited with code (\d+)(?:\s|$)', response, re.MULTILINE):
-        return status.group(1) == '0'
+    if (explicit := _response_status(response)) is not None:
+        return explicit
     data = raw.get('tool_input') or {}
     command = str(data.get('command') or data.get('cmd') or '')
     if any(op in command for op in '|;'):
         return False
-    commands = shell_commands(command)
-    expected = []
+    commands, expected = shell_commands(command), []
     cwd = Path(raw.get('cwd') or os.getcwd())
     lines = [ln for ln in response.splitlines()[:3] if ln.strip()]
     try:
@@ -137,8 +140,7 @@ def succeeded(raw: dict) -> bool:
     return bool(commands) and (not expected or response == ''.join(expected))
 
 
-def invoke(raw: dict, rel: str, messages: list[str],
-           updated_input: dict | None = None) -> int:
+def invoke(raw: dict, rel: str, messages: list[str], updated_input: dict | None = None) -> int:
     os.environ['CLAUDE_TOOL_INPUT'] = json.dumps(raw)
     os.environ['CLAUDE_TOOL_NAME'] = str(raw.get('tool_name', ''))
     code, out, err = dispatch.run_gate(rel)
@@ -153,14 +155,13 @@ def main() -> int:
     if not isinstance(raw, dict) or not raw.get('session_id'):
         print('WOS: Codex hook requires a session-stable session_id', file=sys.stderr)
         return 1
-    event = raw.get('hook_event_name', 'PreToolUse')
-    tool = str(raw.get('tool_name', ''))
+    event, tool = raw.get('hook_event_name', 'PreToolUse'), str(raw.get('tool_name', ''))
     data = raw.get('tool_input') or {}
     messages, notices, failed = [], [], False
     lifecycle = {
         'SessionStart': ['session/session-prune.py', 'session/mirror-heal.py', 'session/reminders.py'],
         'PreCompact': ['session/precompact-wipe.py'],
-        'UserPromptSubmit': ['session/context-meter.py', 'session/downloads.py'],
+        'UserPromptSubmit': ['session/context-meter.py', 'session/downloads.py', 'session/turn.py'],
     }
     if scripts := lifecycle.get(event):
         for rel in scripts:
@@ -172,11 +173,11 @@ def main() -> int:
     post = event == 'PostToolUse'
     raw['cwd'] = cwd = str((Path(raw.get('cwd') or os.getcwd()) / (data.get('workdir') or '.')).resolve())
     response = raw.get('tool_response')
-    if post and isinstance(response, dict) and (response.get('isError') or response.get('error')
-                                               or response.get('exit_code') not in (None, 0)):
+    if post and isinstance(response, dict) and (
+            response.get('isError') or response.get('error') or response.get('exit_code') not in (None, 0)):
         return 0
     command = str(data.get('command') or data.get('cmd') or '')
-    if post and command and tool != 'apply_patch' and not succeeded(raw):
+    if post and command and tool != 'apply_patch' and _response_status(response) is False:
         return 0
     is_patch = tool == 'apply_patch' or command.lstrip().startswith('*** Begin Patch')
     if is_patch:
@@ -186,18 +187,17 @@ def main() -> int:
             print(f'WOS PATCH: {error}', file=sys.stderr)
             return 1 if post else 2
     elif command:
-        reads = shell_reads(command, cwd)
+        reads = shell_reads(command, cwd) if not post or succeeded(raw) else []
         if not post and not rewritable(command):
             for item in reads:
                 item.setdefault('offset', 1)
         items = [('Read', item) for item in reads]
-        if not (reads and all(Path(item['file_path']).name in EXEMPT_NAMES for item in reads)
-                and all(read_command(parts) for parts in shell_commands(command))):
+        if not (reads and all(Path(i['file_path']).name in EXEMPT_NAMES for i in reads)
+                and all(read_command(p) for p in shell_commands(command))):
             items.insert(0 if post else len(items), ('Bash', {**data, 'command': command}))
     else:
         data = dict(data)
-        path = data.get('file_path') or data.get('path')
-        if path:
+        if path := data.get('file_path') or data.get('path'):
             data['file_path'] = str((Path(cwd) / path).resolve())
         items = [(tool, data)]
     updated_input, read_rewrites, is_shell = {}, {}, bool(command) and not is_patch
@@ -211,24 +211,21 @@ def main() -> int:
         if item_update and is_shell and name == 'Read' and item_update.get('file_path'):
             read_rewrites[item['file_path']] = item_update['file_path']
         if post and hook_input.capability(name, item) == 'write' and Path(item.get('file_path', '')).is_file():
-            done = subprocess.run(['bash', str(HERE.parent / 'post-edit.sh')],
-                                  input=json.dumps(payload), capture_output=True, text=True, encoding='utf-8')
+            done = subprocess.run(['bash', str(HERE.parent / 'post-edit.sh')], input=json.dumps(payload), capture_output=True, text=True, encoding='utf-8')
             sys.stderr.write(done.stderr)
             try:
                 json.loads(done.stdout)
+                dispatch.collect(done.stdout, messages)
             except ValueError:
                 if done.stdout.strip():
                     notices.append(done.stdout.strip())
-            else:
-                dispatch.collect(done.stdout, messages)
             failed |= done.returncode != 0
     hso = {'hookEventName': event}
     if not post and is_shell:
         rewritten = rewrite_shell_reads(command, cwd, read_rewrites)
         if not rewritten and (not reads or rewritable(command)):
             compact = {}
-            payload = {**raw, 'tool_name': 'Bash', 'tool_input': {**data, 'command': command}}
-            invoke(payload, 'compact/bash-compact-rewrite.py', [], compact)
+            invoke({**raw, 'tool_name': 'Bash', 'tool_input': {**data, 'command': command}}, 'compact/bash-compact-rewrite.py', [], compact)
             rewritten = compact.get('command')
         if rewritten:
             updated_input = {'command' if 'command' in data or 'cmd' not in data else 'cmd': rewritten}

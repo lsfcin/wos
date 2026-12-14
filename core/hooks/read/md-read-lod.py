@@ -7,7 +7,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import feature_law  # noqa: E402
-from chain import EXEMPT_NAMES  # noqa: E402
+from chain import EXEMPT_NAMES, is_mirror_path  # noqa: E402
+from platform_law import WORKSPACE_ROOT  # noqa: E402
 from code_lod import record_lod_event  # noqa: E402
 from hook_input import (  # noqa: E402
 	capability,
@@ -35,7 +36,9 @@ def main() -> int:
 		target = Path(fp).resolve()
 	except OSError:
 		return 0
-	if target.suffix.lower() != '.md' or target.name in EXEMPT_NAMES or target.parent.name == 'wos-lod':
+	if (target.suffix.lower() != '.md' or target.name in EXEMPT_NAMES or target.parent.name == 'wos-lod'
+	        or target.name == 'SKILL.md' or is_mirror_path(target)
+	        or target.is_relative_to(WORKSPACE_ROOT / 'core/skills')):
 		return 0
 	if is_bounded_read(tool_input):
 		consume_lod_pending(session_id, str(target))

@@ -1,5 +1,6 @@
 ---
 name: install
+disable-model-invocation: true
 description: >
   Install this workspace on the machine you are running on: check every step in SETUP.md, report
   what is missing, and execute it. Takes one feature short name, or nothing for everything.

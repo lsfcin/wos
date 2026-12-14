@@ -30,7 +30,10 @@ def urls_from_text(text):
 
 def web_fetch(url):
     """The non-media path: read the page as text through the web family's tool."""
-    r = subprocess.run([str(FETCH), url], capture_output=True, text=True, timeout=120, encoding='utf-8')
+    r = subprocess.run([sys.executable, str(FETCH), url], capture_output=True,
+                       text=True, timeout=120, encoding='utf-8')
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip() or f"exit {r.returncode}")
     return r.stdout.strip()
 
 
@@ -47,14 +50,18 @@ def extract_one(url, level="auto", save=False, force=False, _assemble=None, _fet
     b.setdefault("url", url)
     if (b.get("text") or "").strip():
         return b
+    b["ok"] = False
     try:
-        text = (_fetch or web_fetch)(url)
+        text = ((_fetch or web_fetch)(url) or "").strip()
     except Exception as e:                                    # noqa: BLE001 - same
-        b.setdefault("error", f"{type(e).__name__}: {e}")
+        reason = f"web/fetch: {type(e).__name__}: {e}"
+        b["error"] = f"{b['error']}; {reason}" if b.get("error") else reason
         return b
     if text:
         b.update(text=text, method="web/fetch", ok=True)
         b.pop("error", None)
+    else:
+        b["error"] = b.get("error") or "no text extracted"
     return b
 
 
